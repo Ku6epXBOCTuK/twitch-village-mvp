@@ -1,8 +1,5 @@
-import {
-	VIEWER_HEIGHT,
-	VIEWER_LABEL_FONT_SIZE,
-	VIEWER_WIDTH,
-} from "../config.js";
+import { VIEWER_LABEL_FONT_SIZE } from "../config.js";
+import { physicalSizeOf } from "../geometry.js";
 import type { Entity } from "../types.js";
 import type { SystemFactory } from "./types.js";
 
@@ -11,19 +8,23 @@ export const createMeasureSystem: SystemFactory = (ctx) => {
 	const measured = new WeakMap<Entity, { user: string; scale: number }>();
 
 	return () => {
-		const scale = ctx.settings.viewerScale;
 		for (const entity of viewers) {
 			const prev = measured.get(entity);
-			if (prev && prev.user === entity.viewer.user && prev.scale === scale) {
+			if (
+				prev &&
+				prev.user === entity.viewer.user &&
+				prev.scale === entity.scale
+			) {
 				continue;
 			}
 
 			const label = ctx.measureText(entity.viewer.user, VIEWER_LABEL_FONT_SIZE);
+			const physical = physicalSizeOf(entity);
 			entity.size = {
-				width: Math.max(VIEWER_WIDTH * scale, label.width),
-				height: VIEWER_HEIGHT * scale,
+				width: Math.max(physical.width, label.width),
+				height: physical.height,
 			};
-			measured.set(entity, { user: entity.viewer.user, scale });
+			measured.set(entity, { user: entity.viewer.user, scale: entity.scale });
 		}
 	};
 };

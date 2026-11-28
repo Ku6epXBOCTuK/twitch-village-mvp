@@ -1,6 +1,6 @@
 import { Circle, Container, type Graphics, type Text } from "pixi.js";
 import { describe, expect, it } from "vitest";
-import { makeEffectContext } from "../testing.js";
+import { makeEffectContext, makeEntity } from "../testing.js";
 import { shadeBackground } from "./actions.js";
 import { createCamera } from "./camera.js";
 import type { EffectRuntime } from "./types.js";
@@ -8,11 +8,13 @@ import type { EffectRuntime } from "./types.js";
 function runtime(label?: Text): EffectRuntime {
 	const layer = new Container();
 	const ctx = makeEffectContext();
+	const target = makeEntity({ position: { x: 100, y: 100 } });
+	if (label) ctx.registry.labels.set(target, label);
 	return {
 		ctx,
 		layer,
 		camera: createCamera(ctx),
-		target: { position: { x: 100, y: 100 }, view: label },
+		target,
 		channels: new Map(),
 		resources: new Map(),
 	};

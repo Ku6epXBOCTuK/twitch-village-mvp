@@ -4,9 +4,19 @@ import { Container, Texture } from "pixi.js";
 import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
 import type { GameAssets } from "./assets.js";
 import type { GameContext } from "./context.js";
-import type { EffectContext } from "./render-context.js";
+import { createRenderRegistry, type EffectContext } from "./render-context.js";
 import { defaultSettings } from "./settings.js";
 import type { Entity } from "./types.js";
+
+export function makeEntity(overrides: Partial<Entity> = {}): Entity {
+	return {
+		position: { x: 0, y: 0 },
+		size: { width: 32, height: 32 },
+		scale: 1,
+		walker: { direction: 1, heading: 0, speed: 60, timer: 10 },
+		...overrides,
+	};
+}
 
 export function makeGameContext(
 	entities: Entity[] = [],
@@ -41,6 +51,7 @@ export function makeEffectContext(
 		...makeGameContext(entities),
 		worldLayer: new Container(),
 		app: { stage: new Container() },
+		registry: createRenderRegistry(),
 		...overrides,
 	};
 }

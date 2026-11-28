@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { MAP_HEIGHT_PX, MAP_WIDTH_PX, VIEWER_WIDTH } from "../config.js";
-import { makeGameContext } from "../testing.js";
+import { ANIMAL_FRAME_SIZE } from "../animals.js";
+import {
+	MAP_HEIGHT_PX,
+	MAP_WIDTH_PX,
+	VIEWER_WIDTH,
+	WALK_EDGE_MARGIN,
+} from "../config.js";
+import { spawnAnimal } from "../spawn.js";
+import { makeEntity, makeGameContext } from "../testing.js";
 import type { Entity } from "../types.js";
 import { visibleBounds } from "../viewport.js";
 import { createWalkSystem } from "./walk.js";
 
 function walkerEntity(overrides: Partial<Entity> = {}): Entity {
-	return {
+	return makeEntity({
 		viewer: {
 			userId: "u1",
 			user: "alice",
@@ -22,7 +29,7 @@ function walkerEntity(overrides: Partial<Entity> = {}): Entity {
 			timer: 10,
 		},
 		...overrides,
-	};
+	});
 }
 
 describe("walk system", () => {
@@ -102,5 +109,18 @@ describe("walk system", () => {
 		expect(entity.position?.x).toBe(maxX);
 		expect(entity.walker?.direction).toBe(-1);
 		expect(entity.walker?.heading).toBeCloseTo(Math.PI);
+	});
+
+	it("keeps an animal inside the map using its own size", () => {
+		const ctx = makeGameContext([], { settings: { viewerScale: 3 } });
+		const animal = spawnAnimal(ctx, "chicken");
+		const maxX =
+			visibleBounds(ctx.screen).maxX - ANIMAL_FRAME_SIZE / 2 - WALK_EDGE_MARGIN;
+		animal.position = { x: maxX - 1, y: MAP_HEIGHT_PX / 2 };
+		animal.walker = { direction: 1, heading: 0, speed: 60, timer: 10 };
+
+		createWalkSystem(ctx)(1);
+
+		expect(animal.position.x).toBeCloseTo(maxX);
 	});
 });

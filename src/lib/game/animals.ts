@@ -1,4 +1,5 @@
 export const ANIMAL_FRAME_SIZE = 32;
+export const ANIMAL_SCALE = 2;
 export const ANIMAL_COLUMNS = 2;
 export const ANIMAL_FRAME_COUNT = 4;
 export const ANIMAL_ANIMATION_SPEED = 0.12;

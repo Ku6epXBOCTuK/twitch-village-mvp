@@ -5,19 +5,20 @@ import {
 	CHOP_STANDOFF,
 	QUARRY_POINTS,
 	VIEWER_HEIGHT,
+	VIEWER_WIDTH,
 	WATER_SOURCE_POSITION,
 	WORK_ARRIVE_DISTANCE,
 	WORK_CAMPFIRE_DURATION,
 	WORK_DURATION,
 	WORK_FETCH_WATER_DURATION,
 } from "../config.js";
-import { makeGameContext } from "../testing.js";
+import { makeEntity, makeGameContext } from "../testing.js";
 import type { Entity, Position, WorkKind } from "../types.js";
 import { JOB_RECIPES } from "../work/recipes.js";
 import { createWorkSystem } from "./work.js";
 
 function workerEntity(kind: WorkKind, overrides: Partial<Entity> = {}): Entity {
-	return {
+	return makeEntity({
 		viewer: {
 			userId: "u1",
 			user: "alice",
@@ -25,6 +26,8 @@ function workerEntity(kind: WorkKind, overrides: Partial<Entity> = {}): Entity {
 			lastSeen: 0,
 		},
 		position: { x: 100, y: 100 },
+		size: { width: VIEWER_WIDTH * 2, height: VIEWER_HEIGHT * 2 },
+		scale: 2,
 		walker: {
 			direction: 1,
 			heading: 0,
@@ -42,7 +45,7 @@ function workerEntity(kind: WorkKind, overrides: Partial<Entity> = {}): Entity {
 			carrying: {},
 		},
 		...overrides,
-	};
+	});
 }
 
 function arrive(entity: Entity, target: Position) {

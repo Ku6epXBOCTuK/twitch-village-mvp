@@ -1,4 +1,5 @@
 import { ANIMAL_ANIMATION_SPEED } from "../animals.js";
+import { spriteScaleOf } from "../geometry.js";
 import type { RenderContext } from "../render-context.js";
 import { createAnimatedSpriteLayer } from "./animated-sprites.js";
 
@@ -11,4 +12,5 @@ export const createAnimalRenderSystem = (
 		texturesFor: (entity) => ctx.assets.animals[entity.animal],
 		speedFor: () => ANIMAL_ANIMATION_SPEED,
 		flip: -1,
+		scaleFor: (entity) => spriteScaleOf(entity),
 	});

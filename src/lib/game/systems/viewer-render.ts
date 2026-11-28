@@ -1,5 +1,6 @@
 ﻿import { Text, TextStyle } from "pixi.js";
 import { VIEWER_LABEL_FONT_SIZE } from "../config.js";
+import { spriteScaleOf } from "../geometry.js";
 import {
 	PLAYER_ACTION_ANIMATION_SPEED,
 	PLAYER_ANIMATION_SPEED,
@@ -33,6 +34,7 @@ export const createViewerRenderSystem = (
 				? PLAYER_ANIMATION_SPEED
 				: PLAYER_ACTION_ANIMATION_SPEED,
 		flip: 1,
+		scaleFor: (entity) => spriteScaleOf(entity),
 		labelFor: (entity) =>
 			new Text({ text: entity.viewer.user, style: labelStyle }),
 	});

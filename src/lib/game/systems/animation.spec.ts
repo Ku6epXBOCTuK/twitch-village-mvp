@@ -1,8 +1,9 @@
 import { AnimatedSprite, Container, Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
+import { ANIMAL_SCALE } from "../animals.js";
 import { createRenderContext, type RenderContext } from "../render-context.js";
-import { makeGameAssets, makeGameContext } from "../testing.js";
-import type { Entity } from "../types.js";
+import { spawnAnimal } from "../spawn.js";
+import { makeEntity, makeGameAssets, makeGameContext } from "../testing.js";
 import { createAnimalRenderSystem } from "./animal-render.js";
 import {
 	ANIMATION_SPEED_VARIATION,
@@ -28,10 +29,12 @@ const sequence = (...values: number[]) => {
 };
 
 const addViewer = (ctx: RenderContext, userId: string) =>
-	ctx.world.add({
-		viewer: { userId, user: userId, login: userId, lastSeen: 0 },
-		position: { x: 0, y: 0 },
-	} satisfies Partial<Entity>);
+	ctx.world.add(
+		makeEntity({
+			viewer: { userId, user: userId, login: userId, lastSeen: 0 },
+			position: { x: 0, y: 0 },
+		}),
+	);
 
 describe("animation state", () => {
 	it("seeds the phase and keeps speed within the variation range", () => {
@@ -62,8 +65,8 @@ describe("render animation", () => {
 		const system = createViewerRenderSystem(ctx, sequence(0.1, 0.5, 0.8, 0.5));
 		const first = addViewer(ctx, "a");
 		const second = addViewer(ctx, "b");
-		const firstSprite = first.sprite as AnimatedSprite;
-		const secondSprite = second.sprite as AnimatedSprite;
+		const firstSprite = ctx.registry.sprites.get(first) as AnimatedSprite;
+		const secondSprite = ctx.registry.sprites.get(second) as AnimatedSprite;
 
 		expect(firstSprite.currentFrame).toBe(0);
 		expect(secondSprite.currentFrame).toBe(4);
@@ -84,19 +87,22 @@ describe("render animation", () => {
 
 		system(1);
 
-		expect((slow.sprite as AnimatedSprite).currentFrame).toBe(3);
-		expect((fast.sprite as AnimatedSprite).currentFrame).toBe(5);
+		expect(
+			(ctx.registry.sprites.get(slow) as AnimatedSprite).currentFrame,
+		).toBe(3);
+		expect(
+			(ctx.registry.sprites.get(fast) as AnimatedSprite).currentFrame,
+		).toBe(5);
 		system.dispose?.();
 	});
 
 	it("staggers animal start frames and advances them by dt", () => {
 		const ctx = renderContext(4);
 		const system = createAnimalRenderSystem(ctx, sequence(0.5, 0.5));
-		const animal = ctx.world.add({
-			animal: "pig",
-			position: { x: 0, y: 0 },
-		} satisfies Partial<Entity>);
-		const sprite = animal.sprite as AnimatedSprite;
+		const animal = ctx.world.add(
+			makeEntity({ animal: "pig", position: { x: 0, y: 0 } }),
+		);
+		const sprite = ctx.registry.sprites.get(animal) as AnimatedSprite;
 
 		expect(sprite.currentFrame).toBe(2);
 		expect(sprite.playing).toBe(false);
@@ -104,6 +110,24 @@ describe("render animation", () => {
 		system(1);
 
 		expect(sprite.currentFrame).toBe(1);
+		system.dispose?.();
+	});
+
+	it("does not scale animal sprites with viewer_scale", () => {
+		const textures = makeTextures(4);
+		const ctx = createRenderContext(
+			makeGameContext([], { settings: { viewerScale: 3 } }),
+			{
+				app: { stage: new Container(), renderer: { render() {} } },
+				assets: makeGameAssets({ textures }),
+			},
+		);
+		const system = createAnimalRenderSystem(ctx, () => 0.5);
+		const animal = spawnAnimal(ctx, "chicken");
+		const sprite = ctx.registry.sprites.get(animal) as AnimatedSprite;
+
+		expect(Math.abs(sprite.scale.x)).toBeCloseTo(ANIMAL_SCALE);
+		expect(sprite.scale.y).toBeCloseTo(ANIMAL_SCALE);
 		system.dispose?.();
 	});
 });

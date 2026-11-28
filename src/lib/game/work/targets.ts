@@ -1,11 +1,11 @@
 import {
 	CAMPFIRE_POSITION,
 	CHOP_STANDOFF,
-	VIEWER_HEIGHT,
 	WATER_SOURCE_POSITION,
 	WORK_POINT_GROUPS,
 } from "../config.js";
 import type { GameContext } from "../context.js";
+import { physicalSizeOf } from "../geometry.js";
 import type {
 	Entity,
 	Position,
@@ -61,7 +61,7 @@ function treeTarget(
 	if (worker.targetRef?.kind === "tree") return worker.targetRef;
 
 	const bounds = visibleBounds(ctx.screen);
-	const margin = (VIEWER_HEIGHT * ctx.settings.viewerScale) / 2;
+	const margin = physicalSizeOf(entity).height / 2;
 	let nearest: Position | undefined;
 	let best = Infinity;
 	for (const tree of ctx.forest) {

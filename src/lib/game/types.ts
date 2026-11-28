@@ -1,4 +1,3 @@
-import type { Sprite, Text } from "pixi.js";
 import type { ViewerProfile as Viewer } from "#lib/domain/viewer.js";
 import type { AnimalKind } from "./animals.js";
 import type { Inventory } from "./inventory.js";
@@ -78,16 +77,13 @@ export interface Worker {
 	speed: number;
 }
 
-export interface EntityComponents {
+export interface Entity {
 	position: Position;
 	size: Size;
-	viewer: Viewer;
-	inventory: Inventory;
-	animal: AnimalKind;
+	scale: number;
 	walker: Walker;
-	worker: Worker;
-	view: Text;
-	sprite: Sprite;
+	viewer?: Viewer;
+	inventory?: Inventory;
+	animal?: AnimalKind;
+	worker?: Worker;
 }
-
-export type Entity = Partial<EntityComponents>;

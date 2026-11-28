@@ -1,17 +1,33 @@
-import { type Application, Container } from "pixi.js";
+import {
+	type AnimatedSprite,
+	type Application,
+	Container,
+	type Text,
+} from "pixi.js";
 import type { GameAssets } from "./assets.js";
 import type { GameContext } from "./context.js";
 import { createEffectRunner } from "./effects/runner.js";
 import type { EffectRunner } from "./effects/types.js";
+import type { Entity } from "./types.js";
 
 export interface RenderApp {
 	stage: Container;
 	renderer: Pick<Application["renderer"], "render">;
 }
 
+export interface RenderRegistry {
+	sprites: WeakMap<Entity, AnimatedSprite>;
+	labels: WeakMap<Entity, Text>;
+}
+
+export function createRenderRegistry(): RenderRegistry {
+	return { sprites: new WeakMap(), labels: new WeakMap() };
+}
+
 export interface EffectContext extends GameContext {
 	app: Pick<RenderApp, "stage">;
 	worldLayer: Container;
+	registry: RenderRegistry;
 }
 
 export interface RenderContext extends EffectContext {
@@ -31,7 +47,12 @@ export function createRenderContext(
 ): RenderContext {
 	const worldLayer = new Container();
 	render.app.stage.addChild(worldLayer);
-	const effectCtx: EffectContext = { ...ctx, app: render.app, worldLayer };
+	const effectCtx: EffectContext = {
+		...ctx,
+		app: render.app,
+		worldLayer,
+		registry: createRenderRegistry(),
+	};
 	const effects = createEffectRunner(effectCtx);
 	return {
 		...effectCtx,

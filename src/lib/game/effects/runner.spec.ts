@@ -2,7 +2,7 @@ import type { Container, Sprite } from "pixi.js";
 import { describe, expect, it, vi } from "vitest";
 import { lastPublishedPixels } from "../../../../tests/setup/canvas.js";
 import type { EffectContext } from "../render-context.js";
-import { makeEffectContext } from "../testing.js";
+import { makeEffectContext, makeEntity } from "../testing.js";
 import type { Entity } from "../types.js";
 import { mapScale } from "../viewport.js";
 import { zoomTo } from "./actions.js";
@@ -31,7 +31,7 @@ function register() {
 describe("effect runner", () => {
 	it("runs phases in order and cleans up", () => {
 		const { enter, update, exit } = register();
-		const target: Entity = { position: { x: 0, y: 0 } };
+		const target: Entity = makeEntity({ position: { x: 0, y: 0 } });
 		const ctx = context([target]);
 		const runner = createEffectRunner(ctx);
 
@@ -55,7 +55,7 @@ describe("effect runner", () => {
 
 	it("cancels an effect when its target leaves the world", () => {
 		const { exit } = register();
-		const target: Entity = { position: { x: 0, y: 0 } };
+		const target: Entity = makeEntity({ position: { x: 0, y: 0 } });
 		const ctx = context([target]);
 		const runner = createEffectRunner(ctx);
 		runner.play(effectId, target);
@@ -71,7 +71,9 @@ describe("effect runner", () => {
 
 	it("ignores unknown effects", () => {
 		const runner = createEffectRunner(context([]));
-		expect(runner.play("missing", { position: { x: 0, y: 0 } })).toBe(false);
+		expect(
+			runner.play("missing", makeEntity({ position: { x: 0, y: 0 } })),
+		).toBe(false);
 		runner.dispose();
 	});
 
@@ -111,7 +113,7 @@ describe("effect runner", () => {
 
 	it("resets the camera when a focused effect ends during an ambient one", () => {
 		const ctx = context([]);
-		const target: Entity = { position: { x: 100, y: 100 } };
+		const target: Entity = makeEntity({ position: { x: 100, y: 100 } });
 		ctx.world.add(target);
 		effectDefinitions[effectId] = {
 			phases: [

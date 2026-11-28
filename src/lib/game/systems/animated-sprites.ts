@@ -18,6 +18,7 @@ export interface AnimatedSpritesOptions<E extends AnimatedEntity> {
 	texturesFor(entity: E): Texture[];
 	speedFor(textures: Texture[]): number;
 	flip: 1 | -1;
+	scaleFor(entity: E): number;
 	labelFor?(entity: E): Text | undefined;
 }
 
@@ -26,49 +27,48 @@ export function createAnimatedSpriteLayer<E extends AnimatedEntity>(
 	rng: () => number,
 	options: AnimatedSpritesOptions<E>,
 ): System {
-	const { entities, texturesFor, speedFor, flip, labelFor } = options;
+	const { entities, texturesFor, speedFor, flip, scaleFor, labelFor } = options;
+	const { sprites, labels } = ctx.registry;
 	const appliedDirection = new Map<E, 1 | -1>();
 	const appliedClip = new Map<E, Texture[]>();
 	const animations = new Map<E, AnimationState>();
 
 	const unsubscribeAdded = entities.onEntityAdded.subscribe((entity) => {
-		const direction = entity.walker?.direction ?? 1;
+		const direction = entity.walker.direction;
 		const textures = texturesFor(entity);
 		const sprite = new AnimatedSprite(textures, false);
 		sprite.anchor.set(0.5);
-		sprite.scale.set(
-			flip * direction * ctx.settings.viewerScale,
-			ctx.settings.viewerScale,
-		);
+		const scale = scaleFor(entity);
+		sprite.scale.set(flip * direction * scale, scale);
 		const animation = createAnimationState(rng, textures.length);
 		sprite.currentFrame = Math.floor(animation.phase) % textures.length;
 		animations.set(entity, animation);
-		entity.sprite = sprite;
+		sprites.set(entity, sprite);
 		appliedDirection.set(entity, direction);
 		appliedClip.set(entity, textures);
 
 		const label = labelFor?.(entity);
-		if (label) entity.view = label;
+		if (label) labels.set(entity, label);
 
 		ctx.worldLayer.addChild(sprite);
 		if (label) ctx.worldLayer.addChild(label);
 	});
 
 	const unsubscribeRemoved = entities.onEntityRemoved.subscribe((entity) => {
-		entity.sprite?.destroy();
-		entity.sprite = undefined;
+		sprites.get(entity)?.destroy();
+		sprites.delete(entity);
 		appliedDirection.delete(entity);
 		appliedClip.delete(entity);
 		animations.delete(entity);
-		entity.view?.destroy();
-		entity.view = undefined;
+		labels.get(entity)?.destroy();
+		labels.delete(entity);
 	});
 
 	const system: System = (dt) => {
 		for (const entity of entities) {
-			const sprite = entity.sprite;
+			const sprite = sprites.get(entity);
 			const animation = animations.get(entity);
-			if (!(sprite instanceof AnimatedSprite) || !animation) continue;
+			if (!sprite || !animation) continue;
 
 			const textures = texturesFor(entity);
 			if (appliedClip.get(entity) !== textures) {
@@ -79,16 +79,16 @@ export function createAnimatedSpriteLayer<E extends AnimatedEntity>(
 
 			advanceAnimation(sprite, animation, textures, speedFor(textures), dt);
 
-			const direction = entity.walker?.direction ?? 1;
+			const direction = entity.walker.direction;
 			if (appliedDirection.get(entity) !== direction) {
-				sprite.scale.x = flip * direction * ctx.settings.viewerScale;
+				sprite.scale.x = flip * direction * scaleFor(entity);
 				appliedDirection.set(entity, direction);
 			}
 
 			sprite.x = entity.position.x;
 			sprite.y = entity.position.y;
 
-			const label = entity.view;
+			const label = labels.get(entity);
 			if (label) {
 				label.x = entity.position.x;
 				label.y = entity.position.y - sprite.height / 2 - LABEL_GAP;
@@ -103,10 +103,10 @@ export function createAnimatedSpriteLayer<E extends AnimatedEntity>(
 		appliedClip.clear();
 		animations.clear();
 		for (const entity of entities) {
-			entity.sprite?.destroy();
-			entity.sprite = undefined;
-			entity.view?.destroy();
-			entity.view = undefined;
+			sprites.get(entity)?.destroy();
+			sprites.delete(entity);
+			labels.get(entity)?.destroy();
+			labels.delete(entity);
 		}
 	};
 

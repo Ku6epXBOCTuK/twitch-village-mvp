@@ -1,9 +1,9 @@
 import { Graphics } from "pixi.js";
-import { VIEWER_WIDTH } from "../config.js";
 import { createFxSprite, type FxSprite } from "../fx/bridge.js";
 import { effects } from "../fx/catalog.js";
+import { physicalSizeOf } from "../geometry.js";
 import { mapScale } from "../viewport.js";
-import { tweenNumber, type Tween } from "./tween.js";
+import { type Tween, tweenNumber } from "./tween.js";
 import type { EffectAction, EffectRuntime } from "./types.js";
 
 const SHADE_CHANNEL = "shade.alpha";
@@ -81,12 +81,9 @@ export function shadeBackground(alpha: number, duration: number): EffectAction {
 			const at = runtime.camera.toScreen(targetPosition(runtime));
 			let radius = Math.max(
 				48,
-				VIEWER_WIDTH *
-					runtime.ctx.settings.viewerScale *
-					runtime.camera.zoom *
-					0.7,
+				physicalSizeOf(runtime.target).width * runtime.camera.zoom * 0.7,
 			);
-			const label = runtime.target.view;
+			const label = runtime.ctx.registry.labels.get(runtime.target);
 			if (label) {
 				const half = label.width / 2;
 				const topLeft = runtime.camera.toScreen({

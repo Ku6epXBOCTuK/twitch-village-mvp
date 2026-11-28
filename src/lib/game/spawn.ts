@@ -1,14 +1,14 @@
-import { ANIMAL_FRAME_SIZE, type AnimalKind } from "./animals.js";
+import type { AnimalKind } from "./animals.js";
 import {
-	VIEWER_WIDTH,
 	WALK_EDGE_MARGIN,
 	WALK_MAX_SPEED,
 	WALK_MAX_TURN_TIME,
 	WALK_MIN_SPEED,
 } from "./config.js";
 import type { GameContext } from "./context.js";
+import { animalBody, viewerBody, walkExtent } from "./geometry.js";
 import { createInventory } from "./inventory.js";
-import type { Entity, Viewer } from "./types.js";
+import type { Entity, Viewer, Walker } from "./types.js";
 import { visibleBounds } from "./viewport.js";
 
 function randomWalkStart(ctx: GameContext, extent: number) {
@@ -22,41 +22,37 @@ function randomWalkStart(ctx: GameContext, extent: number) {
 	};
 }
 
-export function spawnViewer(ctx: GameContext, viewer: Viewer) {
-	const { world, settings, rng } = ctx;
-	const { x, y, heading } = randomWalkStart(
-		ctx,
-		VIEWER_WIDTH * settings.viewerScale,
-	);
+function makeWalker(ctx: GameContext, heading: number): Walker {
+	return {
+		direction: Math.cos(heading) < 0 ? -1 : 1,
+		heading,
+		speed: WALK_MIN_SPEED + ctx.rng() * (WALK_MAX_SPEED - WALK_MIN_SPEED),
+		timer: ctx.rng() * WALK_MAX_TURN_TIME,
+	};
+}
 
-	return world.add({
+function spawnWalker(
+	ctx: GameContext,
+	body: Pick<Entity, "size" | "scale">,
+	aspects: Partial<Entity>,
+): Entity {
+	const { x, y, heading } = randomWalkStart(ctx, walkExtent(body));
+	return ctx.world.add({
+		position: { x, y },
+		size: body.size,
+		scale: body.scale,
+		walker: makeWalker(ctx, heading),
+		...aspects,
+	});
+}
+
+export function spawnViewer(ctx: GameContext, viewer: Viewer) {
+	return spawnWalker(ctx, viewerBody(ctx.settings.viewerScale), {
 		viewer,
 		inventory: createInventory(),
-		position: { x, y },
-		walker: {
-			direction: Math.cos(heading) < 0 ? -1 : 1,
-			heading,
-			speed: WALK_MIN_SPEED + rng() * (WALK_MAX_SPEED - WALK_MIN_SPEED),
-			timer: rng() * WALK_MAX_TURN_TIME,
-		},
-	} satisfies Partial<Entity>);
+	});
 }
 
 export function spawnAnimal(ctx: GameContext, animal: AnimalKind) {
-	const { world, settings, rng } = ctx;
-	const { x, y, heading } = randomWalkStart(
-		ctx,
-		ANIMAL_FRAME_SIZE * settings.viewerScale,
-	);
-
-	return world.add({
-		animal,
-		position: { x, y },
-		walker: {
-			direction: Math.cos(heading) < 0 ? -1 : 1,
-			heading,
-			speed: WALK_MIN_SPEED + rng() * (WALK_MAX_SPEED - WALK_MIN_SPEED),
-			timer: rng() * WALK_MAX_TURN_TIME,
-		},
-	} satisfies Partial<Entity>);
+	return spawnWalker(ctx, animalBody(animal), { animal });
 }

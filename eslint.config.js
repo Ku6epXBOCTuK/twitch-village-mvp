@@ -78,6 +78,24 @@ export default defineConfig(
 		},
 	},
 	{
+		files: ["src/lib/game/**/*.ts"],
+		ignores: [
+			"src/lib/game/settings.ts",
+			"src/lib/game/spawn.ts",
+			"**/*.spec.ts",
+		],
+		rules: {
+			"no-restricted-syntax": [
+				"error",
+				{
+					selector: "MemberExpression[property.name='viewerScale']",
+					message:
+						"viewerScale is an input to viewer entity construction; read the entity geometry instead.",
+				},
+			],
+		},
+	},
+	{
 		files: ["src/lib/chat/**/*.ts"],
 		rules: {
 			"no-restricted-imports": [

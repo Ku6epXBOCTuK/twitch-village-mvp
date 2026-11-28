@@ -1,5 +1,6 @@
 import { Container } from "pixi.js";
 import type { Effect } from "../fx/types.js";
+import { anchorEntity } from "../geometry.js";
 import type { EffectContext } from "../render-context.js";
 import type { Entity } from "../types.js";
 import { createCamera } from "./camera.js";
@@ -100,7 +101,7 @@ export function createEffectRunner(ctx: EffectContext): EffectRunner {
 			return start(
 				id,
 				definition,
-				{ position },
+				anchorEntity(position),
 				undefined,
 				ctx.worldLayer,
 				params,
