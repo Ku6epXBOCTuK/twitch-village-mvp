@@ -2,8 +2,6 @@ import type { PlayerAction } from "./player.js";
 import { TILE_SIZE } from "./tiles/types.js";
 import type { Position, WorkPointKind } from "./types.js";
 
-export const TWITCH_CHANNEL = "Ku6epXBOCTuK";
-
 export const VIEWER_LABEL_FONT_SIZE = 12;
 
 export const VIEWER_WIDTH = 32;

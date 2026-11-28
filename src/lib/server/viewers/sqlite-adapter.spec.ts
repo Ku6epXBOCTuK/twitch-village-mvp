@@ -20,52 +20,53 @@ const entry = (data: ViewerProfile, updatedAt = NOW): ViewerRecord => ({
 	updatedAt,
 });
 
-const openRepo = (db = new DatabaseSync(":memory:")) => {
+const openRepo = (channel = "c1", db = new DatabaseSync(":memory:")) => {
 	initDb(db);
-	return { db, repo: new SqliteViewersRepo(db, () => NOW) };
+	return { db, repo: new SqliteViewersRepo(db, channel, () => NOW) };
 };
 
 describe("SqliteViewersRepo", () => {
 	it("merges by userId and keeps profiles missing from the payload", () => {
 		const { repo } = openRepo();
-		repo.upsert("c1", [
+		repo.upsert([
 			entry(profile()),
 			entry(profile({ userId: "u2", user: "bob", login: "bob" })),
 		]);
 
-		repo.upsert("c1", [entry(profile({ user: "carol" }), NOW + 1)]);
+		repo.upsert([entry(profile({ user: "carol" }), NOW + 1)]);
 
-		expect(repo.load("c1")).toHaveLength(2);
-		expect(repo.get("c1", "u1")?.user).toBe("carol");
-		expect(repo.get("c1", "u2")?.user).toBe("bob");
+		expect(repo.load()).toHaveLength(2);
+		expect(repo.get("u1")?.user).toBe("carol");
+		expect(repo.get("u2")?.user).toBe("bob");
 	});
 
 	it("rejects a write with an older version and accepts a newer one", () => {
 		const { repo } = openRepo();
-		repo.upsert("c1", [entry(profile({ user: "carol" }), NOW + 10)]);
+		repo.upsert([entry(profile({ user: "carol" }), NOW + 10)]);
 
-		repo.upsert("c1", [entry(profile({ user: "dave" }), NOW)]);
-		expect(repo.get("c1", "u1")?.user).toBe("carol");
+		repo.upsert([entry(profile({ user: "dave" }), NOW)]);
+		expect(repo.get("u1")?.user).toBe("carol");
 
-		repo.upsert("c1", [entry(profile({ user: "erin" }), NOW + 11)]);
-		expect(repo.get("c1", "u1")?.user).toBe("erin");
+		repo.upsert([entry(profile({ user: "erin" }), NOW + 11)]);
+		expect(repo.get("u1")?.user).toBe("erin");
 	});
 
 	it("isolates channels", () => {
-		const { repo } = openRepo();
-		repo.upsert("c1", [entry(profile({ user: "carol" }))]);
-		repo.upsert("c2", [entry(profile({ user: "dave" }))]);
+		const { db, repo } = openRepo();
+		const other = new SqliteViewersRepo(db, "c2", () => NOW);
+		repo.upsert([entry(profile({ user: "carol" }))]);
+		other.upsert([entry(profile({ user: "dave" }))]);
 
-		expect(repo.get("c1", "u1")?.user).toBe("carol");
-		expect(repo.get("c2", "u1")?.user).toBe("dave");
-		expect(repo.load("c3")).toEqual([]);
+		expect(repo.get("u1")?.user).toBe("carol");
+		expect(other.get("u1")?.user).toBe("dave");
+		expect(new SqliteViewersRepo(db, "c3", () => NOW).load()).toEqual([]);
 	});
 
-	it("purges bots, broken rows and expired profiles on open", () => {
+	it("purges only its own channel on open", () => {
 		const db = new DatabaseSync(":memory:");
-		const { repo } = openRepo(db);
-		repo.upsert("c1", [
-			entry(profile({ userId: "fresh" })),
+		const { repo } = openRepo("c1", db);
+		repo.upsert([
+			entry(profile()),
 			entry(
 				profile({
 					userId: "old",
@@ -74,14 +75,16 @@ describe("SqliteViewersRepo", () => {
 			),
 			entry(profile({ userId: "bot-1", bot: true })),
 		]);
-		db.prepare(
-			"INSERT INTO viewers (channel, user_id, data) VALUES (?, ?, ?)",
-		).run("c1", "broken", "not json");
+		const other = new SqliteViewersRepo(db, "c2", () => NOW);
+		other.upsert([entry(profile({ userId: "other" }))]);
 
-		const reopened = new SqliteViewersRepo(db, () => NOW);
+		const reopened = new SqliteViewersRepo(db, "c1", () => NOW);
 
-		expect(reopened.load("c1")).toEqual([
-			expect.objectContaining({ userId: "fresh" }),
+		expect(reopened.load()).toEqual([
+			expect.objectContaining({ userId: "u1" }),
+		]);
+		expect(new SqliteViewersRepo(db, "c2", () => NOW).load()).toEqual([
+			expect.objectContaining({ userId: "other" }),
 		]);
 	});
 
@@ -96,7 +99,7 @@ describe("SqliteViewersRepo", () => {
 			NOW,
 		);
 
-		expect(repo.load("c1")).toEqual([]);
-		expect(repo.get("c1", "invalid")).toBeNull();
+		expect(repo.load()).toEqual([]);
+		expect(repo.get("invalid")).toBeNull();
 	});
 });

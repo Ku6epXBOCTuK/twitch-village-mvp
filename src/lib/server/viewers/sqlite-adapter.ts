@@ -31,6 +31,7 @@ function decodeData(raw: string) {
 export class SqliteViewersRepo implements ViewersRepo {
 	constructor(
 		private readonly db: DatabaseSync,
+		private readonly channel: string,
 		private readonly now: () => number = Date.now,
 	) {
 		this.purge();
@@ -38,8 +39,8 @@ export class SqliteViewersRepo implements ViewersRepo {
 
 	purge(): void {
 		const rows = this.db
-			.prepare("SELECT channel, user_id, data FROM viewers")
-			.all() as { channel: string; user_id: string; data: string }[];
+			.prepare("SELECT user_id, data FROM viewers WHERE channel = ?")
+			.all(this.channel) as { user_id: string; data: string }[];
 		const now = this.now();
 		const stale = rows.filter((row) => {
 			const profile = decodeData(row.data);
@@ -54,7 +55,7 @@ export class SqliteViewersRepo implements ViewersRepo {
 		);
 		this.db.exec("BEGIN");
 		try {
-			for (const row of stale) remove.run(row.channel, row.user_id);
+			for (const row of stale) remove.run(this.channel, row.user_id);
 			this.db.exec("COMMIT");
 		} catch (error) {
 			this.db.exec("ROLLBACK");
@@ -67,26 +68,26 @@ export class SqliteViewersRepo implements ViewersRepo {
 		);
 	}
 
-	load(channel: string): ViewerRecord[] {
+	load(): ViewerRecord[] {
 		const rows = this.db
 			.prepare("SELECT data, updated_at FROM viewers WHERE channel = ?")
-			.all(channel) as Row[];
+			.all(this.channel) as Row[];
 		return rows.flatMap((row) => {
 			const record = decode(row);
 			return record ? [record] : [];
 		});
 	}
 
-	get(channel: string, userId: string): ViewerRecord | null {
+	get(userId: string): ViewerRecord | null {
 		const row = this.db
 			.prepare(
 				"SELECT data, updated_at FROM viewers WHERE channel = ? AND user_id = ?",
 			)
-			.get(channel, userId) as Row | undefined;
+			.get(this.channel, userId) as Row | undefined;
 		return row ? decode(row) : null;
 	}
 
-	upsert(channel: string, records: ViewerRecord[]): void {
+	upsert(records: ViewerRecord[]): void {
 		if (records.length === 0) return;
 		const insert = this.db.prepare(`
 			INSERT INTO viewers (channel, user_id, data, updated_at)
@@ -102,7 +103,7 @@ export class SqliteViewersRepo implements ViewersRepo {
 			for (const record of records) {
 				const profile = toViewerProfile(record);
 				insert.run(
-					channel,
+					this.channel,
 					profile.userId,
 					JSON.stringify(profile),
 					record.updatedAt,

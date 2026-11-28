@@ -9,23 +9,14 @@ import { QueuedStoragePort } from "./queued-port.js";
 const VIEWERS_KEY = "viewers";
 
 export class RemoteStorageAdapter extends QueuedStoragePort<ViewerRecord[]> {
-	constructor(private readonly channel: string) {
-		super();
-	}
-
 	protected async read(key: string): Promise<ViewerRecord[]> {
 		this.assertKey(key);
-		return await viewersLoad({ channel: this.channel });
+		return await viewersLoad();
 	}
 
 	protected async write(key: string, value: ViewerRecord[]): Promise<void> {
 		this.assertKey(key);
-		await withRetry(() =>
-			viewersSave({
-				channel: this.channel,
-				viewers: value,
-			}),
-		);
+		await withRetry(() => viewersSave({ viewers: value }));
 	}
 
 	private assertKey(key: string): void {

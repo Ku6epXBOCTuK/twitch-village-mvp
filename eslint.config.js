@@ -61,6 +61,23 @@ export default defineConfig(
 		},
 	},
 	{
+		files: ["src/lib/features/**/*.remote.ts"],
+		rules: {
+			"no-restricted-imports": [
+				"error",
+				{
+					patterns: [
+						{
+							group: ["#lib/game/*", "#lib/components/*"],
+							message:
+								"Remote functions must stay thin adapters over the server domain.",
+						},
+					],
+				},
+			],
+		},
+	},
+	{
 		files: ["**/*.spec.ts", "**/*.test.ts"],
 		rules: {
 			"no-restricted-imports": [

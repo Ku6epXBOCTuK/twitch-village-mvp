@@ -1,24 +1,9 @@
-import * as v from "valibot";
-import {
-	type ViewerRecord,
-	viewerRecordInputSchema,
-} from "#lib/domain/viewer-record.js";
-import { viewers } from "#lib/server/viewers/index.js";
+import { getViewersRepo } from "#lib/server/viewers/index.js";
 import { command } from "$app/server";
+import { viewersSaveInput } from "./viewers-input.js";
 
-const channelField = v.pipe(v.string(), v.minLength(1), v.maxLength(64));
+export const viewersLoad = command(() => getViewersRepo().load());
 
-export const viewersLoad = command(
-	v.object({ channel: channelField }),
-	({ channel }): ViewerRecord[] => viewers.load(channel),
-);
-
-export const viewersSave = command(
-	v.object({
-		channel: channelField,
-		viewers: v.array(viewerRecordInputSchema),
-	}),
-	({ channel, viewers: entries }) => {
-		viewers.upsert(channel, entries);
-	},
-);
+export const viewersSave = command(viewersSaveInput, ({ viewers }) => {
+	getViewersRepo().upsert(viewers);
+});

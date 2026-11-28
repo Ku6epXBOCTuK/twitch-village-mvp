@@ -36,7 +36,7 @@
 			app,
 			channel,
 			settings,
-			(name) => new RemoteStorageAdapter(name),
+			() => new RemoteStorageAdapter(),
 		).then((instance) => {
 			game = instance;
 		});
