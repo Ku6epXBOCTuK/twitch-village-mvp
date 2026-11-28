@@ -1,37 +1,16 @@
 <script lang="ts">
-	import { Application } from "pixi.js";
 	import { onMount } from "svelte";
 
 	interface Props {
-		onReady?: (app: Application) => void;
+		onReady?: (canvas: HTMLCanvasElement) => void;
 	}
 
 	let { onReady }: Props = $props();
 
 	let canvas: HTMLCanvasElement;
-	const app: Application = new Application();
 
 	onMount(() => {
-		let destroyed = false;
-
-		(async () => {
-			await app.init({
-				canvas,
-				backgroundAlpha: 0,
-				resizeTo: window,
-				antialias: false,
-			});
-			if (destroyed) {
-				app.destroy(true);
-				return;
-			}
-			onReady?.(app);
-		})();
-
-		return () => {
-			destroyed = true;
-			app.destroy(true);
-		};
+		onReady?.(canvas);
 	});
 </script>
 

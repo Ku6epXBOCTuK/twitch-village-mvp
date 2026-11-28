@@ -1,8 +1,7 @@
 import { okAsync } from "neverthrow";
-import { Container, Sprite, Texture } from "pixi.js";
+import { Container, Sprite } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
-import type { GameAssets } from "#lib/game/assets.js";
 import {
 	BED_POINTS,
 	CAMPFIRE_POSITION,
@@ -13,13 +12,18 @@ import {
 	WORK_FETCH_WATER_DURATION,
 	WORK_WALK_SPEED,
 } from "#lib/game/config.js";
+import { createGameContext } from "#lib/game/context.js";
 import { createGameCore } from "#lib/game/core.js";
 import { CAMPFIRE_EFFECT_ID } from "#lib/game/effects/catalog.js";
+import { createRenderContext } from "#lib/game/render-context.js";
+import { createGameRenderer } from "#lib/game/renderer.js";
+import { createLogicSystems } from "#lib/game/systems/index.js";
+import { makeGameAssets } from "#lib/game/testing.js";
 import type { Entity } from "#lib/game/types.js";
 import { lastPublishedPixels } from "../setup/canvas.js";
 
 function makeCore() {
-	return createGameCore({
+	const ctx = createGameContext({
 		screen: { width: 800, height: 600 },
 		viewerStore: new ViewerStore({
 			load: () => okAsync([]),
@@ -28,6 +32,7 @@ function makeCore() {
 		rng: () => 0.5,
 		measureText: () => ({ width: 0, height: 0 }),
 	});
+	return createGameCore(ctx, createLogicSystems(ctx));
 }
 
 function findViewer(core: ReturnType<typeof makeCore>): Entity {
@@ -70,7 +75,7 @@ describe("work commands", () => {
 				entity.worker?.action === "idle" && entity.worker.state === "walking",
 			"viewer carries the log to the campfire",
 		);
-		expect(core.getInventory("u1")).toEqual({ wood: 1 });
+		expect(entity.inventory?.items).toEqual({ wood: 1 });
 		expect(entity.worker?.carrying).toEqual({ log: 1 });
 		expect(entity.walker?.target).toEqual(CAMPFIRE_POSITION);
 
@@ -173,7 +178,7 @@ describe("work commands", () => {
 		);
 		expect(entity.worker).toBeDefined();
 		expect(entity.walker?.target).toEqual(QUARRY_POINTS[1]);
-		expect(core.getInventory("u1")).toEqual({});
+		expect(entity.inventory?.items).toEqual({});
 	});
 
 	it("replaces a job and restores the walking speed on cancel", () => {
@@ -204,27 +209,23 @@ describe("ambient effects", () => {
 			stage: new Container(),
 			renderer: { render() {} },
 		};
-		const clip = new Proxy({}, { get: () => [Texture.EMPTY] });
-		const assets = {
-			player: clip,
-			playerActions: clip,
-			animals: clip,
-			tiles: new Proxy({}, { get: () => Texture.EMPTY }),
-			trees: { large: Texture.EMPTY, small: [Texture.EMPTY] },
-		} as unknown as GameAssets;
-		const core = createGameCore(
-			{
-				screen: app.screen,
-				viewerStore: new ViewerStore({
-					load: () => okAsync([]),
-					save: () => okAsync(undefined),
-				}),
-				measureText: () => ({ width: 0, height: 0 }),
-			},
-			{ app: app as never, assets },
-		);
+		const assets = makeGameAssets();
+		const ctx = createGameContext({
+			screen: app.screen,
+			viewerStore: new ViewerStore({
+				load: () => okAsync([]),
+				save: () => okAsync(undefined),
+			}),
+			measureText: () => ({ width: 0, height: 0 }),
+		});
+		const renderCtx = createRenderContext(ctx, { app, assets });
+		const renderer = createGameRenderer(renderCtx);
+		const core = createGameCore(ctx, [
+			...createLogicSystems(ctx),
+			...renderer.systems,
+		]);
 
-		core.spawnEffect({ id: CAMPFIRE_EFFECT_ID }, CAMPFIRE_POSITION);
+		renderer.spawnEffect({ id: CAMPFIRE_EFFECT_ID }, CAMPFIRE_POSITION);
 		core.step(0.5);
 
 		const worldLayer = app.stage.children[0] as Container;
@@ -246,5 +247,6 @@ describe("ambient effects", () => {
 
 		expect(lastPublishedPixels()).not.toEqual(first);
 		core.dispose();
+		renderer.dispose();
 	});
 });

@@ -24,7 +24,6 @@ export interface CommandGate {
 		userId: string,
 		isMod: boolean,
 	): void;
-	reset(): void;
 }
 
 export function createCommandGate(now: () => number): CommandGate {
@@ -53,10 +52,6 @@ export function createCommandGate(now: () => number): CommandGate {
 		commit(id, policy, userId, isMod) {
 			if (isExempt(policy, isMod)) return;
 			readyAt.set(keyFor(id, policy, userId), now() + policy.durationMs);
-		},
-
-		reset() {
-			readyAt.clear();
 		},
 	};
 }

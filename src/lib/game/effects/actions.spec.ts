@@ -1,18 +1,13 @@
 import { Circle, Container, type Graphics, type Text } from "pixi.js";
 import { describe, expect, it } from "vitest";
-import type { RenderContext } from "../context.js";
-import { makeGameContext } from "../testing.js";
+import { makeEffectContext } from "../testing.js";
 import { shadeBackground } from "./actions.js";
 import { createCamera } from "./camera.js";
 import type { EffectRuntime } from "./types.js";
 
 function runtime(label?: Text): EffectRuntime {
 	const layer = new Container();
-	const ctx = {
-		...makeGameContext(),
-		worldLayer: new Container(),
-		app: { stage: new Container() },
-	} as unknown as RenderContext;
+	const ctx = makeEffectContext();
 	return {
 		ctx,
 		layer,

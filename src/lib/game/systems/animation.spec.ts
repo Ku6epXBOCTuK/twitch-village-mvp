@@ -1,40 +1,25 @@
 import { AnimatedSprite, Container, Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
-import type { RenderContext } from "../context.js";
-import { makeGameContext } from "../testing.js";
+import { createRenderContext, type RenderContext } from "../render-context.js";
+import { makeGameAssets, makeGameContext } from "../testing.js";
 import type { Entity } from "../types.js";
+import { createAnimalRenderSystem } from "./animal-render.js";
 import {
 	ANIMATION_SPEED_VARIATION,
 	advanceAnimation,
 	createAnimationState,
 } from "./animation-state.js";
-import { createAnimalRenderSystem } from "./animal-render.js";
 import { createViewerRenderSystem } from "./viewer-render.js";
 
 const makeTextures = (count: number) =>
 	Array.from({ length: count }, () => Texture.EMPTY);
 
-function renderContext(frameCount: number) {
+function renderContext(frameCount: number): RenderContext {
 	const textures = makeTextures(frameCount);
-	return {
-		...makeGameContext(),
-		worldLayer: new Container(),
-		assets: {
-			player: { walkRight: textures, idleFront: textures },
-			playerActions: {
-				chop: textures,
-				mine: textures,
-				farm: textures,
-				water: textures,
-			},
-			animals: {
-				chicken: textures,
-				cow: textures,
-				pig: textures,
-				sheep: textures,
-			},
-		},
-	} as unknown as RenderContext;
+	return createRenderContext(makeGameContext(), {
+		app: { stage: new Container(), renderer: { render() {} } },
+		assets: makeGameAssets({ textures }),
+	});
 }
 
 const sequence = (...values: number[]) => {

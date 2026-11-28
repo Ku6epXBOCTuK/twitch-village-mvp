@@ -1,10 +1,10 @@
 import { Container } from "pixi.js";
-import type { RenderContext } from "../context.js";
 import type { Effect } from "../fx/types.js";
+import type { EffectContext } from "../render-context.js";
 import type { Entity } from "../types.js";
-import { effectDefinitions } from "./catalog.js";
 import { createCamera } from "./camera.js";
-import type { EffectDefinition, EffectRuntime, EffectRunner } from "./types.js";
+import { effectDefinitions } from "./catalog.js";
+import type { EffectDefinition, EffectRunner, EffectRuntime } from "./types.js";
 
 interface ActiveEffect {
 	id: string;
@@ -15,7 +15,7 @@ interface ActiveEffect {
 	runtime: EffectRuntime;
 }
 
-export function createEffectRunner(ctx: RenderContext): EffectRunner {
+export function createEffectRunner(ctx: EffectContext): EffectRunner {
 	const camera = createCamera(ctx);
 	const active: ActiveEffect[] = [];
 

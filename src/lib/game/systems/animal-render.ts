@@ -1,5 +1,5 @@
 import { ANIMAL_ANIMATION_SPEED } from "../animals.js";
-import type { RenderContext } from "../context.js";
+import type { RenderContext } from "../render-context.js";
 import { createAnimatedSpriteLayer } from "./animated-sprites.js";
 
 export const createAnimalRenderSystem = (

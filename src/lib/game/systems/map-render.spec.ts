@@ -1,13 +1,14 @@
 import { Container, Sprite, Texture } from "pixi.js";
 import { describe, expect, it, vi } from "vitest";
+import type { GameAssets } from "../assets.js";
 import {
 	MAP_HEIGHT_CELLS,
 	MAP_HEIGHT_PX,
 	MAP_WIDTH_CELLS,
 	MAP_WIDTH_PX,
 } from "../config.js";
-import type { RenderContext } from "../context.js";
-import { makeGameContext } from "../testing.js";
+import { createRenderContext } from "../render-context.js";
+import { makeGameAssets, makeGameContext } from "../testing.js";
 import { createMapRenderSystem } from "./map-render.js";
 
 interface RenderCall {
@@ -18,15 +19,16 @@ interface RenderCall {
 
 function context() {
 	const tileCounts: number[] = [];
-	const render = vi.fn((options: { container: Container }) => {
+	const render = vi.fn((...args: unknown[]) => {
+		const options = args[0] as { container: Container };
 		tileCounts.push(options.container.children.length);
 	});
-	const ctx = {
-		...makeGameContext(),
-		worldLayer: new Container(),
-		app: { renderer: { render } },
-		assets: { tiles: new Proxy({}, { get: () => Texture.EMPTY }) },
-	} as unknown as RenderContext;
+	const ctx = createRenderContext(makeGameContext(), {
+		app: { stage: new Container(), renderer: { render } },
+		assets: makeGameAssets({
+			tiles: new Proxy({}, { get: () => Texture.EMPTY }) as GameAssets["tiles"],
+		}),
+	});
 	return { ctx, render, tileCounts };
 }
 

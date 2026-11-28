@@ -1,6 +1,6 @@
 import type { Query, With } from "miniplex";
 import { AnimatedSprite, type Text, type Texture } from "pixi.js";
-import type { RenderContext } from "../context.js";
+import type { RenderContext } from "../render-context.js";
 import type { Entity } from "../types.js";
 import {
 	type AnimationState,

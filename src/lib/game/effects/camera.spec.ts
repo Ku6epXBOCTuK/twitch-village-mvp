@@ -1,16 +1,11 @@
-import { Container } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import { MAP_HEIGHT_PX, MAP_WIDTH_PX } from "../config.js";
-import type { RenderContext } from "../context.js";
-import { makeGameContext } from "../testing.js";
+import type { EffectContext } from "../render-context.js";
+import { makeEffectContext } from "../testing.js";
 import { createCamera } from "./camera.js";
 
-function context(): RenderContext {
-	return {
-		...makeGameContext(),
-		worldLayer: new Container(),
-		app: { stage: new Container() },
-	} as unknown as RenderContext;
+function context(): EffectContext {
+	return makeEffectContext();
 }
 
 describe("camera", () => {

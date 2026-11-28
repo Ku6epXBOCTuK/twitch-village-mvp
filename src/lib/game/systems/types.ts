@@ -1,10 +1,13 @@
-import type { GameContext, RenderContext } from "../context.js";
+import type { GameContext } from "../context.js";
+import type { RenderContext } from "../render-context.js";
 
 export type System = ((dt: number) => void) & { dispose?: () => void };
-export type SystemFactory = (ctx: GameContext) => System;
-export type SystemGroup = { name: string; factories: SystemFactory[] };
-export type RenderSystemFactory = (ctx: RenderContext) => System;
-export type RenderSystemGroup = {
+export type SystemFactory<C extends GameContext = GameContext> = (
+	ctx: C,
+) => System;
+export type SystemGroup<C extends GameContext = GameContext> = {
 	name: string;
-	factories: RenderSystemFactory[];
+	factories: SystemFactory<C>[];
 };
+export type RenderSystemFactory = SystemFactory<RenderContext>;
+export type RenderSystemGroup = SystemGroup<RenderContext>;

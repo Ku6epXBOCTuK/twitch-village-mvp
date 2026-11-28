@@ -52,12 +52,4 @@ describe("command gate", () => {
 		gate.commit("me:user", policy, "u1", true);
 		expect(gate.check("me:user", USER_POLICY, "u1", false).ok).toBe(true);
 	});
-
-	it("clears all buckets on reset", () => {
-		const gate = createCommandGate(() => 0);
-
-		gate.commit("me:user", USER_POLICY, "u1", false);
-		gate.reset();
-		expect(gate.check("me:user", USER_POLICY, "u1", false).ok).toBe(true);
-	});
 });

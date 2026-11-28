@@ -78,6 +78,23 @@ export default defineConfig(
 		},
 	},
 	{
+		files: ["src/lib/chat/**/*.ts"],
+		rules: {
+			"no-restricted-imports": [
+				"error",
+				{
+					patterns: [
+						{
+							group: ["#lib/game/*"],
+							message:
+								"Chat depends on the ViewerCommands port, not on the game layer.",
+						},
+					],
+				},
+			],
+		},
+	},
+	{
 		files: ["**/*.spec.ts", "**/*.test.ts"],
 		rules: {
 			"no-restricted-imports": [
@@ -85,9 +102,9 @@ export default defineConfig(
 				{
 					patterns: [
 						{
-							group: ["**/core.js", "**/core"],
+							group: ["**/core.js", "**/core", "**/session.js"],
 							message:
-								"Booting the whole game core belongs in tests/integration; test the system directly instead.",
+								"Booting the whole game session belongs in tests/integration; test the system directly instead.",
 						},
 					],
 					paths: [

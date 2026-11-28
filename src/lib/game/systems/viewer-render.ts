@@ -1,10 +1,10 @@
 ﻿import { Text, TextStyle } from "pixi.js";
 import { VIEWER_LABEL_FONT_SIZE } from "../config.js";
-import type { RenderContext } from "../context.js";
 import {
 	PLAYER_ACTION_ANIMATION_SPEED,
 	PLAYER_ANIMATION_SPEED,
 } from "../player.js";
+import type { RenderContext } from "../render-context.js";
 import { createAnimatedSpriteLayer } from "./animated-sprites.js";
 
 const labelStyle = new TextStyle({

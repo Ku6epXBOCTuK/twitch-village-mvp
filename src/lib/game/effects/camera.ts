@@ -1,8 +1,8 @@
 import { MAP_HEIGHT_PX, MAP_WIDTH_PX } from "../config.js";
-import type { RenderContext } from "../context.js";
+import type { EffectContext } from "../render-context.js";
 import type { Position } from "../types.js";
 import { mapScale } from "../viewport.js";
-import { tweenNumber, tweenPosition, type Tween } from "./tween.js";
+import { type Tween, tweenNumber, tweenPosition } from "./tween.js";
 
 export interface Camera {
 	readonly zoom: number;
@@ -16,7 +16,7 @@ export interface Camera {
 	reset(): void;
 }
 
-export function createCamera(ctx: RenderContext): Camera {
+export function createCamera(ctx: EffectContext): Camera {
 	const home = (): Position => ({ x: MAP_WIDTH_PX / 2, y: MAP_HEIGHT_PX / 2 });
 	let center = home();
 	let zoom = mapScale(ctx.screen);

@@ -38,7 +38,6 @@ describe("pixelfx sprite bridge", () => {
 		instance.update(0.5, { x: 10, y: 20 });
 
 		expect(instance.pixels).not.toEqual(first);
-		expect(instance.done()).toBe(false);
 		instance.destroy();
 	});
 

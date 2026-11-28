@@ -1,92 +1,12 @@
 import { okAsync, ResultAsync } from "neverthrow";
-import type { Application } from "pixi.js";
 import { expect, test, vi } from "vitest";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
 import { toStorageError } from "#lib/features/persistence/port.js";
 import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
-import type { GameAssets } from "#lib/game/assets.js";
 import { VIEWER_TIMEOUT_MS } from "#lib/game/config.js";
-import { createGameCore, type GameCoreRender } from "#lib/game/core.js";
-
-vi.mock("pixi.js", () => {
-	class Graphics {
-		clear() {
-			return this;
-		}
-		roundRect() {
-			return this;
-		}
-		fill() {
-			return this;
-		}
-		destroy() {}
-	}
-	class AnimatedSprite {
-		anchor = { set() {} };
-		scale = { set() {} };
-		animationSpeed = 0;
-		textures: unknown[] = [];
-		width = 10;
-		height = 10;
-		constructor(textures?: unknown[]) {
-			this.textures = textures ?? [];
-		}
-		play() {}
-		destroy() {}
-	}
-	class Text {
-		anchor = { set() {} };
-		width = 40;
-		height = 12;
-		text = "";
-		constructor(props?: { text?: string }) {
-			this.text = props?.text ?? "";
-		}
-		destroy() {}
-	}
-	class TextStyle {
-		constructor(props?: unknown) {
-			void props;
-		}
-	}
-	class Container {
-		x = 0;
-		y = 0;
-		scale = { x: 1, set() {} };
-		addChild() {}
-		addChildAt() {}
-		removeFromParent() {}
-		destroy() {}
-	}
-	class Sprite {
-		position = { set() {} };
-		anchor = { set() {} };
-		scale = { set() {} };
-		constructor(texture?: unknown) {
-			void texture;
-		}
-		destroy() {}
-	}
-	class RenderTexture {
-		static create(options: { width: number; height: number }) {
-			return {
-				width: options.width,
-				height: options.height,
-				source: { scaleMode: "nearest" },
-				destroy() {},
-			};
-		}
-	}
-	return {
-		Graphics,
-		AnimatedSprite,
-		Text,
-		TextStyle,
-		Container,
-		Sprite,
-		RenderTexture,
-	};
-});
+import { createGameContext } from "#lib/game/context.js";
+import { createGameCore } from "#lib/game/core.js";
+import { createLogicSystems } from "#lib/game/systems/index.js";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -99,7 +19,7 @@ const storedViewer = (overrides: Partial<ViewerRecord> = {}): ViewerRecord => ({
 	...overrides,
 });
 
-function createRenderedGame(options: { load?: Promise<ViewerRecord[]> } = {}) {
+function createGame(options: { load?: Promise<ViewerRecord[]> } = {}) {
 	const saved: ViewerRecord[][] = [];
 	const viewerStore = new ViewerStore({
 		load: vi.fn(() =>
@@ -114,37 +34,20 @@ function createRenderedGame(options: { load?: Promise<ViewerRecord[]> } = {}) {
 		},
 	});
 	let now = 1_000_000;
-	const render: GameCoreRender = {
-		app: {
-			stage: { addChild() {} },
-			screen: { width: 800, height: 600 },
-			renderer: { render() {} },
-		} as unknown as Application,
-		assets: {
-			player: { walkRight: [], idleFront: [] },
-			playerActions: { chop: [], mine: [], farm: [], water: [] },
-			animals: {} as GameAssets["animals"],
-			tiles: {} as GameAssets["tiles"],
-			trees: { large: {}, small: [{}, {}] } as unknown as GameAssets["trees"],
-		} as GameAssets,
-	};
-
-	const game = createGameCore(
-		{
-			screen: { width: 800, height: 600 },
-			viewerStore,
-			now: () => now,
-			rng: () => 0.5,
-			measureText: () => ({ width: 10, height: 10 }),
-		},
-		render,
-	);
+	const ctx = createGameContext({
+		screen: { width: 800, height: 600 },
+		viewerStore,
+		now: () => now,
+		rng: () => 0.5,
+		measureText: () => ({ width: 10, height: 10 }),
+	});
+	const game = createGameCore(ctx, createLogicSystems(ctx));
 
 	return { game, saved, setNow: (value: number) => (now = value) };
 }
 
 test("a chat message persists the viewer", async () => {
-	const { game, saved } = createRenderedGame();
+	const { game, saved } = createGame();
 
 	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
 	game.step(0.1);
@@ -157,7 +60,7 @@ test("a chat message persists the viewer", async () => {
 });
 
 test("a timed-out viewer leaves the screen but keeps the profile", async () => {
-	const { game, saved, setNow } = createRenderedGame();
+	const { game, saved, setNow } = createGame();
 
 	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
 	game.step(0.1);
@@ -176,7 +79,7 @@ test("a timed-out viewer leaves the screen but keeps the profile", async () => {
 });
 
 test("a stored viewer returns on a new chat message", async () => {
-	const { game } = createRenderedGame({
+	const { game } = createGame({
 		load: Promise.resolve([
 			storedViewer({ lastSeen: 1_000_000 - VIEWER_TIMEOUT_MS * 2 }),
 		]),
@@ -196,7 +99,7 @@ test("a chat message during the initial load neither duplicates nor wipes viewer
 	const load = new Promise<ViewerRecord[]>((resolve) => {
 		release = resolve;
 	});
-	const { game, saved } = createRenderedGame({ load });
+	const { game, saved } = createGame({ load });
 
 	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
 	game.step(0.1);

@@ -1,8 +1,8 @@
-import { Container, Sprite } from "pixi.js";
+import type { Container, Sprite } from "pixi.js";
 import { describe, expect, it, vi } from "vitest";
 import { lastPublishedPixels } from "../../../../tests/setup/canvas.js";
-import type { RenderContext } from "../context.js";
-import { makeGameContext } from "../testing.js";
+import type { EffectContext } from "../render-context.js";
+import { makeEffectContext } from "../testing.js";
 import type { Entity } from "../types.js";
 import { mapScale } from "../viewport.js";
 import { zoomTo } from "./actions.js";
@@ -11,12 +11,8 @@ import { createEffectRunner } from "./runner.js";
 
 const effectId = "test-effect";
 
-function context(entities: Entity[]): RenderContext {
-	return {
-		...makeGameContext(entities),
-		worldLayer: new Container(),
-		app: { stage: new Container() },
-	} as unknown as RenderContext;
+function context(entities: Entity[]): EffectContext {
+	return makeEffectContext(entities);
 }
 
 function register() {

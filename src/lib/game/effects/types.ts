@@ -1,11 +1,11 @@
 import type { Container } from "pixi.js";
-import type { RenderContext } from "../context.js";
 import type { Effect } from "../fx/types.js";
+import type { EffectContext } from "../render-context.js";
 import type { Entity, Position } from "../types.js";
 import type { Camera } from "./camera.js";
 
 export interface EffectRuntime {
-	ctx: RenderContext;
+	ctx: EffectContext;
 	camera: Camera;
 	layer: Container;
 	target: Entity;

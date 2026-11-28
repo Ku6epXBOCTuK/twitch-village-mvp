@@ -1,12 +1,9 @@
 import { toViewerIdentity } from "#lib/domain/viewer.js";
-import { FOCUS_EFFECT_ID } from "#lib/game/effects/catalog.js";
-import type { bootstrapGame } from "#lib/game/index.js";
+import type { ViewerCommands } from "./commands.js";
 import { COOLDOWNS, type CooldownId, isDonorLogin } from "./config.js";
 import { type CommandGate, createCommandGate } from "./cooldowns.js";
 import type { ChatMessage, ChatPort } from "./port.js";
 import { TwurpleChatAdapter } from "./twurple-adapter.js";
-
-type Game = Awaited<ReturnType<typeof bootstrapGame>>;
 
 const BOT_LIMIT = 20;
 
@@ -16,7 +13,11 @@ interface Command {
 	modOnly?: boolean;
 	donorOnly?: boolean;
 	cooldowns?: CooldownId[];
-	run: (game: Game, message: ChatMessage, argument: string) => void;
+	run: (
+		commands: ViewerCommands,
+		message: ChatMessage,
+		argument: string,
+	) => void;
 }
 
 const COMMANDS: Command[] = [
@@ -69,7 +70,7 @@ const COMMANDS: Command[] = [
 		aliases: ["!я"],
 		donorOnly: true,
 		cooldowns: ["me:user"],
-		run: (game, message) => game.playEffect(FOCUS_EFFECT_ID, message.userId),
+		run: (commands, message) => commands.focusViewer(message.userId),
 	},
 ];
 
@@ -91,14 +92,14 @@ function matchCommand(
 }
 
 export function handleChatMessage(
-	game: Game | null,
+	commands: ViewerCommands | null,
 	message: ChatMessage,
 	gate: CommandGate,
 ): void {
-	game?.joinViewer(toViewerIdentity(message));
+	commands?.joinViewer(toViewerIdentity(message));
 
 	const matched = matchCommand(message.text);
-	if (!matched || !game) return;
+	if (!matched || !commands) return;
 	if (matched.command.modOnly && !message.isMod) return;
 	if (
 		matched.command.donorOnly &&
@@ -114,7 +115,7 @@ export function handleChatMessage(
 		if (!result.ok) return;
 	}
 
-	matched.command.run(game, message, matched.argument);
+	matched.command.run(commands, message, matched.argument);
 
 	for (const id of cooldowns) {
 		gate.commit(id, COOLDOWNS[id], message.userId, message.isMod);
@@ -122,13 +123,15 @@ export function handleChatMessage(
 }
 
 export function startChatFlow(
-	getGame: () => Game | null,
+	getCommands: () => ViewerCommands | null,
 	channel: string,
 	adapter: ChatPort = new TwurpleChatAdapter(),
 	clock: () => number = Date.now,
 ): () => void {
 	const gate = createCommandGate(clock);
-	adapter.onMessage((message) => handleChatMessage(getGame(), message, gate));
+	adapter.onMessage((message) =>
+		handleChatMessage(getCommands(), message, gate),
+	);
 	adapter.connect(channel);
 	return () => adapter.disconnect();
 }

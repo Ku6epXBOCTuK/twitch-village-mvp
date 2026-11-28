@@ -1,5 +1,5 @@
-import { CanvasSource, DOMAdapter, Sprite, Texture } from "pixi.js";
 import { clearFrame, composite, createFrame, createFx } from "pixelfx";
+import { CanvasSource, DOMAdapter, Sprite, Texture } from "pixi.js";
 import type { Position } from "../types.js";
 import type { Effect, FxModule } from "./types.js";
 
@@ -7,7 +7,6 @@ export interface FxSprite {
 	sprite: Sprite;
 	pixels: Uint8Array;
 	update(dt: number, position: Position): void;
-	done(): boolean;
 	destroy(): void;
 }
 
@@ -49,10 +48,6 @@ export function createFxSprite(module: FxModule, effect: Effect): FxSprite {
 			source.update();
 			sprite.x = position.x;
 			sprite.y = position.y;
-		},
-
-		done() {
-			return fx.done();
 		},
 
 		destroy() {
