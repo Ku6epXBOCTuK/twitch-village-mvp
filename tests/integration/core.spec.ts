@@ -1,7 +1,8 @@
+import { okAsync } from "neverthrow";
 import { Container, Sprite, Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
-import { lastPublishedPixels } from "../setup/canvas.js";
 import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
+import type { GameAssets } from "#lib/game/assets.js";
 import {
 	BED_POINTS,
 	CAMPFIRE_POSITION,
@@ -13,16 +14,16 @@ import {
 	WORK_WALK_SPEED,
 } from "#lib/game/config.js";
 import { createGameCore } from "#lib/game/core.js";
-import type { GameAssets } from "#lib/game/assets.js";
 import { CAMPFIRE_EFFECT_ID } from "#lib/game/effects/catalog.js";
 import type { Entity } from "#lib/game/types.js";
+import { lastPublishedPixels } from "../setup/canvas.js";
 
 function makeCore() {
 	return createGameCore({
 		screen: { width: 800, height: 600 },
 		viewerStore: new ViewerStore({
-			load: () => Promise.resolve([]),
-			save: () => Promise.resolve(),
+			load: () => okAsync([]),
+			save: () => okAsync(undefined),
 		}),
 		rng: () => 0.5,
 		measureText: () => ({ width: 0, height: 0 }),
@@ -215,8 +216,8 @@ describe("ambient effects", () => {
 			{
 				screen: app.screen,
 				viewerStore: new ViewerStore({
-					load: () => Promise.resolve([]),
-					save: () => Promise.resolve(),
+					load: () => okAsync([]),
+					save: () => okAsync(undefined),
 				}),
 				measureText: () => ({ width: 0, height: 0 }),
 			},

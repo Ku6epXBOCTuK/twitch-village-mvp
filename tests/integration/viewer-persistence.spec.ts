@@ -1,5 +1,7 @@
+import { okAsync, ResultAsync } from "neverthrow";
 import type { Application } from "pixi.js";
 import { expect, test, vi } from "vitest";
+import { toStorageError } from "#lib/features/persistence/port.js";
 import {
 	type StoredViewer,
 	ViewerStore,
@@ -101,10 +103,15 @@ const storedViewer = (overrides: Partial<StoredViewer> = {}): StoredViewer => ({
 function createRenderedGame(options: { load?: Promise<StoredViewer[]> } = {}) {
 	const saved: StoredViewer[][] = [];
 	const viewerStore = new ViewerStore({
-		load: vi.fn(() => options.load ?? Promise.resolve([])),
+		load: vi.fn(() =>
+			ResultAsync.fromPromise(
+				options.load ?? Promise.resolve([]),
+				toStorageError("load"),
+			),
+		),
 		save: (_key, viewers) => {
 			saved.push(viewers as StoredViewer[]);
-			return Promise.resolve();
+			return okAsync(undefined);
 		},
 	});
 	let now = 1_000_000;

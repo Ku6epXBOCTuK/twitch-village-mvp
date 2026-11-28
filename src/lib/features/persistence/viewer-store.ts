@@ -1,5 +1,6 @@
+import type { ResultAsync } from "neverthrow";
 import type { Viewer } from "../../game/types.js";
-import type { StoragePort } from "./port.js";
+import type { StorageError, StoragePort } from "./port.js";
 
 const KEY = "viewers";
 
@@ -36,29 +37,26 @@ export function mergeProfile(
 }
 
 export class ViewerStore {
-	private loading: Promise<StoredViewer[]> | null = null;
+	private loading: ResultAsync<StoredViewer[], StorageError> | null = null;
 
 	constructor(private readonly storage: StoragePort) {}
 
-	load(): Promise<StoredViewer[]> {
-		this.loading ??= this.fetch();
+	load(): ResultAsync<StoredViewer[], StorageError> {
+		this.loading ??= this.fetch().orTee(() => {
+			this.loading = null;
+		});
 		return this.loading;
 	}
 
-	private async fetch(): Promise<StoredViewer[]> {
-		let parsed: unknown;
-		try {
-			parsed = await this.storage.load(KEY);
-		} catch {
-			return [];
-		}
-		if (!Array.isArray(parsed)) return [];
-
-		return parsed.filter(isStoredViewer);
+	private fetch(): ResultAsync<StoredViewer[], StorageError> {
+		return this.storage
+			.load(KEY)
+			.map((parsed) =>
+				Array.isArray(parsed) ? parsed.filter(isStoredViewer) : [],
+			);
 	}
 
-	async save(viewers: StoredViewer[]): Promise<void> {
-		await this.load();
-		await this.storage.save(KEY, viewers);
+	save(viewers: StoredViewer[]): ResultAsync<void, StorageError> {
+		return this.load().andThen(() => this.storage.save(KEY, viewers));
 	}
 }

@@ -1,4 +1,5 @@
 import { World } from "miniplex";
+import { okAsync } from "neverthrow";
 import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
 import type { GameContext } from "./context.js";
 import { defaultSettings } from "./settings.js";
@@ -16,8 +17,8 @@ export function makeGameContext(
 		screen: { width: 800, height: 600 },
 		settings: defaultSettings(),
 		viewerStore: new ViewerStore({
-			load: () => Promise.resolve([]),
-			save: () => Promise.resolve(),
+			load: () => okAsync([]),
+			save: () => okAsync(undefined),
 		}),
 		viewersDirty: false,
 		viewerProfiles: new Map(),

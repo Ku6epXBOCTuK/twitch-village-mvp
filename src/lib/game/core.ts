@@ -93,8 +93,14 @@ export function createGameCore(
 	};
 
 	const restoreViewers = async () => {
+		const loaded = await ctx.viewerStore.load();
+		if (loaded.isErr()) {
+			logger.error("[viewers] failed to load profiles", loaded.error.cause);
+			return;
+		}
+
 		const now = ctx.now();
-		for (const profile of await ctx.viewerStore.load()) {
+		for (const profile of loaded.value) {
 			ctx.viewerProfiles.set(profile.userId, profile);
 
 			if (findViewer(profile.userId)) continue;

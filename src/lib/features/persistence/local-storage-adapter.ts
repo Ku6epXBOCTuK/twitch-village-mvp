@@ -1,23 +1,25 @@
-import type { StoragePort } from "./port.js";
+import { ResultAsync } from "neverthrow";
+import { type StorageError, type StoragePort, toStorageError } from "./port.js";
 
 const PREFIX = "twitch-village:";
 
 export class LocalStorageAdapter implements StoragePort {
-	async load(key: string): Promise<unknown> {
-		try {
-			const raw = localStorage.getItem(PREFIX + key);
-			if (!raw) return null;
-			return JSON.parse(raw) as unknown;
-		} catch {
-			return null;
-		}
+	load(key: string): ResultAsync<unknown, StorageError> {
+		return ResultAsync.fromPromise(
+			Promise.resolve().then(() => {
+				const raw = localStorage.getItem(PREFIX + key);
+				return raw === null ? null : (JSON.parse(raw) as unknown);
+			}),
+			toStorageError("load"),
+		);
 	}
 
-	async save(key: string, value: unknown): Promise<void> {
-		try {
-			localStorage.setItem(PREFIX + key, JSON.stringify(value));
-		} catch {
-			return;
-		}
+	save(key: string, value: unknown): ResultAsync<void, StorageError> {
+		return ResultAsync.fromPromise(
+			Promise.resolve().then(() => {
+				localStorage.setItem(PREFIX + key, JSON.stringify(value));
+			}),
+			toStorageError("save"),
+		);
 	}
 }
