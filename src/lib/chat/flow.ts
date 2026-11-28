@@ -58,7 +58,7 @@ const COMMANDS: Command[] = [
 	},
 	{
 		name: "!mine",
-		aliases: ["!шахта"],
+		aliases: ["!шахта", "!добывать", "!долбить"],
 		run: (game, message) => game.mine(message.userId),
 	},
 	{
