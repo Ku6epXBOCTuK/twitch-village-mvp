@@ -1,16 +1,21 @@
+import {
+	parseViewerRecords,
+	type ViewerRecord,
+} from "#lib/domain/viewer-record.js";
 import { LocalStorageAdapter } from "./local-storage-adapter.js";
 import type { StoragePort, StorageTransport } from "./port.js";
 import { ViewerStore } from "./viewer-store.js";
 
 export type { StoragePort, StorageTransport } from "./port.js";
-export { mergeProfile, ViewerStore } from "./viewer-store.js";
-export type { StoredViewer } from "./viewer-store.js";
+export { ViewerStore } from "./viewer-store.js";
 
 export function createViewerStore(
 	channel?: string,
-	transport?: StorageTransport,
+	transport?: StorageTransport<ViewerRecord[]>,
 ): ViewerStore {
-	const storage: StoragePort =
-		channel && transport ? transport(channel) : new LocalStorageAdapter();
+	const storage: StoragePort<ViewerRecord[]> =
+		channel && transport
+			? transport(channel)
+			: new LocalStorageAdapter(parseViewerRecords);
 	return new ViewerStore(storage);
 }

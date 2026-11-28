@@ -1,8 +1,5 @@
-import {
-	mergeProfile,
-	type StoredViewer,
-} from "#lib/features/persistence/viewer-store.js";
 import type { With } from "miniplex";
+import { mergeRecord, toViewerProfile } from "#lib/domain/viewer-record.js";
 import type { GameContext } from "./context.js";
 import type { Entity } from "./types.js";
 
@@ -12,12 +9,11 @@ export function captureProfile(
 ): void {
 	if (entity.viewer.bot) return;
 
-	const profile: StoredViewer = { ...entity.viewer };
 	ctx.viewerProfiles.set(
 		entity.viewer.userId,
-		mergeProfile(
+		mergeRecord(
 			ctx.viewerProfiles.get(entity.viewer.userId),
-			profile,
+			toViewerProfile(entity.viewer),
 			ctx.now(),
 		),
 	);

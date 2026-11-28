@@ -39,7 +39,26 @@ export default defineConfig(
 		},
 	},
 	{
-		rules: {},
+		files: ["src/lib/server/**/*.ts"],
+		rules: {
+			"no-restricted-imports": [
+				"error",
+				{
+					patterns: [
+						{
+							group: [
+								"#lib/features/*",
+								"#lib/game/*",
+								"#lib/chat/*",
+								"#lib/components/*",
+							],
+							message:
+								"Server code must depend on the shared domain contract only.",
+						},
+					],
+				},
+			],
+		},
 	},
 	{
 		files: ["**/*.spec.ts", "**/*.test.ts"],

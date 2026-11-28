@@ -1,11 +1,9 @@
 import { okAsync, ResultAsync } from "neverthrow";
 import type { Application } from "pixi.js";
 import { expect, test, vi } from "vitest";
+import type { ViewerRecord } from "#lib/domain/viewer-record.js";
 import { toStorageError } from "#lib/features/persistence/port.js";
-import {
-	type StoredViewer,
-	ViewerStore,
-} from "#lib/features/persistence/viewer-store.js";
+import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
 import type { GameAssets } from "#lib/game/assets.js";
 import { VIEWER_TIMEOUT_MS } from "#lib/game/config.js";
 import { createGameCore, type GameCoreRender } from "#lib/game/core.js";
@@ -92,16 +90,17 @@ vi.mock("pixi.js", () => {
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-const storedViewer = (overrides: Partial<StoredViewer> = {}): StoredViewer => ({
+const storedViewer = (overrides: Partial<ViewerRecord> = {}): ViewerRecord => ({
 	userId: "u1",
 	user: "alice",
 	login: "alice",
 	lastSeen: 1_000_000,
+	updatedAt: 1,
 	...overrides,
 });
 
-function createRenderedGame(options: { load?: Promise<StoredViewer[]> } = {}) {
-	const saved: StoredViewer[][] = [];
+function createRenderedGame(options: { load?: Promise<ViewerRecord[]> } = {}) {
+	const saved: ViewerRecord[][] = [];
 	const viewerStore = new ViewerStore({
 		load: vi.fn(() =>
 			ResultAsync.fromPromise(
@@ -110,7 +109,7 @@ function createRenderedGame(options: { load?: Promise<StoredViewer[]> } = {}) {
 			),
 		),
 		save: (_key, viewers) => {
-			saved.push(viewers as StoredViewer[]);
+			saved.push(viewers);
 			return okAsync(undefined);
 		},
 	});
@@ -187,13 +186,14 @@ test("a stored viewer returns on a new chat message", async () => {
 	expect([...game.world.with("viewer")]).toHaveLength(0);
 
 	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
-	expect([...game.world.with("viewer")]).toHaveLength(1);
+	const [entity] = [...game.world.with("viewer")];
+	expect(entity.viewer).not.toHaveProperty("updatedAt");
 	game.dispose();
 });
 
 test("a chat message during the initial load neither duplicates nor wipes viewers", async () => {
-	let release: (value: StoredViewer[]) => void = () => {};
-	const load = new Promise<StoredViewer[]>((resolve) => {
+	let release: (value: ViewerRecord[]) => void = () => {};
+	const load = new Promise<ViewerRecord[]>((resolve) => {
 		release = resolve;
 	});
 	const { game, saved } = createRenderedGame({ load });

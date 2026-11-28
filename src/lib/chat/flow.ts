@@ -1,3 +1,4 @@
+import { toViewerIdentity } from "#lib/domain/viewer.js";
 import { FOCUS_EFFECT_ID } from "#lib/game/effects/catalog.js";
 import type { bootstrapGame } from "#lib/game/index.js";
 import { COOLDOWNS, type CooldownId, isDonorLogin } from "./config.js";
@@ -31,12 +32,14 @@ const COMMANDS: Command[] = [
 			);
 			for (let i = 0; i < count; i++) {
 				const id = Math.random().toString(36).slice(2, 8);
-				game.joinViewer({
-					userId: `bot-${id}`,
-					user: `бот-${id}`,
-					login: `bot-${id}`,
-					bot: true,
-				});
+				game.joinViewer(
+					{
+						userId: `bot-${id}`,
+						user: `бот-${id}`,
+						login: `bot-${id}`,
+					},
+					{ bot: true },
+				);
 			}
 		},
 	},
@@ -92,11 +95,7 @@ export function handleChatMessage(
 	message: ChatMessage,
 	gate: CommandGate,
 ): void {
-	game?.joinViewer({
-		userId: message.userId,
-		user: message.user,
-		login: message.login,
-	});
+	game?.joinViewer(toViewerIdentity(message));
 
 	const matched = matchCommand(message.text);
 	if (!matched || !game) return;

@@ -1,27 +1,27 @@
 import { type Result, ResultAsync } from "neverthrow";
 import { type StorageError, type StoragePort, toStorageError } from "./port.js";
 
-interface Flush {
+interface Flush<T> {
 	key: string;
-	value: unknown;
+	value: T;
 	result: ResultAsync<void, StorageError>;
 	settle: (result: Result<void, StorageError>) => void;
 }
 
 // NOTE: only the latest snapshot per key is kept; a failed write is settled for
 // its caller alone and never stops the worker from draining later snapshots.
-export abstract class QueuedStoragePort implements StoragePort {
-	private readonly pending = new Map<string, Flush>();
+export abstract class QueuedStoragePort<T = unknown> implements StoragePort<T> {
+	private readonly pending = new Map<string, Flush<T>>();
 	private running = false;
 
-	load(key: string): ResultAsync<unknown, StorageError> {
+	load(key: string): ResultAsync<T, StorageError> {
 		return ResultAsync.fromPromise(
 			Promise.resolve().then(() => this.read(key)),
 			toStorageError("load"),
 		);
 	}
 
-	save(key: string, value: unknown): ResultAsync<void, StorageError> {
+	save(key: string, value: T): ResultAsync<void, StorageError> {
 		const waiting = this.pending.get(key);
 		if (waiting) {
 			waiting.value = value;
@@ -60,6 +60,6 @@ export abstract class QueuedStoragePort implements StoragePort {
 		this.running = false;
 	}
 
-	protected abstract read(key: string): Promise<unknown>;
-	protected abstract write(key: string, value: unknown): Promise<void>;
+	protected abstract read(key: string): Promise<T>;
+	protected abstract write(key: string, value: T): Promise<void>;
 }

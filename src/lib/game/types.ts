@@ -1,9 +1,14 @@
 import type { Sprite, Text } from "pixi.js";
+import type { ViewerProfile as Viewer } from "#lib/domain/viewer.js";
 import type { AnimalKind } from "./animals.js";
 import type { Inventory } from "./inventory.js";
 import type { PlayerAction } from "./player.js";
 import type { ResourceId } from "./resources.js";
 
+export type {
+	ViewerIdentity,
+	ViewerProfile as Viewer,
+} from "#lib/domain/viewer.js";
 export type { AnimalKind } from "./animals.js";
 export type { Effect } from "./fx/types.js";
 
@@ -16,16 +21,6 @@ export interface Size {
 	width: number;
 	height: number;
 }
-
-export interface Viewer {
-	userId: string;
-	user: string;
-	login: string;
-	lastSeen: number;
-	bot?: boolean;
-}
-
-export type ViewerIdentity = Pick<Viewer, "userId" | "user" | "login" | "bot">;
 
 export interface Walker {
 	direction: 1 | -1;

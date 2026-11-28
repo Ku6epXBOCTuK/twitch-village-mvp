@@ -1,5 +1,5 @@
 import { ChatClient } from "@twurple/chat";
-import type { ChatMessageHandler, ChatPort } from "./port.js";
+import type { ChatMessage, ChatMessageHandler, ChatPort } from "./port.js";
 
 export class TwurpleChatAdapter implements ChatPort {
 	private client: ChatClient | null = null;
@@ -8,7 +8,7 @@ export class TwurpleChatAdapter implements ChatPort {
 	connect(channel: string): void {
 		this.client = new ChatClient({ channels: [channel] });
 		this.client.onMessage((chan, _user, text, msg) => {
-			const message = {
+			const message: ChatMessage = {
 				channel: chan,
 				userId: msg.userInfo.userId,
 				user: msg.userInfo.displayName,

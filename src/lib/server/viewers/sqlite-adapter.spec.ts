@@ -1,12 +1,13 @@
-import type { StoredViewer } from "#lib/features/persistence/viewer-store.js";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
+import type { ViewerProfile } from "#lib/domain/viewer.js";
+import type { ViewerRecord } from "#lib/domain/viewer-record.js";
 import { initDb } from "../db-test-utils.js";
 import { PROFILE_RETENTION_MS, SqliteViewersRepo } from "./sqlite-adapter.js";
 
 const NOW = 1_700_000_000_000;
 
-const profile = (overrides: Partial<StoredViewer> = {}): StoredViewer => ({
+const profile = (overrides: Partial<ViewerProfile> = {}): ViewerProfile => ({
 	userId: "u1",
 	user: "alice",
 	login: "alice",
@@ -14,9 +15,8 @@ const profile = (overrides: Partial<StoredViewer> = {}): StoredViewer => ({
 	...overrides,
 });
 
-const entry = (data: StoredViewer, updatedAt = NOW) => ({
-	userId: data.userId,
-	data,
+const entry = (data: ViewerProfile, updatedAt = NOW): ViewerRecord => ({
+	...data,
 	updatedAt,
 });
 
@@ -36,8 +36,8 @@ describe("SqliteViewersRepo", () => {
 		repo.upsert("c1", [entry(profile({ user: "carol" }), NOW + 1)]);
 
 		expect(repo.load("c1")).toHaveLength(2);
-		expect(repo.get<StoredViewer>("c1", "u1")?.user).toBe("carol");
-		expect(repo.get<StoredViewer>("c1", "u2")?.user).toBe("bob");
+		expect(repo.get("c1", "u1")?.user).toBe("carol");
+		expect(repo.get("c1", "u2")?.user).toBe("bob");
 	});
 
 	it("rejects a write with an older version and accepts a newer one", () => {
@@ -45,10 +45,10 @@ describe("SqliteViewersRepo", () => {
 		repo.upsert("c1", [entry(profile({ user: "carol" }), NOW + 10)]);
 
 		repo.upsert("c1", [entry(profile({ user: "dave" }), NOW)]);
-		expect(repo.get<StoredViewer>("c1", "u1")?.user).toBe("carol");
+		expect(repo.get("c1", "u1")?.user).toBe("carol");
 
 		repo.upsert("c1", [entry(profile({ user: "erin" }), NOW + 11)]);
-		expect(repo.get<StoredViewer>("c1", "u1")?.user).toBe("erin");
+		expect(repo.get("c1", "u1")?.user).toBe("erin");
 	});
 
 	it("isolates channels", () => {
@@ -56,8 +56,8 @@ describe("SqliteViewersRepo", () => {
 		repo.upsert("c1", [entry(profile({ user: "carol" }))]);
 		repo.upsert("c2", [entry(profile({ user: "dave" }))]);
 
-		expect(repo.get<StoredViewer>("c1", "u1")?.user).toBe("carol");
-		expect(repo.get<StoredViewer>("c2", "u1")?.user).toBe("dave");
+		expect(repo.get("c1", "u1")?.user).toBe("carol");
+		expect(repo.get("c2", "u1")?.user).toBe("dave");
 		expect(repo.load("c3")).toEqual([]);
 	});
 
@@ -83,5 +83,20 @@ describe("SqliteViewersRepo", () => {
 		expect(reopened.load("c1")).toEqual([
 			expect.objectContaining({ userId: "fresh" }),
 		]);
+	});
+
+	it("drops malformed rows on load", () => {
+		const { db, repo } = openRepo();
+		db.prepare(
+			"INSERT INTO viewers (channel, user_id, data, updated_at) VALUES (?, ?, ?, ?)",
+		).run(
+			"c1",
+			"invalid",
+			JSON.stringify({ ...profile(), lastSeen: "bad" }),
+			NOW,
+		);
+
+		expect(repo.load("c1")).toEqual([]);
+		expect(repo.get("c1", "invalid")).toBeNull();
 	});
 });

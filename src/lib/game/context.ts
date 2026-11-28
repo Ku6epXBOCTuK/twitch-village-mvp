@@ -1,11 +1,11 @@
 import type { World } from "miniplex";
 import type { Application, Container } from "pixi.js";
+import type { ViewerRecord } from "#lib/domain/viewer-record.js";
 import type { ViewerStore } from "#lib/features/persistence/index.js";
-import type { StoredViewer } from "#lib/features/persistence/viewer-store.js";
 import type { GameAssets } from "./assets.js";
+import type { EffectRunner } from "./effects/types.js";
 import type { GameSettings } from "./settings.js";
 import type { ForestTree } from "./tiles/forest.js";
-import type { EffectRunner } from "./effects/types.js";
 import type { Entity, Size } from "./types.js";
 
 export interface GameContext {
@@ -14,7 +14,7 @@ export interface GameContext {
 	settings: GameSettings;
 	viewerStore: ViewerStore;
 	viewersDirty: boolean;
-	viewerProfiles: Map<string, StoredViewer>;
+	viewerProfiles: Map<string, ViewerRecord>;
 	forest: ForestTree[];
 	now(): number;
 	rng(): number;

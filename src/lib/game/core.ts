@@ -1,7 +1,10 @@
 import { World } from "miniplex";
 import { type Application, Container } from "pixi.js";
+import {
+	toViewerProfile,
+	type ViewerRecord,
+} from "#lib/domain/viewer-record.js";
 import type { ViewerStore } from "#lib/features/persistence/index.js";
-import type { StoredViewer } from "#lib/features/persistence/viewer-store.js";
 import { logger } from "#lib/logger.js";
 import { randomAnimalKind } from "./animals.js";
 import type { GameAssets } from "./assets.js";
@@ -54,7 +57,7 @@ export function createGameCore(
 		settings: options.settings ?? defaultSettings(),
 		viewerStore: options.viewerStore,
 		viewersDirty: false,
-		viewerProfiles: new Map<string, StoredViewer>(),
+		viewerProfiles: new Map<string, ViewerRecord>(),
 		forest: generateForest(generateMap(), {
 			x: view.minX,
 			y: view.minY,
@@ -106,7 +109,7 @@ export function createGameCore(
 			if (findViewer(profile.userId)) continue;
 
 			if (now - profile.lastSeen < VIEWER_TIMEOUT_MS) {
-				spawnViewer(ctx, profile);
+				spawnViewer(ctx, toViewerProfile(profile));
 			} else {
 				logger.info(
 					`[viewers] keep ${profile.user} (${profile.userId}) off-screen, idle ${Math.round((now - profile.lastSeen) / 3_600_000)}h`,
@@ -183,7 +186,7 @@ export function createGameCore(
 		spawnAnimal: (kind?: AnimalKind) =>
 			createAnimal(ctx, kind ?? randomAnimalKind(ctx.rng)),
 
-		joinViewer: (identity: ViewerIdentity) => {
+		joinViewer: (identity: ViewerIdentity, options?: { bot?: boolean }) => {
 			for (const entity of viewers) {
 				if (entity.viewer.userId === identity.userId) {
 					entity.viewer.user = identity.user;
@@ -197,6 +200,7 @@ export function createGameCore(
 			spawnViewer(ctx, {
 				...identity,
 				lastSeen: ctx.now(),
+				bot: options?.bot ?? false,
 			});
 			ctx.viewersDirty = true;
 		},

@@ -1,4 +1,5 @@
 import { type Application, Text, TextStyle, type Ticker } from "pixi.js";
+import type { ViewerRecord } from "#lib/domain/viewer-record.js";
 import {
 	createViewerStore,
 	type StorageTransport,
@@ -15,7 +16,7 @@ export async function bootstrapGame(
 	app: Application,
 	channel: string,
 	settings: GameSettings = defaultSettings(),
-	transport?: StorageTransport,
+	transport?: StorageTransport<ViewerRecord[]>,
 ) {
 	const assets = await loadAssets();
 

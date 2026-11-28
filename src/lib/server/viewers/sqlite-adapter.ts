@@ -1,17 +1,28 @@
-import type { StoredViewer } from "#lib/features/persistence/viewer-store.js";
+import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
+import { parseViewerProfile } from "#lib/domain/viewer.js";
+import {
+	toViewerProfile,
+	type ViewerRecord,
+} from "#lib/domain/viewer-record.js";
 import { logger } from "#lib/logger.js";
-import type { DatabaseSync } from "node:sqlite";
-import type { ViewerProfile, ViewersRepo } from "./port.js";
+import type { ViewersRepo } from "./port.js";
 
 export const PROFILE_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
-function parseProfile(raw: string): StoredViewer | null {
+type Row = Record<string, SQLOutputValue>;
+
+function decode(row: Row): ViewerRecord | null {
 	try {
-		const data = JSON.parse(raw) as unknown;
-		if (typeof data !== "object" || data === null || Array.isArray(data)) {
-			return null;
-		}
-		return data as StoredViewer;
+		const profile = parseViewerProfile(JSON.parse(String(row.data)) as unknown);
+		return profile ? { ...profile, updatedAt: Number(row.updated_at) } : null;
+	} catch {
+		return null;
+	}
+}
+
+function decodeData(raw: string) {
+	try {
+		return parseViewerProfile(JSON.parse(raw) as unknown);
 	} catch {
 		return null;
 	}
@@ -31,13 +42,10 @@ export class SqliteViewersRepo implements ViewersRepo {
 			.all() as { channel: string; user_id: string; data: string }[];
 		const now = this.now();
 		const stale = rows.filter((row) => {
-			const profile = parseProfile(row.data);
+			const profile = decodeData(row.data);
 			if (!profile) return true;
 			if (profile.bot) return true;
-			return (
-				typeof profile.lastSeen !== "number" ||
-				now - profile.lastSeen > PROFILE_RETENTION_MS
-			);
+			return now - profile.lastSeen > PROFILE_RETENTION_MS;
 		});
 		if (stale.length === 0) return;
 
@@ -59,22 +67,27 @@ export class SqliteViewersRepo implements ViewersRepo {
 		);
 	}
 
-	load<T>(channel: string): T[] {
+	load(channel: string): ViewerRecord[] {
 		const rows = this.db
-			.prepare("SELECT data FROM viewers WHERE channel = ?")
-			.all(channel) as { data: string }[];
-		return rows.map((row) => JSON.parse(row.data) as T);
+			.prepare("SELECT data, updated_at FROM viewers WHERE channel = ?")
+			.all(channel) as Row[];
+		return rows.flatMap((row) => {
+			const record = decode(row);
+			return record ? [record] : [];
+		});
 	}
 
-	get<T>(channel: string, userId: string): T | null {
+	get(channel: string, userId: string): ViewerRecord | null {
 		const row = this.db
-			.prepare("SELECT data FROM viewers WHERE channel = ? AND user_id = ?")
-			.get(channel, userId) as { data: string } | undefined;
-		return row ? (JSON.parse(row.data) as T) : null;
+			.prepare(
+				"SELECT data, updated_at FROM viewers WHERE channel = ? AND user_id = ?",
+			)
+			.get(channel, userId) as Row | undefined;
+		return row ? decode(row) : null;
 	}
 
-	upsert(channel: string, profiles: ViewerProfile[]): void {
-		if (profiles.length === 0) return;
+	upsert(channel: string, records: ViewerRecord[]): void {
+		if (records.length === 0) return;
 		const insert = this.db.prepare(`
 			INSERT INTO viewers (channel, user_id, data, updated_at)
 			VALUES (?, ?, ?, ?)
@@ -86,12 +99,13 @@ export class SqliteViewersRepo implements ViewersRepo {
 
 		this.db.exec("BEGIN");
 		try {
-			for (const profile of profiles) {
+			for (const record of records) {
+				const profile = toViewerProfile(record);
 				insert.run(
 					channel,
 					profile.userId,
-					JSON.stringify(profile.data),
-					profile.updatedAt,
+					JSON.stringify(profile),
+					record.updatedAt,
 				);
 			}
 			this.db.exec("COMMIT");
