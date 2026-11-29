@@ -31,14 +31,17 @@ export function viewerBody(scale: number): Pick<Entity, "size" | "scale"> {
 }
 
 export function animalBody(kind: AnimalKind): Pick<Entity, "size" | "scale"> {
-	return bodyFrom(ANIMAL_BASE_SIZE[kind], ANIMAL_SCALE);
+	return {
+		size: { ...ANIMAL_BASE_SIZE[kind] },
+		scale: ANIMAL_SCALE,
+	};
 }
 
 export function physicalSizeOf(entity: Entity): Size {
-	const base = entity.animal
-		? ANIMAL_BASE_SIZE[entity.animal]
-		: VIEWER_BASE_SIZE;
-	return bodyFrom(base, entity.scale).size;
+	if (entity.animal) {
+		return { ...ANIMAL_BASE_SIZE[entity.animal] };
+	}
+	return bodyFrom(VIEWER_BASE_SIZE, entity.scale).size;
 }
 
 export function spriteScaleOf(entity: Entity): number {

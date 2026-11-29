@@ -1,4 +1,6 @@
-export const PLAYER_PATH = "Cute_Fantasy_Free/Player/Player.png";
+import { ASSETS } from "#lib/assets/manifest.js";
+
+export const PLAYER_PATH = ASSETS.player.base;
 export const PLAYER_FRAME_SIZE = 32;
 export const PLAYER_COLUMNS = 6;
 export const PLAYER_SHEET_ROWS = 10;
@@ -19,7 +21,7 @@ export const PLAYER_ACTION_FRAME_SIZE = 48;
 export const PLAYER_ACTION_STRIDE_HEIGHT = 48;
 export const PLAYER_ACTION_COLUMNS = 2;
 export const PLAYER_ACTION_SHEET_ROWS = 12;
-export const PLAYER_ACTION_PATH = "Cute_Fantasy_Free/Player/Player_Actions.png";
+export const PLAYER_ACTION_PATH = ASSETS.player.actions;
 
 export const PLAYER_ACTION_CLIPS = {
 	chop: [6, 6, 6, 7],

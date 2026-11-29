@@ -92,6 +92,40 @@ export default defineConfig(
 					message:
 						"viewerScale is an input to viewer entity construction; read the entity geometry instead.",
 				},
+				{
+					selector: "Literal[value=/^Cute_Fantasy_Free\\//]",
+					message: "Asset paths must come from the manifest.",
+				},
+			],
+		},
+	},
+	{
+		files: ["src/**/*.ts", "src/**/*.svelte", "vite.config.ts"],
+		ignores: ["src/lib/game/**/*.ts", "src/lib/assets/manifest.ts"],
+		rules: {
+			"no-restricted-syntax": [
+				"error",
+				{
+					selector: "Literal[value=/^Cute_Fantasy_Free\\//]",
+					message: "Asset paths must come from the manifest.",
+				},
+			],
+		},
+	},
+	{
+		files: ["src/lib/assets/manifest.ts"],
+		rules: {
+			"no-restricted-imports": [
+				"error",
+				{
+					patterns: [
+						{
+							group: ["**"],
+							message:
+								"The asset manifest is pure data and must not import modules.",
+						},
+					],
+				},
 			],
 		},
 	},

@@ -1,10 +1,33 @@
+import { resolve } from "node:path";
 import adapterNode from "@sveltejs/adapter-node";
 import { sveltekit } from "@sveltejs/kit/vite";
 import Icons from "unplugin-icons/vite";
+import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import { findMissingAssets } from "./src/lib/assets/check.js";
+
+function checkAssets(): Plugin {
+	let root = "";
+
+	return {
+		name: "check-assets",
+		configResolved(config) {
+			root = config.root;
+		},
+		buildStart() {
+			const missing = findMissingAssets(resolve(root, "static"));
+			if (missing.length > 0) {
+				this.error(
+					`Нет файлов:\n${missing.map((path) => `  ${path}`).join("\n")}\n\nСкачай бесплатный пак с https://kenmi-art.itch.io/cute-fantasy-rpg и распакуй его в static/.\nПодробности: README.md, раздел «Ассеты».`,
+				);
+			}
+		},
+	};
+}
 
 export default defineConfig({
 	plugins: [
+		checkAssets(),
 		sveltekit({
 			adapter: adapterNode({ out: "build-node" }),
 			compilerOptions: {

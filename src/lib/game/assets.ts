@@ -1,4 +1,5 @@
 import { Assets, Rectangle, Texture } from "pixi.js";
+import { ASSETS, type AssetPath } from "#lib/assets/manifest.js";
 import { asset } from "$app/paths";
 import {
 	ANIMAL_COLUMNS,
@@ -12,26 +13,20 @@ import {
 	PLAYER_ACTION_CLIPS,
 	PLAYER_ACTION_COLUMNS,
 	PLAYER_ACTION_FRAME_SIZE,
-	PLAYER_ACTION_PATH,
 	PLAYER_ACTION_STRIDE_HEIGHT,
 	PLAYER_CLIPS,
 	PLAYER_COLUMNS,
 	PLAYER_FRAME_SIZE,
-	PLAYER_PATH,
 	type PlayerAction,
 	type PlayerClip,
 } from "./player.js";
 import {
-	sourceUrl,
+	TILE_ASSETS,
 	TILE_DEFS,
 	TILE_SIZE,
-	type TileDef,
 	type TileId,
 } from "./tiles/index.js";
 
-const TREE_PATH = "Cute_Fantasy_Free/Outdoor decoration/Oak_Tree.png";
-const SMALL_TREE_PATH =
-	"Cute_Fantasy_Free/Outdoor decoration/Oak_Tree_Small.png";
 const SMALL_TREE_WIDTH = 32;
 const SMALL_TREE_HEIGHT = 48;
 
@@ -43,9 +38,14 @@ export interface GameAssets {
 	trees: { large: Texture; small: Texture[] };
 }
 
+async function loadTexture(path: AssetPath): Promise<Texture> {
+	const texture = await Assets.load<Texture>(asset(path));
+	texture.source.scaleMode = "nearest";
+	return texture;
+}
+
 export async function loadPlayer(): Promise<GameAssets["player"]> {
-	const base = await Assets.load<Texture>(asset(PLAYER_PATH));
-	base.source.scaleMode = "nearest";
+	const base = await loadTexture(ASSETS.player.base);
 
 	const clips = {} as Record<PlayerClip, Texture[]>;
 	for (const clip of Object.keys(PLAYER_CLIPS) as PlayerClip[]) {
@@ -69,8 +69,7 @@ export async function loadPlayer(): Promise<GameAssets["player"]> {
 export async function loadPlayerActions(): Promise<
 	GameAssets["playerActions"]
 > {
-	const base = await Assets.load<Texture>(asset(PLAYER_ACTION_PATH));
-	base.source.scaleMode = "nearest";
+	const base = await loadTexture(ASSETS.player.actions);
 
 	const clips = {} as Record<PlayerAction, Texture[]>;
 	for (const clip of Object.keys(PLAYER_ACTION_CLIPS) as PlayerAction[]) {
@@ -94,8 +93,7 @@ export async function loadPlayerActions(): Promise<
 export async function loadAnimals(): Promise<GameAssets["animals"]> {
 	const animals = {} as GameAssets["animals"];
 	for (const kind of ANIMAL_KINDS) {
-		const base = await Assets.load<Texture>(asset(ANIMAL_PATHS[kind]));
-		base.source.scaleMode = "nearest";
+		const base = await loadTexture(ANIMAL_PATHS[kind]);
 		animals[kind] = Array.from({ length: ANIMAL_FRAME_COUNT }, (_, frame) => {
 			const col = frame % ANIMAL_COLUMNS;
 			const row = Math.floor(frame / ANIMAL_COLUMNS);
@@ -114,11 +112,9 @@ export async function loadAnimals(): Promise<GameAssets["animals"]> {
 }
 
 export async function loadTiles(): Promise<GameAssets["tiles"]> {
-	const sources = new Map<TileDef["source"], Texture>();
-	for (const source of ["atlas", "grassMiddle", "pathMiddle"] as const) {
-		const texture = await Assets.load<Texture>(asset(sourceUrl(source)));
-		texture.source.scaleMode = "nearest";
-		sources.set(source, texture);
+	const sources = new Map<string, Texture>();
+	for (const [source, path] of Object.entries(TILE_ASSETS)) {
+		sources.set(source, await loadTexture(path));
 	}
 
 	const tiles = {} as GameAssets["tiles"];
@@ -139,11 +135,8 @@ export async function loadTiles(): Promise<GameAssets["tiles"]> {
 }
 
 export async function loadTrees(): Promise<GameAssets["trees"]> {
-	const large = await Assets.load<Texture>(asset(TREE_PATH));
-	large.source.scaleMode = "nearest";
-
-	const base = await Assets.load<Texture>(asset(SMALL_TREE_PATH));
-	base.source.scaleMode = "nearest";
+	const large = await loadTexture(ASSETS.trees.large);
+	const base = await loadTexture(ASSETS.trees.small);
 	const small = [1, 2].map(
 		(col) =>
 			new Texture({

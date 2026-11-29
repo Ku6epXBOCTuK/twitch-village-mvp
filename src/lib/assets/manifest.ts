@@ -1,0 +1,29 @@
+export const ASSETS = {
+	player: {
+		base: "Cute_Fantasy_Free/Player/Player.png",
+		actions: "Cute_Fantasy_Free/Player/Player_Actions.png",
+	},
+	animals: {
+		chicken: "Cute_Fantasy_Free/Animals/Chicken/Chicken.png",
+		cow: "Cute_Fantasy_Free/Animals/Cow/Cow.png",
+		pig: "Cute_Fantasy_Free/Animals/Pig/Pig.png",
+		sheep: "Cute_Fantasy_Free/Animals/Sheep/Sheep.png",
+	},
+	tiles: {
+		atlas: "Cute_Fantasy_Free/Tiles/Path_Tile.png",
+		grassMiddle: "Cute_Fantasy_Free/Tiles/Grass_Middle.png",
+		pathMiddle: "Cute_Fantasy_Free/Tiles/Path_Middle.png",
+	},
+	trees: {
+		large: "Cute_Fantasy_Free/Outdoor decoration/Oak_Tree.png",
+		small: "Cute_Fantasy_Free/Outdoor decoration/Oak_Tree_Small.png",
+	},
+} as const;
+
+type Values<T> = T extends unknown ? T[keyof T] : never;
+
+export type AssetPath = Values<(typeof ASSETS)[keyof typeof ASSETS]>;
+
+export const REQUIRED_ASSET_PATHS: readonly AssetPath[] = Object.values(
+	ASSETS,
+).flatMap((group) => Object.values(group));

@@ -1,8 +1,15 @@
-import type { TileDef, TileId } from "./types.js";
+import { ASSETS, type AssetPath } from "#lib/assets/manifest.js";
+import type { TileDef, TileId, TileSource } from "./types.js";
 
-export const PATH_ATLAS = "Cute_Fantasy_Free/Tiles/Path_Tile.png";
-export const GRASS_MIDDLE = "Cute_Fantasy_Free/Tiles/Grass_Middle.png";
-export const PATH_MIDDLE = "Cute_Fantasy_Free/Tiles/Path_Middle.png";
+export const TILE_ASSETS = {
+	atlas: ASSETS.tiles.atlas,
+	grassMiddle: ASSETS.tiles.grassMiddle,
+	pathMiddle: ASSETS.tiles.pathMiddle,
+} satisfies Record<TileSource, AssetPath>;
+
+export const PATH_ATLAS = TILE_ASSETS.atlas;
+export const GRASS_MIDDLE = TILE_ASSETS.grassMiddle;
+export const PATH_MIDDLE = TILE_ASSETS.pathMiddle;
 
 export const SOURCE_SIZE: Record<TileDef["source"], [number, number]> = {
 	atlas: [48, 96],
