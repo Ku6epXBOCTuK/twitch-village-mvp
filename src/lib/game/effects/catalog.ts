@@ -1,4 +1,7 @@
 import {
+	CAMERA_DRIFT_PAN,
+	CAMERA_DRIFT_ZOOM,
+	CAMERA_DRIFT_ZOOM_TIME,
 	EFFECT_PAN_DURATION,
 	EFFECT_ZOOM_DURATION,
 	FOCUS_SHADE_ALPHA,
@@ -10,6 +13,7 @@ import {
 	panToTarget,
 	playPixelfx,
 	shadeBackground,
+	zoomRelative,
 	zoomTo,
 } from "./actions.js";
 import type { EffectDefinition } from "./types.js";
@@ -22,6 +26,18 @@ export const gameEffects = {
 				duration: Number.POSITIVE_INFINITY,
 				actions: [playPixelfx({ fx: "fire/campfire", fit: "world" })],
 			},
+		],
+	},
+	cameraDrift: {
+		phases: [
+			{
+				duration: CAMERA_DRIFT_PAN,
+				actions: [
+					panToTarget(CAMERA_DRIFT_PAN),
+					zoomRelative(CAMERA_DRIFT_ZOOM, CAMERA_DRIFT_ZOOM_TIME),
+				],
+			},
+			{ duration: Number.POSITIVE_INFINITY, actions: [] },
 		],
 	},
 	focusViewer: {
@@ -63,4 +79,5 @@ export const gameEffects = {
 } as const satisfies Record<string, EffectDefinition>;
 
 export const campfireEffect: EffectDefinition = gameEffects.campfire;
+export const cameraDriftEffect: EffectDefinition = gameEffects.cameraDrift;
 export const focusViewerEffect: EffectDefinition = gameEffects.focusViewer;

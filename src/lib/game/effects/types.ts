@@ -39,6 +39,7 @@ export interface EffectRunner {
 		position: Position,
 		params?: FxParams,
 	): boolean;
+	retarget(definition: EffectDefinition, target: Entity): boolean;
 	stop(definition: EffectDefinition): void;
 	stopAll(): void;
 	isPlaying(definition: EffectDefinition): boolean;

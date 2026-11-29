@@ -72,6 +72,12 @@ const COMMANDS: Command[] = [
 		cooldowns: ["me:user"],
 		run: (commands, message) => commands.focusViewer(message.userId),
 	},
+	{
+		name: "!react",
+		aliases: ["!реакция"],
+		cooldowns: ["react:user"],
+		run: (commands, message) => commands.react(message.userId),
+	},
 ];
 
 function matchCommand(

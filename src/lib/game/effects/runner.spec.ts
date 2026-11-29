@@ -133,6 +133,35 @@ describe("effect runner", () => {
 		second.dispose();
 	});
 
+	it("retargets an active effect and restarts its first phase", () => {
+		const targets: Entity[] = [];
+		const definition: EffectDefinition = {
+			phases: [
+				{
+					duration: 1,
+					actions: [
+						(runtime) => ({
+							enter: () => targets.push(runtime.target),
+						}),
+					],
+				},
+			],
+		};
+		const first = makeEntity({ position: { x: 0, y: 0 } });
+		const second = makeEntity({ position: { x: 100, y: 100 } });
+		const ctx = context([first, second]);
+		const runner = createEffectRunner(ctx);
+
+		runner.play(definition, first);
+		runner.update(0.5);
+		expect(runner.retarget(definition, second)).toBe(true);
+		expect(targets).toEqual([first, second]);
+
+		runner.update(0.5);
+		expect(runner.isPlaying(definition)).toBe(true);
+		runner.dispose();
+	});
+
 	it("resets the camera when a focused effect ends during an ambient one", () => {
 		const ctx = context([]);
 		const target: Entity = makeEntity({ position: { x: 100, y: 100 } });

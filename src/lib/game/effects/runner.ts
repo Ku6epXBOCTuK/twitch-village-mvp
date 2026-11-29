@@ -91,6 +91,18 @@ export function createEffectRunner(ctx: EffectContext): EffectRunner {
 		return true;
 	}
 
+	function retarget(definition: EffectDefinition, target: Entity): boolean {
+		const effect = active.get(definition);
+		if (!effect) return start(definition, target, target, ctx.app.stage);
+		exitPhase(effect);
+		effect.runtime.target = target;
+		effect.tracked = target;
+		effect.phaseIndex = 0;
+		effect.elapsed = 0;
+		enterPhase(effect);
+		return true;
+	}
+
 	function clear() {
 		for (const effect of active.values()) cancel(effect);
 		active.clear();
@@ -113,6 +125,8 @@ export function createEffectRunner(ctx: EffectContext): EffectRunner {
 				params,
 			);
 		},
+
+		retarget,
 
 		stop(definition) {
 			const effect = active.get(definition);

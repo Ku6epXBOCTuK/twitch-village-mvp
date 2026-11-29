@@ -47,6 +47,13 @@ export const WORK_DURATION: Record<PlayerAction, number> = {
 	farm: 30,
 	water: 30,
 };
+export const WORK_INTEREST: Record<PlayerAction | "idle", number> = {
+	chop: 0.35,
+	mine: 0.5,
+	farm: 0.3,
+	water: 0.2,
+	idle: 0,
+};
 export const CHOP_STANDOFF = 24;
 
 export const VIEWER_TIMEOUT_MS = 12 * 60 * 60 * 1000;
@@ -66,6 +73,9 @@ export const CAMPFIRE_POSITION = {
 
 export const EFFECT_PAN_DURATION = 0.5;
 export const EFFECT_ZOOM_DURATION = 0.5;
+export const CAMERA_DRIFT_PAN = 0.8;
+export const CAMERA_DRIFT_ZOOM_TIME = 0.5;
+export const CAMERA_DRIFT_ZOOM = 1.25;
 export const FOCUS_ZOOM = 4;
 export const FOCUS_SHADE_ALPHA = 0.65;
 export const STAR_IRIS_DURATION = 2.2;

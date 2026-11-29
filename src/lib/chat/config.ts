@@ -21,6 +21,11 @@ export const COOLDOWNS = {
 		durationMs: 30 * 60_000,
 		exemptMods: true,
 	},
+	"react:user": {
+		scope: "user",
+		durationMs: 3_000,
+		exemptMods: false,
+	},
 } as const satisfies Record<string, CooldownPolicy>;
 
 export type CooldownId = keyof typeof COOLDOWNS;

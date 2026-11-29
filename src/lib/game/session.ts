@@ -147,6 +147,7 @@ export async function createGameSession(
 			chop: (userId) => gameCore.chop(userId),
 			plant: (userId) => gameCore.plant(userId),
 			mine: (userId) => gameCore.mine(userId),
+			react: (userId) => gameCore.react(userId),
 			focusViewer: (userId) => gameRenderer.focusViewer(userId),
 		} satisfies ViewerCommands;
 		const activeChat = deps.connectChat(commands);

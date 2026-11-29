@@ -8,20 +8,9 @@ import type {
 	WorkPhase,
 	WorkPointKind,
 } from "../types.js";
-import { JOB_RECIPES, supplyFor } from "../work/recipes.js";
+import { activePhaseOf, JOB_RECIPES, supplyFor } from "../work/recipes.js";
 import { resolveWorkTarget } from "../work/targets.js";
 import type { SystemFactory } from "./types.js";
-
-const phasesOf = (worker: Worker, recipe: JobRecipe): WorkPhase[] =>
-	worker.subroutine?.phases ?? recipe.phases;
-
-const indexOf = (worker: Worker): number =>
-	worker.subroutine?.index ?? worker.phaseIndex;
-
-const currentPhase = (
-	worker: Worker,
-	recipe: JobRecipe,
-): WorkPhase | undefined => phasesOf(worker, recipe)[indexOf(worker)];
 
 const nextPointKind: Partial<Record<JobRecipe["nextTarget"], WorkPointKind>> = {
 	nextBed: "bed",
@@ -75,7 +64,7 @@ function beginPhase(
 	worker: Worker,
 	recipe: JobRecipe,
 ) {
-	const phase = currentPhase(worker, recipe);
+	const phase = activePhaseOf(worker);
 	if (!phase || !entity.position || !entity.walker) return;
 
 	if (
@@ -89,7 +78,7 @@ function beginPhase(
 		};
 	}
 
-	const active = currentPhase(worker, recipe);
+	const active = activePhaseOf(worker);
 	if (!active) return;
 	worker.action = active.action;
 	const target = resolveWorkTarget(ctx, entity, worker, active);
@@ -110,7 +99,7 @@ export const createWorkSystem: SystemFactory = (ctx) => {
 			const worker = entity.worker;
 			if (!worker || !entity.position || !entity.walker) continue;
 			const recipe = JOB_RECIPES[worker.kind];
-			const phase = currentPhase(worker, recipe);
+			const phase = activePhaseOf(worker);
 			if (!phase) continue;
 
 			if (worker.state === "walking") {

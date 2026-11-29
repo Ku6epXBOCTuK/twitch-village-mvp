@@ -54,6 +54,17 @@ export function zoomTo(
 	});
 }
 
+export function zoomRelative(
+	factor: number,
+	duration: number,
+): EffectActionFactory {
+	return () => ({
+		enter(runtime) {
+			runtime.camera.zoomTo(mapScale(runtime.ctx.screen) * factor, duration);
+		},
+	});
+}
+
 export function shadeBackground(
 	alpha: number,
 	duration: number,

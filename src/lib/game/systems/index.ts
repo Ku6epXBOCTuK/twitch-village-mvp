@@ -1,7 +1,10 @@
 ﻿import type { GameContext } from "../context.js";
 import type { RenderContext } from "../render-context.js";
 import { createAnimalRenderSystem } from "./animal-render.js";
+import { createCameraDirectorSystem } from "./camera-director.js";
+import { createCameraFocusSystem } from "./camera-focus.js";
 import { createEffectRunnerSystem } from "./effect-runner.js";
+import { createInterestSystem } from "./interest.js";
 import { createMapRenderSystem } from "./map-render.js";
 import { createMeasureSystem } from "./measure.js";
 import type { RenderSystemGroup, System, SystemGroup } from "./types.js";
@@ -18,6 +21,8 @@ export function logicGroups(): SystemGroup[] {
 				createMeasureSystem,
 				createWalkSystem,
 				createWorkSystem,
+				createInterestSystem,
+				createCameraDirectorSystem,
 				createViewerTimeoutSystem,
 			],
 		},
@@ -29,6 +34,7 @@ export function renderGroups(): RenderSystemGroup[] {
 		{
 			name: "render",
 			factories: [
+				createCameraFocusSystem,
 				createEffectRunnerSystem,
 				createMapRenderSystem,
 				createAnimalRenderSystem,

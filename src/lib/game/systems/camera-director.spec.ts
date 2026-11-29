@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { findDirector } from "../interest/director.js";
+import { makeEntity, makeGameContext } from "../testing.js";
+import type { Entity, Interest } from "../types.js";
+import { createCameraDirectorSystem } from "./camera-director.js";
+
+function interestEntity(group: string, x: number, since = 0): Entity {
+	const interest: Interest = { group, base: 0.5, since, reactions: 0 };
+	return makeEntity({ position: { x, y: 0 }, interest });
+}
+
+describe("camera director system", () => {
+	it("creates the director entity and focuses the first cluster", () => {
+		const entity = interestEntity("work:mine", 100);
+		const ctx = makeGameContext([entity]);
+		const system = createCameraDirectorSystem(ctx);
+
+		system(0);
+
+		const director = findDirector(ctx.world);
+		expect(director?.director.focusEntity).toBe(entity);
+		expect(director?.director.generation).toBe(1);
+	});
+
+	it("rotates between clusters without repeating the last two", () => {
+		let now = 0;
+		const first = interestEntity("work:chop", 0);
+		const second = interestEntity("work:chop", 500);
+		const third = interestEntity("work:chop", 1000);
+		const ctx = makeGameContext([first, second, third], {
+			now: () => now,
+			rng: () => 0.5,
+		});
+		const system = createCameraDirectorSystem(ctx);
+
+		system(0);
+		const selected = () => findDirector(ctx.world)!.director.focusEntity;
+		const a = selected();
+		now = 20;
+		system(0);
+		const b = selected();
+		now = 40;
+		system(0);
+		const c = selected();
+
+		expect(b).not.toBe(a);
+		expect(c).not.toBe(b);
+		expect(c).not.toBe(a);
+		expect(findDirector(ctx.world)!.director.generation).toBe(3);
+	});
+});

@@ -2,6 +2,7 @@ import type { World } from "miniplex";
 import { randomAnimalKind } from "./animals.js";
 import { WORK_WALK_SPEED } from "./config.js";
 import type { GameContext } from "./context.js";
+import { reactToViewer } from "./interest/signals.js";
 import { captureProfile } from "./profiles.js";
 import { spawnAnimal as createAnimal, spawnViewer } from "./spawn.js";
 import type { System } from "./systems/types.js";
@@ -19,6 +20,7 @@ export interface GameCore {
 	chop(userId: string): void;
 	plant(userId: string): void;
 	mine(userId: string): void;
+	react(userId: string): void;
 	removeBots(): void;
 	dispose(): void;
 }
@@ -97,6 +99,11 @@ export function createGameCore(
 		plant: (userId: string) => assignJob(userId, "plant"),
 
 		mine: (userId: string) => assignJob(userId, "mine"),
+
+		react: (userId) => {
+			const entity = findViewer(ctx.world, userId);
+			if (entity) reactToViewer(ctx.world, entity, ctx.now());
+		},
 
 		removeBots: () => {
 			const toRemove: Entity[] = [];

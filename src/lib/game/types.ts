@@ -77,6 +77,22 @@ export interface Worker {
 	speed: number;
 }
 
+export interface Interest {
+	group: string;
+	base: number;
+	since: number;
+	reactions: number;
+}
+
+export interface Director {
+	focusKey?: string;
+	focusEntity?: Entity;
+	switchedAt: number;
+	slotAt: number;
+	history: string[];
+	generation: number;
+}
+
 export interface Entity {
 	position: Position;
 	size: Size;
@@ -86,4 +102,6 @@ export interface Entity {
 	inventory?: Inventory;
 	animal?: AnimalKind;
 	worker?: Worker;
+	interest?: Interest;
+	director?: Director;
 }

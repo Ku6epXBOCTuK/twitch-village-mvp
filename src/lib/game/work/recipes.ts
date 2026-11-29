@@ -3,7 +3,13 @@ import {
 	WORK_DURATION,
 	WORK_FETCH_WATER_DURATION,
 } from "../config.js";
-import type { JobRecipe, WorkKind, WorkResource } from "../types.js";
+import type {
+	JobRecipe,
+	Worker,
+	WorkKind,
+	WorkPhase,
+	WorkResource,
+} from "../types.js";
 
 export const JOB_RECIPES: Record<WorkKind, JobRecipe> = {
 	mine: {
@@ -56,6 +62,12 @@ export const JOB_RECIPES: Record<WorkKind, JobRecipe> = {
 		nextTarget: "nextTree",
 	},
 };
+
+export function activePhaseOf(worker: Worker): WorkPhase | undefined {
+	const phases = worker.subroutine?.phases ?? JOB_RECIPES[worker.kind].phases;
+	const index = worker.subroutine?.index ?? worker.phaseIndex;
+	return phases[index];
+}
 
 export function supplyFor(recipe: JobRecipe, resource: WorkResource) {
 	const supply = recipe.supply[resource];

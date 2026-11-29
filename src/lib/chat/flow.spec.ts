@@ -12,6 +12,7 @@ function makeCommands(overrides: Partial<ViewerCommands> = {}): ViewerCommands {
 		chop: vi.fn(),
 		plant: vi.fn(),
 		mine: vi.fn(),
+		react: vi.fn(),
 		focusViewer: vi.fn(),
 		...overrides,
 	};
@@ -103,6 +104,17 @@ describe("chat flow", () => {
 			);
 			expect(commands.focusViewer).toHaveBeenCalledWith("u1");
 		});
+	});
+
+	it("routes !react to the sender and applies its cooldown", () => {
+		const gate = createCommandGate(() => 0);
+		const commands = makeCommands();
+
+		handleChatMessage(commands, message("!react"), gate);
+		handleChatMessage(commands, message("!реакция"), gate);
+
+		expect(commands.react).toHaveBeenCalledTimes(1);
+		expect(commands.react).toHaveBeenCalledWith("u1");
 	});
 
 	it("blocks repeated !me from the same viewer for 30 minutes", () => {
