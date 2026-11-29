@@ -12,6 +12,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev --mode dev",
+		"dev:logs": "cross-env VITE_LOG_LEVEL=debug vite dev --mode dev",
 		"build": "vite build",
 		"start": "cross-env ORIGIN=http://localhost:3000 node build-node",
 		"prepare": "svelte-kit sync || echo ''",

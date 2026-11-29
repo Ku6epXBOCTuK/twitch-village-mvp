@@ -34,9 +34,9 @@ export function resolveLevel(
 	isServer: boolean,
 	raw: string | undefined,
 ): LogLevel {
-	if (isDev) return "debug";
 	const fromEnv = parseLevel(raw);
 	if (fromEnv) return fromEnv;
+	if (isDev) return "warn";
 	return isServer ? "info" : "error";
 }
 
@@ -65,7 +65,11 @@ function readEnv(name: string): string | undefined {
 
 const threshold =
 	LEVEL_WEIGHT[
-		resolveLevel(import.meta.env.DEV, import.meta.env.SSR, readEnv("LOG_LEVEL"))
+		resolveLevel(
+			import.meta.env.DEV,
+			import.meta.env.SSR,
+			import.meta.env.VITE_LOG_LEVEL ?? readEnv("LOG_LEVEL"),
+		)
 	];
 
 function emit(level: Exclude<LogLevel, "silent">, args: unknown[]): void {

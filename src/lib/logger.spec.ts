@@ -22,8 +22,14 @@ describe("parseLevel", () => {
 });
 
 describe("resolveLevel", () => {
-	it("uses debug in dev regardless of env", () => {
-		expect(resolveLevel(true, true, "silent")).toBe("debug");
+	it("prefers an explicit level in dev", () => {
+		expect(resolveLevel(true, true, "debug")).toBe("debug");
+		expect(resolveLevel(true, false, "warn")).toBe("warn");
+	});
+
+	it("defaults to warn in dev", () => {
+		expect(resolveLevel(true, true, undefined)).toBe("warn");
+		expect(resolveLevel(true, false, undefined)).toBe("warn");
 	});
 
 	it("prefers LOG_LEVEL when set in prod", () => {
