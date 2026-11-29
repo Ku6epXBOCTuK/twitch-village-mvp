@@ -14,20 +14,17 @@ import {
 } from "./actions.js";
 import type { EffectDefinition } from "./types.js";
 
-export const FOCUS_EFFECT_ID = "focus-viewer";
-export const CAMPFIRE_EFFECT_ID = "fire/campfire";
-
-export const effectDefinitions: Record<string, EffectDefinition> = {
-	[CAMPFIRE_EFFECT_ID]: {
+export const gameEffects = {
+	campfire: {
 		ambient: true,
 		phases: [
 			{
 				duration: Number.POSITIVE_INFINITY,
-				actions: [playPixelfx({ id: CAMPFIRE_EFFECT_ID, fit: "world" })],
+				actions: [playPixelfx({ fx: "fire/campfire", fit: "world" })],
 			},
 		],
 	},
-	[FOCUS_EFFECT_ID]: {
+	focusViewer: {
 		phases: [
 			{
 				duration: EFFECT_PAN_DURATION,
@@ -44,7 +41,7 @@ export const effectDefinitions: Record<string, EffectDefinition> = {
 				duration: STAR_IRIS_DURATION,
 				actions: [
 					playPixelfx({
-						id: "transitions/star-iris",
+						fx: "transitions/star-iris",
 						fit: "screen",
 						focusOnTarget: true,
 					}),
@@ -63,4 +60,7 @@ export const effectDefinitions: Record<string, EffectDefinition> = {
 			},
 		],
 	},
-};
+} as const satisfies Record<string, EffectDefinition>;
+
+export const campfireEffect: EffectDefinition = gameEffects.campfire;
+export const focusViewerEffect: EffectDefinition = gameEffects.focusViewer;

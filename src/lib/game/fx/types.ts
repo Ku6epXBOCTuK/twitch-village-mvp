@@ -8,8 +8,7 @@ export interface FxModule {
 	meta: FxMeta;
 }
 
-export interface Effect {
-	id: string;
+export interface FxParams {
 	seed?: number;
 	palette?: string[];
 	light?: number;

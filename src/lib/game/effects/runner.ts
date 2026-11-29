@@ -1,15 +1,24 @@
 import { Container } from "pixi.js";
-import type { Effect } from "../fx/types.js";
+import type { FxParams } from "../fx/types.js";
 import { anchorEntity } from "../geometry.js";
 import type { EffectContext } from "../render-context.js";
 import type { Entity } from "../types.js";
 import { createCamera } from "./camera.js";
-import { effectDefinitions } from "./catalog.js";
-import type { EffectDefinition, EffectRunner, EffectRuntime } from "./types.js";
+import type {
+	EffectAction,
+	EffectDefinition,
+	EffectRunner,
+	EffectRuntime,
+} from "./types.js";
+
+interface ActivePhase {
+	duration: number;
+	actions: EffectAction[];
+}
 
 interface ActiveEffect {
-	id: string;
-	definition: EffectDefinition;
+	ambient: boolean;
+	phases: ActivePhase[];
 	phaseIndex: number;
 	elapsed: number;
 	tracked?: Entity;
@@ -18,10 +27,9 @@ interface ActiveEffect {
 
 export function createEffectRunner(ctx: EffectContext): EffectRunner {
 	const camera = createCamera(ctx);
-	const active: ActiveEffect[] = [];
+	const active = new Map<EffectDefinition, ActiveEffect>();
 
-	const phaseOf = (effect: ActiveEffect) =>
-		effect.definition.phases[effect.phaseIndex];
+	const phaseOf = (effect: ActiveEffect) => effect.phases[effect.phaseIndex];
 
 	function enterPhase(effect: ActiveEffect) {
 		for (const action of phaseOf(effect).actions) {
@@ -46,60 +54,58 @@ export function createEffectRunner(ctx: EffectContext): EffectRunner {
 	}
 
 	function resetCameraWhenIdle() {
-		if (active.every((effect) => effect.definition.ambient)) camera.reset();
-	}
-
-	function clear() {
-		for (const effect of active) cancel(effect);
-		active.length = 0;
-		resetCameraWhenIdle();
+		if ([...active.values()].every((effect) => effect.ambient)) camera.reset();
 	}
 
 	function start(
-		id: string,
 		definition: EffectDefinition,
 		target: Entity,
 		tracked: Entity | undefined,
 		parent: Container,
-		params?: Effect,
+		params?: FxParams,
 	) {
 		const layer = new Container();
 		parent.addChild(layer);
+		const runtime: EffectRuntime = {
+			ctx,
+			camera,
+			layer,
+			target,
+			params,
+			channels: new Map(),
+			resources: new Map(),
+		};
 		const effect: ActiveEffect = {
-			id,
-			definition,
+			ambient: definition.ambient === true,
+			phases: definition.phases.map((phase) => ({
+				duration: phase.duration,
+				actions: phase.actions.map((create) => create(runtime)),
+			})),
 			phaseIndex: 0,
 			elapsed: 0,
 			tracked,
-			runtime: {
-				ctx,
-				camera,
-				layer,
-				target,
-				params,
-				channels: new Map(),
-				resources: new Map(),
-			},
+			runtime,
 		};
-		active.push(effect);
+		active.set(definition, effect);
 		enterPhase(effect);
 		return true;
 	}
 
+	function clear() {
+		for (const effect of active.values()) cancel(effect);
+		active.clear();
+		resetCameraWhenIdle();
+	}
+
 	return {
-		play(id, target) {
-			const definition = effectDefinitions[id];
-			if (!definition || definition.phases.length === 0) return false;
-			if (active.some((effect) => effect.id === id)) return false;
-			return start(id, definition, target, target, ctx.app.stage);
+		play(definition, target) {
+			if (!definition.phases.length || active.has(definition)) return false;
+			return start(definition, target, target, ctx.app.stage);
 		},
 
-		playAt(id, position, params) {
-			const definition = effectDefinitions[id];
-			if (!definition || definition.phases.length === 0) return false;
-			if (active.some((effect) => effect.id === id)) return false;
+		playAt(definition, position, params) {
+			if (!definition.phases.length || active.has(definition)) return false;
 			return start(
-				id,
 				definition,
 				anchorEntity(position),
 				undefined,
@@ -108,27 +114,26 @@ export function createEffectRunner(ctx: EffectContext): EffectRunner {
 			);
 		},
 
-		stop(id) {
-			const index = active.findIndex((effect) => effect.id === id);
-			if (index < 0) return;
-			cancel(active[index]);
-			active.splice(index, 1);
+		stop(definition) {
+			const effect = active.get(definition);
+			if (!effect) return;
+			cancel(effect);
+			active.delete(definition);
 			resetCameraWhenIdle();
 		},
 
 		stopAll: clear,
 
-		isPlaying(id) {
-			return active.some((effect) => effect.id === id);
+		isPlaying(definition) {
+			return active.has(definition);
 		},
 
 		update(dt) {
 			camera.update(dt);
-			for (let i = active.length - 1; i >= 0; i--) {
-				const effect = active[i];
+			for (const [definition, effect] of active) {
 				if (effect.tracked && !ctx.world.entities.includes(effect.tracked)) {
 					cancel(effect);
-					active.splice(i, 1);
+					active.delete(definition);
 					resetCameraWhenIdle();
 					continue;
 				}
@@ -144,12 +149,12 @@ export function createEffectRunner(ctx: EffectContext): EffectRunner {
 				exitPhase(effect);
 				effect.elapsed -= phase.duration;
 				effect.phaseIndex++;
-				if (effect.phaseIndex < effect.definition.phases.length) {
+				if (effect.phaseIndex < effect.phases.length) {
 					enterPhase(effect);
 					continue;
 				}
 				removeLayer(effect);
-				active.splice(i, 1);
+				active.delete(definition);
 				resetCameraWhenIdle();
 			}
 			camera.apply();

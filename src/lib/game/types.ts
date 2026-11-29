@@ -9,7 +9,7 @@ export type {
 	ViewerProfile as Viewer,
 } from "#lib/domain/viewer.js";
 export type { AnimalKind } from "./animals.js";
-export type { Effect } from "./fx/types.js";
+export type { FxParams } from "./fx/types.js";
 
 export interface Position {
 	x: number;

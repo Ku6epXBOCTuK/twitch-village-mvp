@@ -1,5 +1,5 @@
 import type { Container } from "pixi.js";
-import type { Effect } from "../fx/types.js";
+import type { FxParams } from "../fx/types.js";
 import type { EffectContext } from "../render-context.js";
 import type { Entity, Position } from "../types.js";
 import type { Camera } from "./camera.js";
@@ -9,7 +9,7 @@ export interface EffectRuntime {
 	camera: Camera;
 	layer: Container;
 	target: Entity;
-	params?: Effect;
+	params?: FxParams;
 	channels: Map<string, number>;
 	resources: Map<string, Container>;
 }
@@ -20,22 +20,28 @@ export interface EffectAction {
 	exit?(runtime: EffectRuntime): void;
 }
 
+export type EffectActionFactory = (runtime: EffectRuntime) => EffectAction;
+
 export interface EffectPhase {
 	duration: number;
-	actions: EffectAction[];
+	actions: readonly EffectActionFactory[];
 }
 
 export interface EffectDefinition {
-	phases: EffectPhase[];
-	ambient?: boolean;
+	readonly phases: readonly EffectPhase[];
+	readonly ambient?: boolean;
 }
 
 export interface EffectRunner {
-	play(id: string, target: Entity): boolean;
-	playAt(id: string, position: Position, params?: Effect): boolean;
-	stop(id: string): void;
+	play(definition: EffectDefinition, target: Entity): boolean;
+	playAt(
+		definition: EffectDefinition,
+		position: Position,
+		params?: FxParams,
+	): boolean;
+	stop(definition: EffectDefinition): void;
 	stopAll(): void;
-	isPlaying(id: string): boolean;
+	isPlaying(definition: EffectDefinition): boolean;
 	update(dt: number): void;
 	dispose(): void;
 }

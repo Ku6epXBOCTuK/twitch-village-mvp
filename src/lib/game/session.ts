@@ -9,7 +9,7 @@ import type { GameAssets } from "./assets.js";
 import { ANIMAL_COUNT, CAMPFIRE_POSITION } from "./config.js";
 import { createGameContext } from "./context.js";
 import { createGameCore, type GameCore } from "./core.js";
-import { CAMPFIRE_EFFECT_ID } from "./effects/catalog.js";
+import { campfireEffect } from "./effects/catalog.js";
 import { createLevel } from "./level.js";
 import { createProfileSync, type ProfileSync } from "./profile-sync.js";
 import { spawnStoredViewers } from "./profiles.js";
@@ -138,7 +138,7 @@ export async function createGameSession(
 		profileSync = sync;
 		sync.start();
 
-		gameRenderer.spawnEffect({ id: CAMPFIRE_EFFECT_ID }, CAMPFIRE_POSITION);
+		gameRenderer.spawnEffect(campfireEffect, CAMPFIRE_POSITION);
 		for (let i = 0; i < ANIMAL_COUNT; i++) gameCore.spawnAnimal();
 
 		const commands: ViewerCommands = {

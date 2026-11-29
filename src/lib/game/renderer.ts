@@ -1,13 +1,19 @@
-import { FOCUS_EFFECT_ID } from "./effects/catalog.js";
+import { focusViewerEffect } from "./effects/catalog.js";
+import type { EffectDefinition } from "./effects/types.js";
+import type { FxParams } from "./fx/types.js";
 import type { RenderContext } from "./render-context.js";
 import { createRenderSystems } from "./systems/index.js";
 import type { System } from "./systems/types.js";
-import type { Effect, Position } from "./types.js";
+import type { Position } from "./types.js";
 import { findViewer } from "./viewers.js";
 
 export interface GameRenderer {
 	readonly systems: readonly System[];
-	spawnEffect(effect: Effect, position: Position): void;
+	spawnEffect(
+		definition: EffectDefinition,
+		position: Position,
+		params?: FxParams,
+	): void;
 	focusViewer(userId: string): void;
 	dispose(): void;
 }
@@ -18,14 +24,14 @@ export function createGameRenderer(ctx: RenderContext): GameRenderer {
 	return {
 		systems,
 
-		spawnEffect(effect, position) {
-			ctx.effects.playAt(effect.id, position, effect);
+		spawnEffect(definition, position, params) {
+			ctx.effects.playAt(definition, position, params);
 		},
 
 		focusViewer(userId) {
 			const target = findViewer(ctx.world, userId);
 			if (!target?.position) return;
-			ctx.effects.play(FOCUS_EFFECT_ID, target);
+			ctx.effects.play(focusViewerEffect, target);
 		},
 
 		dispose() {

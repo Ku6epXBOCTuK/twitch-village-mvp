@@ -12,7 +12,7 @@ import {
 } from "#lib/game/config.js";
 import { createGameContext } from "#lib/game/context.js";
 import { createGameCore } from "#lib/game/core.js";
-import { CAMPFIRE_EFFECT_ID } from "#lib/game/effects/catalog.js";
+import { campfireEffect } from "#lib/game/effects/catalog.js";
 import { createLevel } from "#lib/game/level.js";
 import { createRenderContext } from "#lib/game/render-context.js";
 import { createGameRenderer } from "#lib/game/renderer.js";
@@ -230,7 +230,7 @@ describe("ambient effects", () => {
 			...renderer.systems,
 		]);
 
-		renderer.spawnEffect({ id: CAMPFIRE_EFFECT_ID }, CAMPFIRE_POSITION);
+		renderer.spawnEffect(campfireEffect, CAMPFIRE_POSITION);
 		core.step(0.5);
 
 		const worldLayer = app.stage.children[0] as Container;

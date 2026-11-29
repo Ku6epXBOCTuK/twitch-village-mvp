@@ -1,16 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { publishedFrames } from "../../../../tests/setup/canvas.js";
 import { createFxSprite } from "./bridge.js";
-import { effects } from "./catalog.js";
+import { fxModules } from "./catalog.js";
 
 describe("pixelfx sprite bridge", () => {
 	it("draws the campfire deterministically at the effect origin", () => {
-		const module = effects["fire/campfire"];
-		expect(module).toBeDefined();
-		if (!module) return;
+		const module = fxModules["fire/campfire"];
 
-		const first = createFxSprite(module, { id: "fire/campfire", seed: 3 });
-		const second = createFxSprite(module, { id: "fire/campfire", seed: 3 });
+		const first = createFxSprite(module, { seed: 3 });
+		const second = createFxSprite(module, { seed: 3 });
 		first.update(0.5, { x: 10, y: 20 });
 		second.update(0.5, { x: 10, y: 20 });
 
@@ -28,11 +26,8 @@ describe("pixelfx sprite bridge", () => {
 	});
 
 	it("advances campfire frames as time passes", () => {
-		const module = effects["fire/campfire"];
-		expect(module).toBeDefined();
-		if (!module) return;
-
-		const instance = createFxSprite(module, { id: "fire/campfire" });
+		const module = fxModules["fire/campfire"];
+		const instance = createFxSprite(module, {});
 		instance.update(0.5, { x: 10, y: 20 });
 		const first = instance.pixels.slice();
 		instance.update(0.5, { x: 10, y: 20 });
@@ -42,11 +37,8 @@ describe("pixelfx sprite bridge", () => {
 	});
 
 	it("publishes every frame into the canvas texture", () => {
-		const module = effects["fire/campfire"];
-		expect(module).toBeDefined();
-		if (!module) return;
-
-		const instance = createFxSprite(module, { id: "fire/campfire" });
+		const module = fxModules["fire/campfire"];
+		const instance = createFxSprite(module, {});
 		instance.update(0.5, { x: 10, y: 20 });
 		const first = publishedFrames.at(-1)?.data.slice();
 
@@ -59,7 +51,6 @@ describe("pixelfx sprite bridge", () => {
 	});
 
 	it("registers the star iris transition", () => {
-		expect(effects["transitions/star-iris"]).toBeDefined();
-		expect(effects["transitions/star-iris"]?.meta.size).toEqual([320, 180]);
+		expect(fxModules["transitions/star-iris"].meta.size).toEqual([320, 180]);
 	});
 });

@@ -1,7 +1,7 @@
 import { clearFrame, composite, createFrame, createFx } from "pixelfx";
 import { CanvasSource, DOMAdapter, Sprite, Texture } from "pixi.js";
 import type { Position } from "../types.js";
-import type { Effect, FxModule } from "./types.js";
+import type { FxModule, FxParams } from "./types.js";
 
 export interface FxSprite {
 	sprite: Sprite;
@@ -10,7 +10,7 @@ export interface FxSprite {
 	destroy(): void;
 }
 
-export function createFxSprite(module: FxModule, effect: Effect): FxSprite {
+export function createFxSprite(module: FxModule, params: FxParams): FxSprite {
 	const [w, h] = module.meta.size ?? [64, 64];
 	const [ox, oy] = module.meta.origin ?? [w / 2, h];
 	const frame = createFrame(w, h);
@@ -31,8 +31,8 @@ export function createFxSprite(module: FxModule, effect: Effect): FxSprite {
 	sprite.anchor.set(ox / w, oy / h);
 	sprite.roundPixels = true;
 
-	const { options, ...params } = effect;
-	const fx = createFx(module, { ...params, ...options, x: ox, y: oy });
+	const { options, ...rest } = params;
+	const fx = createFx(module, { ...rest, ...options, x: ox, y: oy });
 
 	return {
 		sprite,

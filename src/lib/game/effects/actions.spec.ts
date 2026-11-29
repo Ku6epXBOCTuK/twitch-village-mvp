@@ -23,7 +23,7 @@ function runtime(label?: Text): EffectRuntime {
 describe("shadeBackground", () => {
 	it("keeps the shade graphic between phases", () => {
 		const rt = runtime();
-		const fadeIn = shadeBackground(0.5, 0.5);
+		const fadeIn = shadeBackground(0.5, 0.5)(rt);
 		fadeIn.enter?.(rt);
 		fadeIn.update?.(0.5, rt);
 		const graphic = rt.resources.get("shade.alpha");
@@ -32,7 +32,7 @@ describe("shadeBackground", () => {
 
 		fadeIn.exit?.(rt);
 
-		const fadeOut = shadeBackground(0, 0.5);
+		const fadeOut = shadeBackground(0, 0.5)(rt);
 		fadeOut.enter?.(rt);
 		expect(rt.resources.get("shade.alpha")).toBe(graphic);
 		fadeOut.update?.(0.5, rt);
@@ -47,7 +47,7 @@ describe("shadeBackground", () => {
 			height: 12,
 		} as Text;
 		const rt = runtime(label);
-		const action = shadeBackground(0.5, 0.5);
+		const action = shadeBackground(0.5, 0.5)(rt);
 		action.enter?.(rt);
 		action.update?.(0.5, rt);
 
