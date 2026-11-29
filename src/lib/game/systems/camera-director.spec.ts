@@ -35,13 +35,36 @@ describe("camera director system", () => {
 		expect(director?.director.generation).toBe(1);
 	});
 
+	it("treats director timings as seconds when the clock reports milliseconds", () => {
+		let ms = 0;
+		const first = interestEntity("work:chop", 0);
+		const second = interestEntity("work:chop", 500);
+		const ctx = makeGameContext([first, second], { now: () => ms });
+		const system = createCameraDirectorSystem(ctx);
+		const generation = () => findDirector(ctx.world)!.director.generation;
+
+		system(0.016);
+		expect(generation()).toBe(1);
+
+		for (let frame = 0; frame < 10; frame++) {
+			ms += 16;
+			system(0.016);
+		}
+		expect(generation()).toBe(1);
+
+		ms += 4_000;
+		system(0.016);
+		expect(generation()).toBe(2);
+	});
+
 	it("rotates between clusters without repeating the last two", () => {
 		let now = 0;
 		const first = interestEntity("work:chop", 0);
 		const second = interestEntity("work:chop", 500);
 		const third = interestEntity("work:chop", 1000);
 		const ctx = makeGameContext([first, second, third], {
-			now: () => now,
+			now: () => now * 1000,
+			seconds: () => now,
 			rng: () => 0.5,
 		});
 		const system = createCameraDirectorSystem(ctx);

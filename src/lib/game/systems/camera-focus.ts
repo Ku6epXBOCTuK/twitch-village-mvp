@@ -1,3 +1,4 @@
+import { logger } from "#lib/logger.js";
 import {
 	cameraPanHome,
 	cameraPanTo,
@@ -48,6 +49,10 @@ export const createCameraFocusSystem: SystemFactory<EffectContext> = (ctx) => {
 
 		const request = requests.at(-1);
 		if (request) {
+			logger.debug("[camera-focus] request", {
+				x: request.focusRequest.target.position.x,
+				y: request.focusRequest.target.position.y,
+			});
 			cameraStop(state);
 			state.focus = {
 				target: request.focusRequest.target,
@@ -98,6 +103,11 @@ export const createCameraFocusSystem: SystemFactory<EffectContext> = (ctx) => {
 		}
 
 		state.tracked = { target: followed, generation };
+		logger.debug("[camera-focus] drift", {
+			generation,
+			x: followed.position.x,
+			y: followed.position.y,
+		});
 		cameraPanTo(state, followed, CAMERA_DRIFT_PAN);
 		cameraZoomTo(
 			state,

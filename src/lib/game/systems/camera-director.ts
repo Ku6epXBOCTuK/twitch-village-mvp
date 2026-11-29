@@ -1,3 +1,4 @@
+import { logger } from "#lib/logger.js";
 import { ensureDirector } from "../interest/director.js";
 import {
 	clusterInterests,
@@ -11,7 +12,7 @@ export const createCameraDirectorSystem: SystemFactory = (ctx) => {
 
 	return () => {
 		const entity = ensureDirector(ctx);
-		const now = ctx.now();
+		const now = ctx.seconds();
 		const views: InterestView[] = [];
 		for (const candidate of ctx.world.with("interest", "position", "scale")) {
 			views.push({
@@ -22,7 +23,21 @@ export const createCameraDirectorSystem: SystemFactory = (ctx) => {
 		}
 
 		const clusters = clusterInterests(views, now, cfg);
-		const next = decide(entity.director, clusters, now, ctx.rng(), cfg);
-		if (next !== entity.director) ctx.world.update(entity, "director", next);
+		const next = decide(entity.director, clusters, now, cfg);
+		if (next !== entity.director) {
+			logger.debug("[director] focus", {
+				from: entity.director.focusKey,
+				to: next.focusKey,
+				generation: next.generation,
+				points: clusters.map((cluster) => ({
+					key: cluster.key,
+					x: Math.round(cluster.center.x),
+					y: Math.round(cluster.center.y),
+					attention: Number(cluster.attention.toFixed(3)),
+					novelty: Number(cluster.novelty.toFixed(3)),
+				})),
+			});
+			ctx.world.update(entity, "director", next);
+		}
 	};
 };

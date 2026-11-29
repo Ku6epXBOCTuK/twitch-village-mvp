@@ -102,7 +102,7 @@ export function createGameCore(
 
 		react: (userId) => {
 			const entity = findViewer(ctx.world, userId);
-			if (entity) reactToViewer(ctx.world, entity, ctx.now());
+			if (entity) reactToViewer(ctx.world, entity, ctx.seconds());
 		},
 
 		removeBots: () => {

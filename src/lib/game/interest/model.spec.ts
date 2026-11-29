@@ -10,7 +10,6 @@ import {
 	decide,
 	type InterestView,
 	noveltyOf,
-	pickWeighted,
 } from "./model.js";
 
 const cfg = { ...DEFAULT_CAMERA_DIRECTOR };
@@ -97,11 +96,31 @@ describe("interest model", () => {
 		expect(clusters.map((cluster) => cluster.group)).toEqual(["combat:boss"]);
 	});
 
-	it("picks clusters with probability proportional to attention", () => {
-		const low = { attention: 1 };
-		const high = { attention: 3 };
-		expect(pickWeighted([high, low], 0.5)).toBe(high);
-		expect(pickWeighted([high, low], 0.9)).toBe(low);
+	it("does not merge a place separated by a gap", () => {
+		const clusters = clusterInterests(
+			[
+				view("work:chop", 0.35, 0, 0),
+				view("work:chop", 0.35, 20, 0),
+				view("work:chop", 0.35, 120, 0),
+			],
+			0,
+			cfg,
+		);
+		expect(clusters).toHaveLength(2);
+		expect(clusters.map((cluster) => cluster.participants)).toEqual([2, 1]);
+	});
+
+	it("keeps the cluster anchored to the earliest interest", () => {
+		const first = view("work:chop", 0.35, 0, 0);
+		const second = view("work:chop", 0.35, 20, 1);
+		const before = clusterInterests([first, second], 10, cfg);
+		expect(before).toHaveLength(1);
+		expect(before[0]!.representative).toBe(first.entity);
+
+		second.interest.reactions = 12;
+		const after = clusterInterests([first, second], 10, cfg);
+		expect(after[0]!.key).toBe(before[0]!.key);
+		expect(after[0]!.representative).toBe(first.entity);
 	});
 
 	it("lets a fresh action interrupt the current focus", () => {
@@ -112,24 +131,25 @@ describe("interest model", () => {
 		);
 		const current = clusterOf(clusters, "work:chop");
 		const fresh = clusterOf(clusters, "work:mine");
-		const next = decide(state(current, 0), clusters, 50, 0.5, cfg);
+		const next = decide(state(current, 0), clusters, 50, cfg);
 
 		expect(next.focusKey).toBe(fresh.key);
 		expect(next.generation).toBe(2);
 		expect(next.history).toEqual([fresh.key]);
 	});
 
-	it("holds a fresh focus through the rotation slot", () => {
+	it("holds until the slot ends and then rotates", () => {
 		const clusters = clusterInterests(
 			[view("work:chop", 0.35, 0, 50), view("work:chop", 0.35, 500, 50)],
 			50,
 			cfg,
 		);
 		const current = clusters[0]!;
-		const held = state(current, 50);
-		const next = decide({ ...held, slotAt: 0 }, clusters, 50, 0.5, cfg);
+		const held = { ...state(current, 50), slotAt: 49 };
+		expect(decide(held, clusters, 50, cfg)).toEqual(held);
 
-		expect(next).toEqual({ ...held, slotAt: 0 });
+		const due = { ...state(current, 50), slotAt: 46 };
+		expect(decide(due, clusters, 50, cfg).focusKey).toBe(clusters[1]!.key);
 	});
 
 	it("excludes recent clusters from the rotation", () => {
@@ -149,11 +169,35 @@ describe("interest model", () => {
 			{ ...state(current, 0), history: [skipped.key] },
 			clusters,
 			50,
-			0.5,
 			cfg,
 		);
 
 		expect(next.focusKey).toBe(expected.key);
+	});
+
+	it("spends one slot at each place over a long run", () => {
+		const clusters = clusterInterests(
+			[
+				view("work:chop", 0.35, 0, 0),
+				view("work:chop", 0.35, 500, 0),
+				view("work:chop", 0.35, 1000, 0),
+			],
+			0,
+			cfg,
+		);
+		let director = state(clusters[0]!, 0);
+		const visits = new Map<string, number>();
+		for (let now = 1; now <= 300; now++) {
+			const next = decide(director, clusters, now, cfg);
+			if (next !== director && next.focusKey) {
+				visits.set(next.focusKey, (visits.get(next.focusKey) ?? 0) + 1);
+			}
+			director = next;
+		}
+
+		expect(visits.size).toBe(3);
+		const counts = [...visits.values()];
+		expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1);
 	});
 
 	it("returns home after the idle delay", () => {
@@ -162,7 +206,7 @@ describe("interest model", () => {
 			50,
 			cfg,
 		);
-		const next = decide(state(clusters[0]!, 0), [], 50, 0.5, cfg);
+		const next = decide(state(clusters[0]!, 0), [], 50, cfg);
 
 		expect(next.focusKey).toBeUndefined();
 		expect(next.focusEntity).toBeUndefined();

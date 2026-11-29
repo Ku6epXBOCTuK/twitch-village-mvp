@@ -23,23 +23,22 @@ function workerEntity(state: Worker["state"]): Entity {
 }
 
 describe("interest source system", () => {
-	it("adds interest only while the viewer is working", () => {
-		const entity = workerEntity("working");
+	it("adds interest from the start of the action, including while walking", () => {
+		const entity = workerEntity("walking");
 		const ctx = makeGameContext([entity]);
 		const system = createInterestSystem(ctx);
 
 		system(0.016);
 		expect(entity.interest?.group).toBe("work:chop");
-
-		entity.worker!.state = "walking";
-		system(0.016);
-		expect(entity.interest).toBeUndefined();
 	});
 
 	it("decays chat reactions over time", () => {
 		let now = 0;
 		const entity = workerEntity("working");
-		const ctx = makeGameContext([entity], { now: () => now });
+		const ctx = makeGameContext([entity], {
+			now: () => now * 1000,
+			seconds: () => now,
+		});
 		const system = createInterestSystem(ctx);
 
 		reactToViewer(ctx.world, entity, now);
@@ -52,6 +51,7 @@ describe("interest source system", () => {
 
 	it("ignores reactions from viewers without an active action", () => {
 		const entity = workerEntity("walking");
+		entity.worker!.phaseIndex = 1;
 		const ctx = makeGameContext([entity]);
 
 		reactToViewer(ctx.world, entity, 0);

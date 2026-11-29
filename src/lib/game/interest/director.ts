@@ -16,6 +16,6 @@ export function ensureDirector(ctx: GameContext): DirectorEntity {
 	if (existing) return existing;
 
 	return ctx.world.add({
-		director: createDirectorState(ctx.now()),
+		director: createDirectorState(ctx.seconds()),
 	});
 }

@@ -59,7 +59,27 @@ export interface ClusterView {
 interface RawCluster {
 	group: string;
 	members: InterestView[];
-	center: Position;
+}
+
+const entityIds = new WeakMap<object, number>();
+let nextEntityId = 1;
+
+function idOf(entity: object): number {
+	const existing = entityIds.get(entity);
+	if (existing !== undefined) return existing;
+	const id = nextEntityId++;
+	entityIds.set(entity, id);
+	return id;
+}
+
+function centerOf(members: readonly InterestView[]): Position {
+	let x = 0;
+	let y = 0;
+	for (const member of members) {
+		x += member.position.x;
+		y += member.position.y;
+	}
+	return { x: x / members.length, y: y / members.length };
 }
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
@@ -99,9 +119,13 @@ export function clusterInterests(
 	now: number,
 	cfg: CameraDirectorSettings,
 ): ClusterView[] {
+	const ordered = [...views].sort(
+		(a, b) =>
+			a.interest.since - b.interest.since || idOf(a.entity) - idOf(b.entity),
+	);
 	const raw: RawCluster[] = [];
 
-	for (const view of views) {
+	for (const view of ordered) {
 		const scored = curveValue(
 			cfg.curve,
 			view.interest.base + chatBonusOf(view.interest.reactions, cfg),
@@ -111,26 +135,20 @@ export function clusterInterests(
 		let cluster = raw.find(
 			(candidate) =>
 				candidate.group === view.interest.group &&
-				Math.hypot(
-					candidate.center.x - view.position.x,
-					candidate.center.y - view.position.y,
-				) <= cfg.clusterRadius,
+				candidate.members.some(
+					(member) =>
+						Math.hypot(
+							member.position.x - view.position.x,
+							member.position.y - view.position.y,
+						) <=
+						cfg.clusterRadius / 2,
+				),
 		);
 		if (!cluster) {
-			cluster = {
-				group: view.interest.group,
-				members: [],
-				center: { ...view.position },
-			};
+			cluster = { group: view.interest.group, members: [] };
 			raw.push(cluster);
 		}
-
 		cluster.members.push(view);
-		const count = cluster.members.length;
-		cluster.center = {
-			x: cluster.center.x + (view.position.x - cluster.center.x) / count,
-			y: cluster.center.y + (view.position.y - cluster.center.y) / count,
-		};
 	}
 
 	const result: ClusterView[] = [];
@@ -138,7 +156,6 @@ export function clusterInterests(
 		let baseSum = 0;
 		let interest = -Infinity;
 		let novelty = 0;
-		let representative = cluster.members[0]!;
 
 		for (const member of cluster.members) {
 			baseSum += member.interest.base;
@@ -146,10 +163,7 @@ export function clusterInterests(
 				cfg.curve,
 				member.interest.base + chatBonusOf(member.interest.reactions, cfg),
 			);
-			if (scored > interest) {
-				interest = scored;
-				representative = member;
-			}
+			if (scored > interest) interest = scored;
 			novelty = Math.max(novelty, noveltyOf(member.interest.since, now, cfg));
 		}
 
@@ -157,11 +171,12 @@ export function clusterInterests(
 		const attention = interest * crowd * novelty;
 		if (attention < cfg.minAttention) continue;
 
+		const anchor = cluster.members[0]!;
 		result.push({
-			key: `${cluster.group}:${Math.round(cluster.center.x / cfg.clusterRadius)}:${Math.round(cluster.center.y / cfg.clusterRadius)}`,
+			key: `${cluster.group}:${idOf(anchor.entity)}`,
 			group: cluster.group,
-			center: cluster.center,
-			representative: representative.entity,
+			center: centerOf(cluster.members),
+			representative: anchor.entity,
 			interest,
 			novelty,
 			crowd,
@@ -172,18 +187,23 @@ export function clusterInterests(
 	return result;
 }
 
-export function pickWeighted<T extends { attention: number }>(
-	items: readonly T[],
-	sample: number,
-): T {
-	let total = 0;
-	for (const item of items) total += item.attention;
-	let threshold = (total > 0 ? clamp01(sample) : 0) * total;
-	for (const item of items) {
-		threshold -= item.attention;
-		if (threshold <= 0) return item;
-	}
-	return items[items.length - 1]!;
+function rotateCandidates(
+	clusters: readonly ClusterView[],
+	state: Director,
+): ClusterView[] {
+	const sorted = [...clusters].sort((a, b) => a.key.localeCompare(b.key));
+	const others = sorted.filter((cluster) => cluster.key !== state.focusKey);
+	if (!others.length) return [];
+
+	const fresh = others.filter(
+		(cluster) => !state.history.includes(cluster.key),
+	);
+	const pool = fresh.length ? fresh : others;
+	const focusKey = state.focusKey;
+	const after = focusKey
+		? pool.filter((cluster) => cluster.key > focusKey)
+		: pool;
+	return [...after, ...pool.filter((cluster) => !after.includes(cluster))];
 }
 
 function select(
@@ -207,12 +227,12 @@ export function decide(
 	state: Director,
 	clusters: readonly ClusterView[],
 	now: number,
-	sample: number,
 	cfg: CameraDirectorSettings,
 ): Director {
 	let next = state;
-	const current = clusters.find((cluster) => cluster.key === state.focusKey);
-	if (current && current.representative !== state.focusEntity) {
+	const current = clusters.find((cluster) => cluster.key === next.focusKey);
+
+	if (current && current.representative !== next.focusEntity) {
 		next = {
 			...next,
 			focusEntity: current.representative,
@@ -227,24 +247,21 @@ export function decide(
 				!best || cluster.attention > best.attention ? cluster : best,
 			undefined,
 		);
-	const required = current
-		? current.attention * cfg.preemptFactor
-		: Number.NEGATIVE_INFINITY;
 	const canSwitch = !current || now - next.switchedAt >= cfg.minSwitchInterval;
-	if (challenger && canSwitch && challenger.attention >= required) {
+	if (
+		challenger &&
+		canSwitch &&
+		challenger.novelty > cfg.holdNovelty &&
+		challenger.attention >=
+			(current ? current.attention * cfg.preemptFactor : 0)
+	) {
 		return select(next, challenger, now, cfg);
 	}
 
-	if (current && current.novelty > cfg.holdNovelty) return next;
-	if (now - next.slotAt < cfg.slot) return next;
+	if (current && now - next.slotAt < cfg.slot) return next;
 
-	const eligible = clusters.filter(
-		(cluster) =>
-			cluster.key !== next.focusKey && !next.history.includes(cluster.key),
-	);
-	if (eligible.length) {
-		return select(next, pickWeighted(eligible, sample), now, cfg);
-	}
+	const candidates = rotateCandidates(clusters, next);
+	if (candidates.length) return select(next, candidates[0]!, now, cfg);
 
 	if (
 		clusters.length === 0 &&
@@ -261,5 +278,5 @@ export function decide(
 			generation: next.generation + 1,
 		};
 	}
-	return { ...next, slotAt: now };
+	return next;
 }

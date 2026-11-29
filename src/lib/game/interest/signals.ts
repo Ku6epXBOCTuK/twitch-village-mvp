@@ -23,9 +23,7 @@ export function currentWorkInterest(
 ): Interest | undefined {
 	if (!entity.worker) return undefined;
 	const phase = activePhaseOf(entity.worker);
-	if (entity.worker.state !== "working" || !phase || phase.action === "idle") {
-		return undefined;
-	}
+	if (!phase || phase.action === "idle") return undefined;
 	return workInterest(phase.action, now);
 }
 

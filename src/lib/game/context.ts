@@ -18,6 +18,7 @@ export interface GameContextOptions {
 	profiles: ProfileWriter;
 	level: GameLevel;
 	now?: () => number;
+	seconds?: () => number;
 	rng?: () => number;
 	measureText: (text: string, fontSize: number) => Size;
 }
@@ -29,18 +30,21 @@ export interface GameContext {
 	readonly profiles: ProfileWriter;
 	readonly level: GameLevel;
 	now(): number;
+	seconds(): number;
 	rng(): number;
 	measureText(text: string, fontSize: number): Size;
 }
 
 export function createGameContext(options: GameContextOptions): GameContext {
+	const now = options.now ?? Date.now;
 	return {
 		world: new World<Entity>(),
 		screen: options.screen,
 		settings: resolveSettings(options.settings),
 		profiles: options.profiles,
 		level: options.level,
-		now: options.now ?? Date.now,
+		now,
+		seconds: options.seconds ?? (() => now() / 1000),
 		rng: options.rng ?? Math.random,
 		measureText: options.measureText,
 	};
