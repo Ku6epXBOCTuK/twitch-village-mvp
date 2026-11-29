@@ -181,6 +181,7 @@ describe("work system", () => {
 			x: firstTree.x - CHOP_STANDOFF,
 			y: firstTree.y - margin,
 		});
+		expect(entity.walker?.direction).toBe(1);
 		arrive(entity, {
 			x: firstTree.x - CHOP_STANDOFF,
 			y: firstTree.y - margin,
@@ -203,7 +204,44 @@ describe("work system", () => {
 			x: secondTree.x + CHOP_STANDOFF,
 			y: secondTree.y - margin,
 		});
+		expect(entity.walker?.direction).toBe(-1);
 		expect(entity.worker).toBeDefined();
+	});
+
+	it("faces the trunk when the standoff is behind a viewer on the left", () => {
+		const tree = { x: 1000, y: 620 };
+		const entity = workerEntity("chop", {
+			position: { x: tree.x - 8, y: tree.y },
+		});
+		const ctx = makeGameContext([entity], {
+			level: makeGameLevel([{ ...tree, kind: "small", frame: 0, scale: 1 }]),
+		});
+
+		createWorkSystem(ctx)(0.016);
+
+		expect(entity.walker?.target).toEqual({
+			x: tree.x - CHOP_STANDOFF,
+			y: tree.y - (VIEWER_HEIGHT * 2) / 2,
+		});
+		expect(entity.walker?.direction).toBe(1);
+	});
+
+	it("faces the trunk when the standoff is behind a viewer on the right", () => {
+		const tree = { x: 1000, y: 620 };
+		const entity = workerEntity("chop", {
+			position: { x: tree.x + 8, y: tree.y },
+		});
+		const ctx = makeGameContext([entity], {
+			level: makeGameLevel([{ ...tree, kind: "small", frame: 0, scale: 1 }]),
+		});
+
+		createWorkSystem(ctx)(0.016);
+
+		expect(entity.walker?.target).toEqual({
+			x: tree.x + CHOP_STANDOFF,
+			y: tree.y - (VIEWER_HEIGHT * 2) / 2,
+		});
+		expect(entity.walker?.direction).toBe(-1);
 	});
 
 	it("runs a custom recipe without changing the system", () => {

@@ -98,6 +98,7 @@ function treeTarget(
 	const target: WorkTarget = {
 		kind: "tree",
 		position: { x: nearest.x + side * CHOP_STANDOFF, y: nearest.y - margin },
+		facing: nearest,
 	};
 	worker.lastTree = nearest;
 	worker.targetRef = target;

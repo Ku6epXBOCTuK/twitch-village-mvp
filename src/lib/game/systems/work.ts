@@ -89,8 +89,10 @@ function beginPhase(
 	worker.state = "walking";
 	worker.timer = 0;
 	entity.walker.target = worker.target;
-	if (worker.target) {
-		entity.walker.direction = worker.target.x < entity.position.x ? -1 : 1;
+	if (target) {
+		const from = target.facing ? target.position : entity.position;
+		const to = target.facing ?? target.position;
+		entity.walker.direction = to.x < from.x ? -1 : 1;
 	}
 }
 

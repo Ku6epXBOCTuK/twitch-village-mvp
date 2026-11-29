@@ -54,6 +54,7 @@ export interface JobRecipe {
 export interface WorkTarget {
 	kind: WorkTargetKind;
 	position: Position;
+	facing?: Position;
 	pointIndex?: number;
 }
 
