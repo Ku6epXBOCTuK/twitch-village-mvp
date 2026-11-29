@@ -4,21 +4,16 @@ import type {
 	ServerInit,
 } from "@sveltejs/kit/hooks";
 import { logger } from "#lib/logger.ts";
-import {
-	createServerContext,
-	type ServerContext,
-} from "#lib/server/context.js";
+import { getServerContext } from "#lib/server/runtime.js";
 
 const SLOW_REMOTE_MS = 1_000;
 
-let context!: ServerContext;
-
 export const init: ServerInit = () => {
-	context = createServerContext();
+	getServerContext();
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
-	event.locals.viewersRepo = context.viewers();
+	event.locals.viewersRepo = getServerContext().viewers();
 	if (!event.isRemoteRequest) return resolve(event);
 
 	const started = performance.now();

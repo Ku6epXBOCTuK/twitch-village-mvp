@@ -2,7 +2,8 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
-import { afterAll, describe, expect, it } from "vitest";
+import { DatabaseSync } from "node:sqlite";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { createServerContext } from "./context.js";
 
 const dir = mkdtempSync(join(tmpdir(), "twivil-context-"));
@@ -34,5 +35,17 @@ describe("createServerContext", () => {
 		expect(second.get("u1")).toEqual(
 			expect.objectContaining({ user: "alice" }),
 		);
+	});
+
+	it("closes the connection once on disposal", () => {
+		process.env.SQLITE_PATH = join(dir, "dispose.db");
+		const close = vi.spyOn(DatabaseSync.prototype, "close");
+		const context = createServerContext();
+
+		context[Symbol.dispose]();
+		context[Symbol.dispose]();
+
+		expect(close).toHaveBeenCalledTimes(1);
+		close.mockRestore();
 	});
 });
