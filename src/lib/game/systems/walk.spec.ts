@@ -6,7 +6,6 @@ import {
 	VIEWER_WIDTH,
 	WALK_EDGE_MARGIN,
 } from "../config.js";
-import { defaultSettings } from "../settings.js";
 import { spawnAnimal } from "../spawn.js";
 import { makeEntity, makeGameContext } from "../testing.js";
 import type { Entity } from "../types.js";
@@ -113,9 +112,7 @@ describe("walk system", () => {
 	});
 
 	it("keeps an animal inside the map using its own size", () => {
-		const ctx = makeGameContext([], {
-			settings: { ...defaultSettings(), viewerScale: 3 },
-		});
+		const ctx = makeGameContext([], { settings: { viewerScale: 3 } });
 		const animal = spawnAnimal(ctx, "chicken");
 		const maxX =
 			visibleBounds(ctx.screen).maxX - ANIMAL_FRAME_SIZE / 2 - WALK_EDGE_MARGIN;

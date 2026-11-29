@@ -1,10 +1,13 @@
-import { World } from "miniplex";
 import { Container, Texture } from "pixi.js";
 import type { GameAssets } from "./assets.js";
-import type { GameContext } from "./context.js";
+import {
+	createGameContext,
+	type GameContext,
+	type GameContextOptions,
+} from "./context.js";
 import type { GameLevel } from "./level.js";
 import { createRenderRegistry, type EffectContext } from "./render-context.js";
-import { defaultSettings } from "./settings.js";
+import type { GameSettingsOverrides } from "./settings.js";
 import type { ForestTree } from "./tiles/forest.js";
 import { createRng, generateMap } from "./tiles/index.js";
 import type { Entity } from "./types.js";
@@ -23,36 +26,37 @@ export function makeGameLevel(forest: readonly ForestTree[] = []): GameLevel {
 	return { terrain: generateMap(16, 16, createRng(1)), forest };
 }
 
+type EffectContextOverrides = Partial<Omit<EffectContext, "settings">> & {
+	settings?: GameSettingsOverrides;
+};
+
 export function makeGameContext(
 	entities: Entity[] = [],
-	overrides: Partial<GameContext> = {},
+	overrides: Partial<GameContextOptions> = {},
 ): GameContext {
-	const world = new World<Entity>();
-	for (const entity of entities) world.add(entity);
-
-	return {
-		world,
+	const ctx = createGameContext({
 		screen: { width: 800, height: 600 },
-		settings: defaultSettings(),
 		profiles: { upsert: () => {} },
 		level: makeGameLevel(),
 		now: () => 0,
 		rng: () => 0.5,
 		measureText: () => ({ width: 10, height: 10 }),
 		...overrides,
-	};
+	});
+	for (const entity of entities) ctx.world.add(entity);
+	return ctx;
 }
 
 export function makeEffectContext(
 	entities: Entity[] = [],
-	overrides: Partial<EffectContext> = {},
+	{ settings, ...rest }: EffectContextOverrides = {},
 ): EffectContext {
 	return {
-		...makeGameContext(entities),
+		...makeGameContext(entities, { settings }),
 		worldLayer: new Container(),
 		app: { stage: new Container() },
 		registry: createRenderRegistry(),
-		...overrides,
+		...rest,
 	};
 }
 

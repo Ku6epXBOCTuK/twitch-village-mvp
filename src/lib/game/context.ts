@@ -1,7 +1,11 @@
 import { World } from "miniplex";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
 import type { GameLevel } from "./level.js";
-import { defaultSettings, type GameSettings } from "./settings.js";
+import {
+	type GameSettings,
+	type GameSettingsOverrides,
+	resolveSettings,
+} from "./settings.js";
 import type { Entity, Size } from "./types.js";
 
 export interface ProfileWriter {
@@ -10,7 +14,7 @@ export interface ProfileWriter {
 
 export interface GameContextOptions {
 	screen: Size;
-	settings?: GameSettings;
+	settings?: GameSettingsOverrides;
 	profiles: ProfileWriter;
 	level: GameLevel;
 	now?: () => number;
@@ -33,7 +37,7 @@ export function createGameContext(options: GameContextOptions): GameContext {
 	return {
 		world: new World<Entity>(),
 		screen: options.screen,
-		settings: options.settings ?? defaultSettings(),
+		settings: resolveSettings(options.settings),
 		profiles: options.profiles,
 		level: options.level,
 		now: options.now ?? Date.now,

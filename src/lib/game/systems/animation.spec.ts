@@ -2,7 +2,6 @@ import { AnimatedSprite, Container, Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import { ANIMAL_SCALE } from "../animals.js";
 import { createRenderContext, type RenderContext } from "../render-context.js";
-import { defaultSettings } from "../settings.js";
 import { spawnAnimal } from "../spawn.js";
 import { makeEntity, makeGameAssets, makeGameContext } from "../testing.js";
 import { createAnimalRenderSystem } from "./animal-render.js";
@@ -117,9 +116,7 @@ describe("render animation", () => {
 	it("does not scale animal sprites with viewer_scale", () => {
 		const textures = makeTextures(4);
 		const ctx = createRenderContext(
-			makeGameContext([], {
-				settings: { ...defaultSettings(), viewerScale: 3 },
-			}),
+			makeGameContext([], { settings: { viewerScale: 3 } }),
 			{
 				app: { stage: new Container(), renderer: { render() {} } },
 				assets: makeGameAssets({ textures }),

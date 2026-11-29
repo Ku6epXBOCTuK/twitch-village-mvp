@@ -17,6 +17,21 @@ export function defaultSettings(): GameSettings {
 	};
 }
 
+export type GameSettingsOverrides = Partial<Omit<GameSettings, "camera">> & {
+	camera?: Partial<CameraDirectorSettings>;
+};
+
+export function resolveSettings(
+	overrides: GameSettingsOverrides = {},
+): GameSettings {
+	const defaults = defaultSettings();
+	return {
+		...defaults,
+		...overrides,
+		camera: { ...defaults.camera, ...overrides.camera },
+	};
+}
+
 function readNumber(
 	params: Pick<URLSearchParams, "get">,
 	key: string,

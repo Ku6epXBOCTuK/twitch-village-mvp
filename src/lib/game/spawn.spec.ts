@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ANIMAL_FRAME_SIZE, ANIMAL_SCALE } from "./animals.js";
 import { VIEWER_WIDTH } from "./config.js";
-import { defaultSettings } from "./settings.js";
 import { spawnAnimal, spawnViewer } from "./spawn.js";
 import { makeGameContext } from "./testing.js";
 
@@ -14,9 +13,7 @@ const identity = {
 
 describe("spawn geometry", () => {
 	it("applies viewer_scale only to viewers", () => {
-		const ctx = makeGameContext([], {
-			settings: { ...defaultSettings(), viewerScale: 3 },
-		});
+		const ctx = makeGameContext([], { settings: { viewerScale: 3 } });
 		const viewer = spawnViewer(ctx, identity);
 		const chicken = spawnAnimal(ctx, "chicken");
 
