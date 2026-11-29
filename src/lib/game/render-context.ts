@@ -5,10 +5,11 @@ import {
 	type Text,
 } from "pixi.js";
 import type { GameAssets } from "./assets.js";
+import { ensureCamera } from "./camera.js";
 import type { GameContext } from "./context.js";
 import { createEffectRunner } from "./effects/runner.js";
 import type { EffectRunner } from "./effects/types.js";
-import type { Entity } from "./types.js";
+import type { CameraEntity, Entity } from "./types.js";
 
 export interface RenderApp {
 	stage: Container;
@@ -28,6 +29,7 @@ export interface EffectContext extends GameContext {
 	app: Pick<RenderApp, "stage">;
 	worldLayer: Container;
 	registry: RenderRegistry;
+	camera: CameraEntity;
 }
 
 export interface RenderContext extends EffectContext {
@@ -52,6 +54,7 @@ export function createRenderContext(
 		app: render.app,
 		worldLayer,
 		registry: createRenderRegistry(),
+		camera: ensureCamera(ctx),
 	};
 	const effects = createEffectRunner(effectCtx);
 	return {

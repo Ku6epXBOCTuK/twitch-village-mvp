@@ -1,8 +1,8 @@
 import { Graphics } from "pixi.js";
+import { cameraToScreen } from "../camera.js";
 import { createFxSprite, type FxSprite } from "../fx/bridge.js";
 import { type FxId, fxModules } from "../fx/catalog.js";
 import { physicalSizeOf } from "../geometry.js";
-import { mapScale } from "../viewport.js";
 import { type Tween, tweenNumber } from "./tween.js";
 import type { EffectActionFactory, EffectRuntime } from "./types.js";
 
@@ -17,50 +17,21 @@ function frameFocus(
 	width: number,
 	height: number,
 ): number[] {
-	const at = runtime.camera.toScreen(targetPosition(runtime));
+	const at = cameraToScreen(
+		runtime.camera,
+		runtime.ctx.screen,
+		targetPosition(runtime),
+	);
 	return [
 		(at.x / runtime.ctx.screen.width) * width,
 		(at.y / runtime.ctx.screen.height) * height,
 	];
 }
 
-export function panToTarget(duration: number): EffectActionFactory {
+export function requestFocus(): EffectActionFactory {
 	return () => ({
 		enter(runtime) {
-			runtime.camera.panTo(() => targetPosition(runtime), duration);
-		},
-	});
-}
-
-export function panHome(duration: number): EffectActionFactory {
-	return () => ({
-		enter(runtime) {
-			runtime.camera.panHome(duration);
-		},
-	});
-}
-
-export function zoomTo(
-	factor: number | "home",
-	duration: number,
-): EffectActionFactory {
-	return () => ({
-		enter(runtime) {
-			runtime.camera.zoomTo(
-				factor === "home" ? mapScale(runtime.ctx.screen) : factor,
-				duration,
-			);
-		},
-	});
-}
-
-export function zoomRelative(
-	factor: number,
-	duration: number,
-): EffectActionFactory {
-	return () => ({
-		enter(runtime) {
-			runtime.camera.zoomTo(mapScale(runtime.ctx.screen) * factor, duration);
+			runtime.ctx.world.add({ focusRequest: { target: runtime.target } });
 		},
 	});
 }
@@ -97,7 +68,11 @@ export function shadeBackground(
 				graphics
 					.rect(0, 0, runtime.ctx.screen.width, runtime.ctx.screen.height)
 					.fill({ color: 0x000000, alpha: value });
-				const at = runtime.camera.toScreen(targetPosition(runtime));
+				const at = cameraToScreen(
+					runtime.camera,
+					runtime.ctx.screen,
+					targetPosition(runtime),
+				);
 				let radius = Math.max(
 					48,
 					physicalSizeOf(runtime.target).width * runtime.camera.zoom * 0.7,
@@ -105,14 +80,18 @@ export function shadeBackground(
 				const label = runtime.ctx.registry.labels.get(runtime.target);
 				if (label) {
 					const half = label.width / 2;
-					const topLeft = runtime.camera.toScreen({
+					const topLeft = cameraToScreen(runtime.camera, runtime.ctx.screen, {
 						x: label.x - half,
 						y: label.y - label.height,
 					});
-					const bottomRight = runtime.camera.toScreen({
-						x: label.x + half,
-						y: label.y,
-					});
+					const bottomRight = cameraToScreen(
+						runtime.camera,
+						runtime.ctx.screen,
+						{
+							x: label.x + half,
+							y: label.y,
+						},
+					);
 					const dx = Math.max(
 						Math.abs(topLeft.x - at.x),
 						Math.abs(bottomRight.x - at.x),

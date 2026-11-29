@@ -4,8 +4,6 @@ import { lastPublishedPixels } from "../../../../tests/setup/canvas.js";
 import type { EffectContext } from "../render-context.js";
 import { makeEffectContext, makeEntity } from "../testing.js";
 import type { Entity } from "../types.js";
-import { mapScale } from "../viewport.js";
-import { zoomTo } from "./actions.js";
 import { campfireEffect } from "./catalog.js";
 import { createEffectRunner } from "./runner.js";
 import type { EffectDefinition } from "./types.js";
@@ -133,58 +131,21 @@ describe("effect runner", () => {
 		second.dispose();
 	});
 
-	it("retargets an active effect and restarts its first phase", () => {
-		const targets: Entity[] = [];
-		const definition: EffectDefinition = {
-			phases: [
-				{
-					duration: 1,
-					actions: [
-						(runtime) => ({
-							enter: () => targets.push(runtime.target),
-						}),
-					],
-				},
-			],
-		};
-		const first = makeEntity({ position: { x: 0, y: 0 } });
-		const second = makeEntity({ position: { x: 100, y: 100 } });
-		const ctx = context([first, second]);
-		const runner = createEffectRunner(ctx);
-
-		runner.play(definition, first);
-		runner.update(0.5);
-		expect(runner.retarget(definition, second)).toBe(true);
-		expect(targets).toEqual([first, second]);
-
-		runner.update(0.5);
-		expect(runner.isPlaying(definition)).toBe(true);
-		runner.dispose();
-	});
-
-	it("resets the camera when a focused effect ends during an ambient one", () => {
+	it("does not change the camera while running effects", () => {
 		const ctx = context([]);
 		const target = makeEntity({ position: { x: 100, y: 100 } });
 		ctx.world.add(target);
 		const definition: EffectDefinition = {
-			phases: [
-				{ duration: 0.5, actions: [zoomTo(4, 0.5)] },
-				{ duration: 0.5, actions: [] },
-			],
+			phases: [{ duration: 0.5, actions: [] }],
 		};
 		const runner = createEffectRunner(ctx);
-		runner.playAt(campfireEffect, { x: 0, y: 0 });
+		const before = { ...ctx.camera.camera.center };
+
 		runner.play(definition, target);
-
-		runner.update(0.25);
-		runner.update(0.25);
-		expect(ctx.worldLayer.scale.x).toBeCloseTo(4);
-		expect(runner.isPlaying(campfireEffect)).toBe(true);
-
 		runner.update(0.5);
-		expect(ctx.worldLayer.scale.x).toBeCloseTo(mapScale(ctx.screen));
-		expect(runner.isPlaying(definition)).toBe(false);
 
+		expect(ctx.camera.camera.center).toEqual(before);
+		expect(ctx.worldLayer.scale.x).toBe(1);
 		runner.dispose();
 	});
 });

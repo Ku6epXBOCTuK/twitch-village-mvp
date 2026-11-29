@@ -1,5 +1,6 @@
 import { Container, Texture } from "pixi.js";
 import type { GameAssets } from "./assets.js";
+import { ensureCamera } from "./camera.js";
 import {
 	createGameContext,
 	type GameContext,
@@ -51,11 +52,13 @@ export function makeEffectContext(
 	entities: Entity[] = [],
 	{ settings, ...rest }: EffectContextOverrides = {},
 ): EffectContext {
+	const ctx = makeGameContext(entities, { settings });
 	return {
-		...makeGameContext(entities, { settings }),
+		...ctx,
 		worldLayer: new Container(),
 		app: { stage: new Container() },
 		registry: createRenderRegistry(),
+		camera: ensureCamera(ctx),
 		...rest,
 	};
 }

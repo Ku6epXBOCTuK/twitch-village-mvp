@@ -6,7 +6,7 @@ export interface Tween<T> {
 	done(): boolean;
 }
 
-function easeInOut(t: number): number {
+export function easeInOut(t: number): number {
 	return t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
 }
 

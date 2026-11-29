@@ -1,8 +1,8 @@
 import { Circle, Container, type Graphics, type Text } from "pixi.js";
 import { describe, expect, it } from "vitest";
+import { cameraToScreen } from "../camera.js";
 import { makeEffectContext, makeEntity } from "../testing.js";
 import { shadeBackground } from "./actions.js";
-import { createCamera } from "./camera.js";
 import type { EffectRuntime } from "./types.js";
 
 function runtime(label?: Text): EffectRuntime {
@@ -13,7 +13,7 @@ function runtime(label?: Text): EffectRuntime {
 	return {
 		ctx,
 		layer,
-		camera: createCamera(ctx),
+		camera: ctx.camera.camera,
 		target,
 		channels: new Map(),
 		resources: new Map(),
@@ -62,8 +62,8 @@ describe("shadeBackground", () => {
 
 		const shape = hole?.shapePath.shapePrimitives[0]?.shape;
 		expect(shape).toBeInstanceOf(Circle);
-		const at = rt.camera.toScreen({ x: 100, y: 100 });
-		const corner = rt.camera.toScreen({ x: 80, y: 52 });
+		const at = cameraToScreen(rt.camera, rt.ctx.screen, { x: 100, y: 100 });
+		const corner = cameraToScreen(rt.camera, rt.ctx.screen, { x: 80, y: 52 });
 		expect((shape as Circle).radius).toBeGreaterThanOrEqual(
 			Math.hypot(corner.x - at.x, corner.y - at.y),
 		);

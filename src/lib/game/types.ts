@@ -94,6 +94,40 @@ export interface Director {
 	generation: number;
 }
 
+export interface CameraPan {
+	from: Position;
+	target: EffectTarget | "home";
+	elapsed: number;
+	duration: number;
+}
+
+export interface CameraZoom {
+	from: number;
+	to: number;
+	elapsed: number;
+	duration: number;
+}
+
+export interface CameraFocus {
+	target: EffectTarget;
+	phase: number;
+	elapsed: number;
+}
+
+export interface CameraState {
+	center: Position;
+	zoom: number;
+	pan?: CameraPan;
+	zoomTween?: CameraZoom;
+	follow?: EffectTarget;
+	focus?: CameraFocus;
+	tracked?: { target?: EffectTarget; generation: number };
+}
+
+export interface FocusRequest {
+	target: EffectTarget;
+}
+
 interface InnerEntity {
 	position: Position;
 	size: Size;
@@ -105,6 +139,8 @@ interface InnerEntity {
 	worker: Worker;
 	interest: Interest;
 	director: Director;
+	camera: CameraState;
+	focusRequest: FocusRequest;
 }
 
 export type Entity = Partial<InnerEntity>;
@@ -115,4 +151,5 @@ export type ViewerEntity = With<
 	"viewer" | "position" | "scale" | "walker"
 >;
 export type DirectorEntity = With<Entity, "director">;
+export type CameraEntity = With<Entity, "camera">;
 export type EffectTarget = With<Entity, "position" | "scale">;

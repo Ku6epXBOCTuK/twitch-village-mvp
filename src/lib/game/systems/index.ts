@@ -1,6 +1,7 @@
 ﻿import type { GameContext } from "../context.js";
 import type { RenderContext } from "../render-context.js";
 import { createAnimalRenderSystem } from "./animal-render.js";
+import { createCameraSystem } from "./camera.js";
 import { createCameraDirectorSystem } from "./camera-director.js";
 import { createCameraFocusSystem } from "./camera-focus.js";
 import { createEffectRunnerSystem } from "./effect-runner.js";
@@ -34,8 +35,9 @@ export function renderGroups(): RenderSystemGroup[] {
 		{
 			name: "render",
 			factories: [
-				createCameraFocusSystem,
 				createEffectRunnerSystem,
+				createCameraFocusSystem,
+				createCameraSystem,
 				createMapRenderSystem,
 				createAnimalRenderSystem,
 				createViewerRenderSystem,
