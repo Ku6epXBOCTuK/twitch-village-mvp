@@ -22,6 +22,10 @@
 	const tiles = $derived(autotile(grid));
 	const cellSize = $derived(TILE_SIZE * scale);
 	let painting = false;
+
+	function activate(index: number) {
+		onpaint?.(index);
+	}
 </script>
 
 <svelte:window onpointerup={() => (painting = false)} />
@@ -74,12 +78,16 @@
 					onpointerdown={(event) => {
 						if (event.button !== 0) return;
 						painting = true;
-						onpaint(index);
+						activate(index);
 					}}
 					onpointerenter={() => {
-						if (painting) onpaint(index);
+						if (painting) activate(index);
 					}}
-					onclick={() => onpaint(index)}
+					onkeydown={(event) => {
+						if (event.key !== "Enter" && event.key !== " ") return;
+						event.preventDefault();
+						activate(index);
+					}}
 				>
 					{@render cellContent(index)}
 				</button>

@@ -6,7 +6,8 @@ import {
 	mapTerrain,
 } from "./autotile.js";
 import { PRESETS } from "./presets.js";
-import type { TerrainGrid } from "./types.js";
+import { TILE_REASON_NOTES } from "./reasons.js";
+import type { TerrainGrid, TileReason } from "./types.js";
 
 function grid(rows: string[]): TerrainGrid {
 	const width = rows[0].length;
@@ -240,6 +241,21 @@ describe("autotile", () => {
 		}
 		expect(borders).toBeGreaterThan(0);
 		expect(violations).toEqual([]);
+	});
+
+	it("documents every decision the autotiler makes", () => {
+		const documented = Object.keys(TILE_REASON_NOTES) as TileReason[];
+		const seen = new Set<TileReason>();
+
+		for (const preset of PRESETS) {
+			for (const tile of autotile(preset.grid)) {
+				expect(documented).toContain(tile.reason);
+				expect(tile.invalid).toBe(tile.reason === "unrepresentable");
+				seen.add(tile.reason);
+			}
+		}
+
+		expect([...seen].sort()).toEqual([...documented].sort());
 	});
 
 	it("maps tiles from a single terrain analysis", () => {

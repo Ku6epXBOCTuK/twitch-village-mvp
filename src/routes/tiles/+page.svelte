@@ -3,14 +3,18 @@
 	import TileImage from "#lib/components/tiles/TileImage.svelte";
 	import {
 		ATLAS_CELLS,
-		PRESETS,
-		TILE_DEFS,
 		autotile,
+		borderMask,
 		describeMask,
-		tileNumber,
+		PRESETS,
 		type TerrainGrid,
+		TILE_DEFS,
+		TILE_REASON_NOTES,
 		type TileId,
+		type TileReason,
+		tileNumber,
 	} from "#lib/game/tiles/index.js";
+	import "../../lib/styles/debug-page.css";
 
 	const atlasByCell = new Map(
 		ATLAS_CELLS.map((tile) => [`${tile.col},${tile.row}`, tile]),
@@ -21,25 +25,31 @@
 		return { col, row, def: atlasByCell.get(`${col},${row}`) };
 	});
 
-	const rules: { mask: number; tile: TileId | null; note: string }[] = [
-		{ mask: 0, tile: "pathMiddle", note: "внутренняя клетка дорожки" },
-		{ mask: 1, tile: "pathEdgeN", note: "переход сверху" },
-		{ mask: 2, tile: "pathEdgeE", note: "переход справа" },
-		{ mask: 4, tile: "pathEdgeS", note: "переход снизу" },
-		{ mask: 8, tile: "pathEdgeW", note: "переход слева" },
-		{ mask: 3, tile: "pathCornerNE", note: "диагональ дорожки, верхний угол" },
-		{ mask: 6, tile: "pathCornerSE", note: "диагональ дорожки, верхний угол" },
-		{ mask: 12, tile: "pathCornerSW", note: "диагональ дорожки, верхний угол" },
-		{ mask: 9, tile: "pathCornerNW", note: "диагональ дорожки, верхний угол" },
-		{ mask: 3, tile: "grassCornerNE", note: "диагональ травы, внешний угол" },
-		{ mask: 6, tile: "grassCornerSE", note: "диагональ травы, внешний угол" },
-		{ mask: 12, tile: "grassCornerSW", note: "диагональ травы, внешний угол" },
-		{ mask: 9, tile: "grassCornerNW", note: "диагональ травы, внешний угол" },
-		{ mask: 5, tile: null, note: "противоположные стороны" },
-		{ mask: 10, tile: null, note: "противоположные стороны" },
-		{ mask: 7, tile: null, note: "три стороны" },
-		{ mask: 15, tile: null, note: "одиночная клетка" },
-	];
+	const ruleExamples = (
+		Object.entries(TILE_REASON_NOTES) as [TileReason, string][]
+	).map(([reason, note]) => {
+		for (const preset of PRESETS) {
+			const tiles = autotile(preset.grid);
+			const cell = tiles.findIndex((tile) => tile.reason === reason);
+			if (cell < 0) continue;
+			return {
+				reason,
+				note,
+				mask: borderMask(preset.grid, cell),
+				tile: tiles[cell].tile,
+				invalid: tiles[cell].invalid,
+				example: `${preset.name}, клетка ${cell + 1}`,
+			};
+		}
+		return {
+			reason,
+			note,
+			mask: null,
+			tile: null,
+			invalid: false,
+			example: "—",
+		};
+	});
 
 	let selected = $state<TileId>("pathCornerNW");
 	let sandbox = $state<TerrainGrid>(structuredClone(PRESETS[0].grid));
@@ -72,7 +82,7 @@
 	<title>Тайлы карты</title>
 </svelte:head>
 
-<main>
+<main class="debug-page">
 	<header>
 		<div>
 			<h1>Конструктор тайлов</h1>
@@ -175,27 +185,34 @@
 	<section>
 		<h2>Правила выбора тайла</h2>
 		<p class="hint">
-			Маска задана сторонами с травой вокруг клетки дорожки: С=1, В=2, Ю=4, З=8.
-			Диагональ проверяется со стороны дорожки: если она дорожка, берётся
-			верхний угол, иначе внешний из нижнего пятна.
+			Маска — стороны противоположного типа вокруг клетки: С=1, В=2, Ю=4, З=8.
+			Строки собраны из результатов autotile на примерах карт; колонка «Пример»
+			указывает клетку.
 		</p>
 		<div class="table-wrap">
 			<table>
 				<thead>
 					<tr>
+						<th>Правило</th>
 						<th>Маска</th>
-						<th>Стороны</th>
 						<th>Тайл</th>
+						<th>Пример</th>
 						<th>Почему</th>
 					</tr>
 				</thead>
 				<tbody>
-					{#each rules as rule (rule.mask + rule.note)}
-						<tr class:bad={rule.tile === null}>
-							<td class="mono">{rule.mask}</td>
-							<td>{describeMask(rule.mask)}</td>
+					{#each ruleExamples as rule (rule.reason)}
+						<tr class:bad={rule.invalid}>
+							<td class="mono">{rule.reason}</td>
+							<td class="mono">
+								{rule.mask === null
+									? "—"
+									: `${rule.mask} · ${describeMask(rule.mask)}`}
+							</td>
 							<td>
-								{#if rule.tile}
+								{#if rule.invalid}
+									<span class="bad">нет тайла</span>
+								{:else if rule.tile}
 									<div class="rule-tile">
 										<TileImage tile={rule.tile} scale={2} />
 										<span
@@ -204,9 +221,10 @@
 										>
 									</div>
 								{:else}
-									<span class="bad">нет тайла</span>
+									<span class="bad">нет примера</span>
 								{/if}
 							</td>
+							<td>{rule.example}</td>
 							<td>{rule.note}</td>
 						</tr>
 					{/each}
@@ -285,99 +303,12 @@
 </main>
 
 <style>
-	main {
-		max-width: 1180px;
-		margin: 0 auto;
-		padding: 32px 24px 64px;
-		color: #e6ece5;
-		background: #111511;
-		font-family: ui-sans-serif, system-ui, sans-serif;
-	}
-	:global(body) {
-		margin: 0;
-		background: #111511;
-	}
-	:focus-visible {
-		outline: 2px solid #a7d9a7;
-		outline-offset: 2px;
-	}
-	h1 {
-		margin: 0 0 8px;
-		font-size: 26px;
-	}
-	h2 {
-		margin: 0 0 8px;
-		font-size: 18px;
-	}
-	h3 {
-		margin: 0 0 6px;
-		font-size: 16px;
-	}
-	p {
-		margin: 0 0 12px;
-		line-height: 1.5;
-	}
-	header {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: 16px;
-		padding-bottom: 20px;
-		border-bottom: 1px solid #354034;
-	}
-	header p {
-		max-width: 720px;
-		color: #b9c6b8;
-	}
-	.header-actions {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-	.header-actions button {
-		padding: 8px 12px;
-		border: 1px solid #5c745b;
-		background: #1b211b;
-		color: #cfe8cf;
-		font: inherit;
-		cursor: pointer;
-	}
-	.header-actions button:hover {
-		background: #263126;
-	}
-	a {
-		color: #cfe8cf;
-		border: 1px solid #5c745b;
-		padding: 8px 12px;
-		text-decoration: none;
-	}
-	section {
-		margin-top: 32px;
-	}
-	.hint {
-		color: #aebbab;
-		font-size: 13px;
-	}
-	.mono {
-		font-family: ui-monospace, monospace;
-		font-size: 12px;
-		color: #aebbab;
-	}
-	.bad {
-		color: #ff9b9b;
-	}
-	.atlas-layout,
-	.sandbox {
-		display: flex;
-		gap: 24px;
-		align-items: flex-start;
-		flex-wrap: wrap;
-	}
 	.atlas-grid {
 		display: grid;
 		grid-template-columns: repeat(3, max-content);
 		gap: 6px;
 	}
+
 	.atlas-cell {
 		position: relative;
 		display: flex;
@@ -386,94 +317,48 @@
 		gap: 4px;
 		width: 132px;
 		padding: 6px;
-		background: #1b211b;
-		border: 1px solid #354034;
-		color: #e6ece5;
+		background: var(--debug-panel);
+		border: 1px solid var(--debug-border);
+		color: var(--debug-text);
 		text-align: left;
 		cursor: pointer;
 		font: inherit;
 		font-size: 11px;
 		line-height: 1.3;
 	}
+
 	.atlas-cell.chosen {
-		border-color: #9ecb9e;
+		border-color: var(--debug-accent);
 		background: #263126;
 	}
+
 	.atlas-cell small {
 		color: #93a391;
 	}
+
 	.tile-badge {
 		position: absolute;
 		top: 6px;
 		left: 6px;
 		padding: 0 3px;
 		background: rgb(0 0 0 / 70%);
-		color: #e6ece5;
+		color: var(--debug-text);
 		font-size: 10px;
 		line-height: 14px;
 	}
+
 	.middle-row {
 		display: flex;
 		gap: 6px;
 		margin-top: 12px;
 	}
-	.detail {
-		display: flex;
-		gap: 16px;
-		align-items: flex-start;
-		min-width: 280px;
-		padding: 14px;
-		border: 1px solid #354034;
-		background: #1b211b;
-	}
-	.detail p {
-		margin: 0 0 4px;
-		font-size: 13px;
-	}
+
 	.examples {
 		display: flex;
 		gap: 20px;
 		flex-wrap: wrap;
 	}
-	figure {
-		margin: 0;
-		padding: 12px;
-		border: 1px solid #354034;
-		background: #1b211b;
-	}
-	figcaption {
-		margin-top: 10px;
-		font-size: 13px;
-	}
-	figcaption span {
-		display: block;
-	}
-	.table-wrap {
-		overflow-x: auto;
-	}
-	table {
-		border-collapse: collapse;
-		font-size: 13px;
-		width: 100%;
-	}
-	th,
-	td {
-		text-align: left;
-		padding: 8px 10px;
-		border-bottom: 1px solid #354034;
-	}
-	th {
-		color: #b9c6b8;
-		font-weight: 600;
-	}
-	tr.bad {
-		background: rgb(255 72 72 / 8%);
-	}
-	.rule-tile {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
+
 	.toolbar {
 		display: flex;
 		gap: 16px;
@@ -481,33 +366,29 @@
 		flex-wrap: wrap;
 		margin-bottom: 12px;
 	}
+
 	.group {
 		display: flex;
 		gap: 4px;
 	}
+
 	.group button {
 		padding: 7px 10px;
-		background: #1b211b;
-		border: 1px solid #354034;
-		color: #e6ece5;
+		background: var(--debug-panel);
+		border: 1px solid var(--debug-border);
+		color: var(--debug-text);
 		cursor: pointer;
 		font: inherit;
 		font-size: 12px;
 	}
+
 	.group button.active {
-		border-color: #9ecb9e;
+		border-color: var(--debug-accent);
 		background: #263126;
 	}
+
 	.counter {
 		font-size: 13px;
 		color: #a7d9a7;
-	}
-	@media (max-width: 720px) {
-		main {
-			padding: 20px 14px 48px;
-		}
-		header {
-			flex-wrap: wrap;
-		}
 	}
 </style>

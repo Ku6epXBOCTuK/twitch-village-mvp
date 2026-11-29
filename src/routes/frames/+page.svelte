@@ -33,6 +33,7 @@
 		PLAYER_SHEET_ROWS,
 	} from "#lib/game/player.js";
 	import type { AssetPath } from "$app/types";
+	import "../../lib/styles/debug-page.css";
 
 	type Assets = {
 		player: Awaited<ReturnType<typeof loadPlayer>>;
@@ -141,7 +142,7 @@
 	<title>Кадры и анимации</title>
 </svelte:head>
 
-<main>
+<main class="debug-page">
 	<header>
 		<div>
 			<h1>Кадры и анимации</h1>
@@ -232,7 +233,7 @@
 			<div class="animal-sheets">
 				{#each ANIMAL_KINDS as kind (kind)}
 					<figure>
-						<figcaption>{kind}</figcaption>
+						<figcaption class="sheet-caption">{kind}</figcaption>
 						<SheetGrid
 							{...animalSheet}
 							path={ANIMAL_PATHS[kind]}
@@ -294,142 +295,40 @@
 </main>
 
 <style>
-	main {
-		max-width: 1180px;
-		margin: 0 auto;
-		padding: 32px 24px 64px;
-		color: #e6ece5;
-		background: #111511;
-		font-family: ui-sans-serif, system-ui, sans-serif;
-	}
-	:global(body) {
-		margin: 0;
-		background: #111511;
-	}
-	:focus-visible {
-		outline: 2px solid #a7d9a7;
-		outline-offset: 2px;
-	}
-	h1 {
-		margin: 0 0 8px;
-		font-size: 26px;
-	}
-	h2 {
-		margin: 0 0 8px;
-		font-size: 18px;
-	}
-	h3 {
-		margin: 0 0 6px;
-		font-size: 16px;
-	}
-	p {
-		margin: 0 0 12px;
-		line-height: 1.5;
-	}
-	header {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: 16px;
-		padding-bottom: 20px;
-		border-bottom: 1px solid #354034;
-	}
-	header p {
-		max-width: 720px;
-		color: #b9c6b8;
-	}
-	.header-actions {
-		display: flex;
-		gap: 8px;
-	}
-	a {
-		color: #cfe8cf;
-		border: 1px solid #5c745b;
-		padding: 8px 12px;
-		text-decoration: none;
-	}
-	a:hover {
-		background: #263126;
-	}
-	section {
-		margin-top: 32px;
-	}
-	.hint {
-		color: #aebbab;
-		font-size: 13px;
-	}
-	.mono {
-		font-family: ui-monospace, monospace;
-		font-size: 12px;
-		color: #aebbab;
-	}
-	.atlas-layout {
-		display: flex;
-		gap: 24px;
-		align-items: flex-start;
-		flex-wrap: wrap;
-	}
-	.detail {
-		display: flex;
-		gap: 16px;
-		align-items: flex-start;
-		min-width: 280px;
-		padding: 14px;
-		border: 1px solid #354034;
-		background: #1b211b;
-	}
-	.detail p {
-		margin: 0;
-		font-size: 13px;
-	}
-	.animal-sheets {
-		display: flex;
-		gap: 16px;
-		flex-wrap: wrap;
-	}
-	figure {
-		margin: 0;
-		padding: 12px;
-		border: 1px solid #354034;
-		background: #1b211b;
-	}
-	figcaption {
+	.sheet-caption {
+		margin-top: 0;
 		margin-bottom: 10px;
-		font-size: 13px;
 	}
+
 	.clips {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
 		gap: 16px;
 	}
+
 	.clip {
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
 		padding: 14px;
-		border: 1px solid #354034;
-		background: #1b211b;
+		border: 1px solid var(--debug-border);
+		background: var(--debug-panel);
 	}
+
 	.clip .mono {
 		margin: 0;
 	}
+
 	.strip {
 		display: flex;
 		gap: 6px;
 		flex-wrap: wrap;
 	}
+
 	.thumb {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		gap: 2px;
-	}
-	@media (max-width: 720px) {
-		main {
-			padding: 20px 14px 48px;
-		}
-		header {
-			flex-wrap: wrap;
-		}
 	}
 </style>

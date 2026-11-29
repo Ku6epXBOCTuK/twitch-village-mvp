@@ -4,6 +4,7 @@ import type {
 	TerrainGrid,
 	TerrainId,
 	TileId,
+	TileReason,
 	TileResult,
 } from "./types.js";
 
@@ -81,6 +82,21 @@ function neighbor(
 	const ny = y + dy;
 	if (!inside(grid, nx, ny)) return own;
 	return grid.cells[index(grid, nx, ny)];
+}
+
+export function neighborMask(
+	grid: TerrainGrid,
+	cell: number,
+	of: TerrainId,
+): number {
+	const x = cell % grid.width;
+	const y = Math.floor(cell / grid.width);
+	const other: TerrainId = of === "grass" ? "path" : "grass";
+	let mask = 0;
+	for (const direction of DIRECTIONS) {
+		if (neighbor(grid, x, y, direction, other) === of) mask |= BIT[direction];
+	}
+	return mask;
 }
 
 function cornerForMask(mask: number): Corner | undefined {
@@ -191,15 +207,7 @@ export function findGrassCorners(
 ): Map<number, Corner> {
 	const corners = new Map<number, Corner>();
 	for (const cell of enclosedGrass) {
-		const cx = cell % grid.width;
-		const cy = Math.floor(cell / grid.width);
-		let pathMask = 0;
-		for (const direction of DIRECTIONS) {
-			if (neighbor(grid, cx, cy, direction, "grass") === "path") {
-				pathMask |= BIT[direction];
-			}
-		}
-		const pathCorner = cornerForMask(pathMask);
+		const pathCorner = cornerForMask(neighborMask(grid, cell, "path"));
 		if (pathCorner) corners.set(cell, OPPOSITE_CORNER[pathCorner]);
 	}
 	return corners;
@@ -224,22 +232,26 @@ export function mapTerrain(
 			if (grid.cells[cell] === "grass") {
 				const corner = grassCorners.get(cell);
 				let tile: TileId = corner ? GRASS_CORNER[corner] : "grassMiddle";
+				let reason: TileReason = corner ? "grassCornerInternal" : "plain";
 				if (!corner && enclosedGrass.has(cell)) {
+					const pathMask = neighborMask(grid, cell, "path");
 					const pathSides = DIRECTIONS.filter(
-						(direction) => neighbor(grid, x, y, direction, "grass") === "path",
+						(direction) => pathMask & BIT[direction],
 					);
 					if (pathSides.length === 1) {
 						tile = PATH_EDGE[OPPOSITE_DIRECTION[pathSides[0]]];
+						reason = "edgeOfEnclosedGrass";
 					}
 				}
-				result.push({ tile, invalid: false });
+				result.push({ tile, invalid: false, reason });
 				continue;
 			}
 
+			const grassMask = neighborMask(grid, cell, "grass");
 			let ownedMask = 0;
 			let plainMask = 0;
 			for (const direction of DIRECTIONS) {
-				if (neighbor(grid, x, y, direction, "path") !== "grass") continue;
+				if (!(grassMask & BIT[direction])) continue;
 				const [dx, dy] = DELTA[direction];
 				const grassNeighbor = index(grid, x + dx, y + dy);
 				if (
@@ -257,12 +269,17 @@ export function mapTerrain(
 				result.push({
 					tile: corner ? GRASS_CORNER[corner] : "pathMiddle",
 					invalid: false,
+					reason: corner ? "grassCornerExternal" : "plain",
 				});
 				continue;
 			}
 
 			if (ownedMask > 0) {
-				result.push({ tile: "pathMiddle", invalid: true });
+				result.push({
+					tile: "pathMiddle",
+					invalid: true,
+					reason: "unrepresentable",
+				});
 				continue;
 			}
 
@@ -270,22 +287,30 @@ export function mapTerrain(
 				(direction) => plainMask & BIT[direction],
 			);
 			if (sides.length === 1) {
-				result.push({ tile: PATH_EDGE[sides[0]], invalid: false });
+				result.push({
+					tile: PATH_EDGE[sides[0]],
+					invalid: false,
+					reason: "edge",
+				});
 				continue;
 			}
 
 			const corner = cornerForMask(plainMask);
 			if (!corner) {
-				result.push({ tile: "pathMiddle", invalid: true });
+				result.push({
+					tile: "pathMiddle",
+					invalid: true,
+					reason: "unrepresentable",
+				});
 				continue;
 			}
 
+			const diagonalPath =
+				diagonalTerrain(grid, x, y, OPPOSITE_CORNER[corner]) === "path";
 			result.push({
-				tile:
-					diagonalTerrain(grid, x, y, OPPOSITE_CORNER[corner]) === "path"
-						? PATH_CORNER[corner]
-						: GRASS_CORNER[corner],
+				tile: diagonalPath ? PATH_CORNER[corner] : GRASS_CORNER[corner],
 				invalid: false,
+				reason: diagonalPath ? "pathCorner" : "grassCornerExternal",
 			});
 		}
 	}

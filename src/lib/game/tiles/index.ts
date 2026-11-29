@@ -18,10 +18,12 @@ export {
 	describeMask,
 	findGrassCorners,
 	mapTerrain,
+	neighborMask,
 	type TerrainAnalysis,
 } from "./autotile.js";
 export { createDefaultTerrain, createRng, generateMap } from "./generate.js";
 export { type GridPreset, PRESETS } from "./presets.js";
+export { borderMask, TILE_REASON_NOTES } from "./reasons.js";
 export {
 	type Corner,
 	type Direction,
@@ -30,6 +32,7 @@ export {
 	TILE_SIZE,
 	type TileDef,
 	type TileId,
+	type TileReason,
 	type TileResult,
 	type TileSource,
 } from "./types.js";

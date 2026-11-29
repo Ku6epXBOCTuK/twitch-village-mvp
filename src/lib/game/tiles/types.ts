@@ -39,7 +39,17 @@ export interface TerrainGrid {
 	cells: TerrainId[];
 }
 
+export type TileReason =
+	| "plain"
+	| "edge"
+	| "pathCorner"
+	| "grassCornerExternal"
+	| "grassCornerInternal"
+	| "edgeOfEnclosedGrass"
+	| "unrepresentable";
+
 export interface TileResult {
 	tile: TileId;
 	invalid: boolean;
+	reason: TileReason;
 }
