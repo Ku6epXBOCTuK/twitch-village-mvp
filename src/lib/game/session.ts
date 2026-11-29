@@ -10,6 +10,7 @@ import { ANIMAL_COUNT, CAMPFIRE_POSITION } from "./config.js";
 import { createGameContext } from "./context.js";
 import { createGameCore, type GameCore } from "./core.js";
 import { CAMPFIRE_EFFECT_ID } from "./effects/catalog.js";
+import { createProfileSync, type ProfileSync } from "./profile-sync.js";
 import type { RenderApp } from "./render-context.js";
 import { createRenderContext } from "./render-context.js";
 import { createGameRenderer, type GameRenderer } from "./renderer.js";
@@ -96,14 +97,16 @@ export async function createGameSession(
 	let chat: Disposable | undefined;
 	let renderer: GameRenderer | undefined;
 	let core: GameCore | undefined;
+	let profileSync: ProfileSync | undefined;
 
 	try {
 		throwIfAborted(signal);
 
+		const viewerStore = createViewerStore(deps.channel, deps.transport);
 		const ctx = createGameContext({
 			screen: app.screen,
 			settings: deps.settings,
-			viewerStore: createViewerStore(deps.channel, deps.transport),
+			viewerStore,
 			measureText: createMeasureText(),
 			now: deps.now,
 			rng: deps.rng,
@@ -116,6 +119,19 @@ export async function createGameSession(
 			...gameRenderer.systems,
 		]);
 		core = gameCore;
+
+		const sync = createProfileSync({
+			store: viewerStore,
+			restore: (records) => gameCore.restoreProfiles(records),
+			snapshot: () => gameCore.snapshotProfiles(),
+			isDirty: () => ctx.viewersDirty,
+			markSynced: () => {
+				ctx.viewersDirty = false;
+			},
+			signal,
+		});
+		profileSync = sync;
+		sync.start();
 
 		gameRenderer.spawnEffect({ id: CAMPFIRE_EFFECT_ID }, CAMPFIRE_POSITION);
 		for (let i = 0; i < ANIMAL_COUNT; i++) gameCore.spawnAnimal();
@@ -134,6 +150,7 @@ export async function createGameSession(
 		const update = (ticker: Ticker) => {
 			const dt = Math.min(ticker.deltaMS, MAX_FRAME_MS) / 1000;
 			gameCore.step(dt);
+			sync.tick(dt);
 		};
 		app.ticker.add(update);
 
@@ -144,6 +161,7 @@ export async function createGameSession(
 				if (disposed) return;
 				disposed = true;
 				app.ticker.remove(update);
+				sync.dispose();
 				activeChat[Symbol.dispose]();
 				gameCore.dispose();
 				gameRenderer.dispose();
@@ -151,6 +169,7 @@ export async function createGameSession(
 			},
 		} satisfies GameSession;
 	} catch (error) {
+		profileSync?.dispose();
 		chat?.[Symbol.dispose]();
 		core?.dispose();
 		renderer?.dispose();

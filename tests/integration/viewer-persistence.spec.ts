@@ -1,11 +1,15 @@
-import { okAsync, ResultAsync } from "neverthrow";
+import { errAsync, okAsync, ResultAsync } from "neverthrow";
 import { expect, test, vi } from "vitest";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
-import { toStorageError } from "#lib/features/persistence/port.js";
+import {
+	toStorageError,
+	type StorageError,
+} from "#lib/features/persistence/port.js";
 import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
 import { VIEWER_TIMEOUT_MS } from "#lib/game/config.js";
 import { createGameContext } from "#lib/game/context.js";
 import { createGameCore } from "#lib/game/core.js";
+import { createProfileSync } from "#lib/game/profile-sync.js";
 import { createLogicSystems } from "#lib/game/systems/index.js";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -19,18 +23,34 @@ const storedViewer = (overrides: Partial<ViewerRecord> = {}): ViewerRecord => ({
 	...overrides,
 });
 
-function createGame(options: { load?: Promise<ViewerRecord[]> } = {}) {
+const loadError: StorageError = {
+	operation: "load",
+	cause: new Error("offline"),
+};
+const saveError: StorageError = {
+	operation: "save",
+	cause: new Error("offline"),
+};
+
+function createGame(
+	options: {
+		load?: Promise<ViewerRecord[]>;
+		loadFn?: () => ResultAsync<ViewerRecord[], StorageError>;
+		saveFn?: () => ResultAsync<void, StorageError>;
+	} = {},
+) {
 	const saved: ViewerRecord[][] = [];
 	const viewerStore = new ViewerStore({
-		load: vi.fn(() =>
-			ResultAsync.fromPromise(
-				options.load ?? Promise.resolve([]),
-				toStorageError("load"),
-			),
-		),
+		load:
+			options.loadFn ??
+			(() =>
+				ResultAsync.fromPromise(
+					options.load ?? Promise.resolve([]),
+					toStorageError("load"),
+				)),
 		save: (_key, viewers) => {
 			saved.push(viewers);
-			return okAsync(undefined);
+			return options.saveFn?.() ?? okAsync(undefined);
 		},
 	});
 	let now = 1_000_000;
@@ -42,33 +62,50 @@ function createGame(options: { load?: Promise<ViewerRecord[]> } = {}) {
 		measureText: () => ({ width: 10, height: 10 }),
 	});
 	const game = createGameCore(ctx, createLogicSystems(ctx));
+	const sync = createProfileSync({
+		store: viewerStore,
+		restore: (records) => game.restoreProfiles(records),
+		snapshot: () => game.snapshotProfiles(),
+		isDirty: () => ctx.viewersDirty,
+		markSynced: () => {
+			ctx.viewersDirty = false;
+		},
+	});
+	sync.start();
 
-	return { game, saved, setNow: (value: number) => (now = value) };
+	return {
+		game,
+		sync,
+		saved,
+		setNow: (value: number) => (now = value),
+	};
 }
 
 test("a chat message persists the viewer", async () => {
-	const { game, saved } = createGame();
+	const { game, sync, saved } = createGame();
 
 	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
-	game.step(0.1);
+	sync.tick(0.1);
 	await flush();
 
 	expect(saved).toEqual([
 		[expect.objectContaining({ userId: "u1", user: "alice" })],
 	]);
 	game.dispose();
+	sync.dispose();
 });
 
 test("a timed-out viewer leaves the screen but keeps the profile", async () => {
-	const { game, saved, setNow } = createGame();
+	const { game, sync, saved, setNow } = createGame();
 
 	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
-	game.step(0.1);
+	sync.tick(0.1);
 	await flush();
 	saved.length = 0;
 
 	setNow(1_000_000 + VIEWER_TIMEOUT_MS + 60_000);
 	game.step(1.1);
+	sync.tick(0.1);
 	await flush();
 
 	expect([...game.world.with("viewer")]).toHaveLength(0);
@@ -76,10 +113,11 @@ test("a timed-out viewer leaves the screen but keeps the profile", async () => {
 		expect.objectContaining({ userId: "u1", user: "alice" }),
 	]);
 	game.dispose();
+	sync.dispose();
 });
 
 test("a stored viewer returns on a new chat message", async () => {
-	const { game } = createGame({
+	const { game, sync } = createGame({
 		load: Promise.resolve([
 			storedViewer({ lastSeen: 1_000_000 - VIEWER_TIMEOUT_MS * 2 }),
 		]),
@@ -89,9 +127,11 @@ test("a stored viewer returns on a new chat message", async () => {
 	expect([...game.world.with("viewer")]).toHaveLength(0);
 
 	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
+	sync.tick(0.1);
 	const [entity] = [...game.world.with("viewer")];
 	expect(entity.viewer).not.toHaveProperty("updatedAt");
 	game.dispose();
+	sync.dispose();
 });
 
 test("a chat message during the initial load neither duplicates nor wipes viewers", async () => {
@@ -99,16 +139,16 @@ test("a chat message during the initial load neither duplicates nor wipes viewer
 	const load = new Promise<ViewerRecord[]>((resolve) => {
 		release = resolve;
 	});
-	const { game, saved } = createGame({ load });
+	const { game, sync, saved } = createGame({ load });
 
 	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
-	game.step(0.1);
+	sync.tick(0.1);
 	await flush();
 	expect(saved).toHaveLength(0);
 
 	release([storedViewer()]);
 	await flush();
-	game.step(0.1);
+	sync.tick(0.1);
 	await flush();
 
 	expect([...game.world.with("viewer")]).toHaveLength(1);
@@ -116,4 +156,50 @@ test("a chat message during the initial load neither duplicates nor wipes viewer
 		expect.objectContaining({ userId: "u1", user: "alice" }),
 	]);
 	game.dispose();
+	sync.dispose();
+});
+
+test("a failed first load is retried and restores stored viewers", async () => {
+	const load = vi
+		.fn()
+		.mockImplementationOnce(() =>
+			errAsync<ViewerRecord[], StorageError>(loadError),
+		)
+		.mockImplementationOnce(() =>
+			okAsync<ViewerRecord[], StorageError>([storedViewer()]),
+		);
+	const { game, sync } = createGame({ loadFn: load });
+	await flush();
+
+	expect([...game.world.with("viewer")]).toHaveLength(0);
+	sync.tick(1.1);
+	await flush();
+
+	expect([...game.world.with("viewer")]).toHaveLength(1);
+	expect(load).toHaveBeenCalledTimes(2);
+	game.dispose();
+	sync.dispose();
+});
+
+test("a failed save keeps the pending change and writes it after recovery", async () => {
+	const save = vi
+		.fn()
+		.mockImplementationOnce(() => errAsync<void, StorageError>(saveError))
+		.mockImplementation(() => okAsync(undefined));
+	const { game, sync, saved } = createGame({ saveFn: () => save() });
+
+	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
+	sync.tick(0.1);
+	await flush();
+	expect(saved).toHaveLength(1);
+
+	sync.tick(1.1);
+	await flush();
+
+	expect(saved).toHaveLength(2);
+	expect(saved.at(-1)).toEqual([
+		expect.objectContaining({ userId: "u1", user: "alice" }),
+	]);
+	game.dispose();
+	sync.dispose();
 });

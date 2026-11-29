@@ -5,7 +5,6 @@ import { createEffectRunnerSystem } from "./effect-runner.js";
 import { createMapRenderSystem } from "./map-render.js";
 import { createMeasureSystem } from "./measure.js";
 import type { RenderSystemGroup, System, SystemGroup } from "./types.js";
-import { createViewerPersistenceSystem } from "./viewer-persistence.js";
 import { createViewerRenderSystem } from "./viewer-render.js";
 import { createViewerTimeoutSystem } from "./viewer-timeout.js";
 import { createWalkSystem } from "./walk.js";
@@ -20,7 +19,6 @@ export function logicGroups(): SystemGroup[] {
 				createWalkSystem,
 				createWorkSystem,
 				createViewerTimeoutSystem,
-				createViewerPersistenceSystem,
 			],
 		},
 	];
