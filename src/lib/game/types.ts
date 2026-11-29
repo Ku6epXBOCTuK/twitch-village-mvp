@@ -1,3 +1,4 @@
+import type { With } from "miniplex";
 import type { ViewerProfile as Viewer } from "#lib/domain/viewer.js";
 import type { AnimalKind } from "./animals.js";
 import type { Inventory } from "./inventory.js";
@@ -86,22 +87,32 @@ export interface Interest {
 
 export interface Director {
 	focusKey?: string;
-	focusEntity?: Entity;
+	focusEntity?: EffectTarget;
 	switchedAt: number;
 	slotAt: number;
 	history: string[];
 	generation: number;
 }
 
-export interface Entity {
+interface InnerEntity {
 	position: Position;
 	size: Size;
 	scale: number;
 	walker: Walker;
-	viewer?: Viewer;
-	inventory?: Inventory;
-	animal?: AnimalKind;
-	worker?: Worker;
-	interest?: Interest;
-	director?: Director;
+	viewer: Viewer;
+	inventory: Inventory;
+	animal: AnimalKind;
+	worker: Worker;
+	interest: Interest;
+	director: Director;
 }
+
+export type Entity = Partial<InnerEntity>;
+
+export type BodyEntity = With<Entity, "position" | "size" | "scale" | "walker">;
+export type ViewerEntity = With<
+	Entity,
+	"viewer" | "position" | "scale" | "walker"
+>;
+export type DirectorEntity = With<Entity, "director">;
+export type EffectTarget = With<Entity, "position" | "scale">;

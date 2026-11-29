@@ -9,7 +9,7 @@ import type { EffectActionFactory, EffectRuntime } from "./types.js";
 const SHADE_CHANNEL = "shade.alpha";
 
 function targetPosition(runtime: EffectRuntime) {
-	return runtime.target.position ?? runtime.camera.center;
+	return runtime.target.position;
 }
 
 function frameFocus(

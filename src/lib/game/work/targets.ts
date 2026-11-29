@@ -1,3 +1,4 @@
+import type { With } from "miniplex";
 import {
 	CAMPFIRE_POSITION,
 	CHOP_STANDOFF,
@@ -15,6 +16,8 @@ import type {
 	WorkTarget,
 } from "../types.js";
 import { visibleBounds } from "../viewport.js";
+
+type ScaledEntity = With<Entity, "scale">;
 
 function pointTarget(
 	ctx: GameContext,
@@ -55,7 +58,7 @@ function pointTarget(
 
 function treeTarget(
 	ctx: GameContext,
-	entity: Entity,
+	entity: ScaledEntity,
 	worker: Worker,
 ): WorkTarget | undefined {
 	if (worker.targetRef?.kind === "tree") return worker.targetRef;
@@ -103,7 +106,7 @@ function treeTarget(
 
 export function resolveWorkTarget(
 	ctx: GameContext,
-	entity: Entity,
+	entity: ScaledEntity,
 	worker: Worker,
 	phase: WorkPhase,
 ): WorkTarget | undefined {

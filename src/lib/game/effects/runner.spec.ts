@@ -34,7 +34,7 @@ function spriteOf(ctx: EffectContext): Sprite {
 describe("effect runner", () => {
 	it("runs phases in order and cleans up", () => {
 		const { definition, enter, update, exit } = register();
-		const target: Entity = makeEntity({ position: { x: 0, y: 0 } });
+		const target = makeEntity({ position: { x: 0, y: 0 } });
 		const ctx = context([target]);
 		const runner = createEffectRunner(ctx);
 
@@ -60,7 +60,7 @@ describe("effect runner", () => {
 		const definition: EffectDefinition = {
 			phases: [{ duration: 1, actions: [() => ({ exit })] }],
 		};
-		const target: Entity = makeEntity({ position: { x: 0, y: 0 } });
+		const target = makeEntity({ position: { x: 0, y: 0 } });
 		const ctx = context([target]);
 		const runner = createEffectRunner(ctx);
 		runner.play(definition, target);
@@ -164,7 +164,7 @@ describe("effect runner", () => {
 
 	it("resets the camera when a focused effect ends during an ambient one", () => {
 		const ctx = context([]);
-		const target: Entity = makeEntity({ position: { x: 100, y: 100 } });
+		const target = makeEntity({ position: { x: 100, y: 100 } });
 		ctx.world.add(target);
 		const definition: EffectDefinition = {
 			phases: [

@@ -4,7 +4,7 @@ import type { Entity } from "../types.js";
 import type { SystemFactory } from "./types.js";
 
 export const createMeasureSystem: SystemFactory = (ctx) => {
-	const viewers = ctx.world.with("viewer");
+	const viewers = ctx.world.with("viewer", "scale");
 	const measured = new WeakMap<Entity, { user: string; scale: number }>();
 
 	return () => {

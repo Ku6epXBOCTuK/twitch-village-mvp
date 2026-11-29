@@ -1,3 +1,4 @@
+import type { With } from "miniplex";
 import { WORK_ARRIVE_DISTANCE, WORK_POINT_GROUPS } from "../config.js";
 import type { GameContext } from "../context.js";
 import { addItem } from "../inventory.js";
@@ -16,6 +17,8 @@ const nextPointKind: Partial<Record<JobRecipe["nextTarget"], WorkPointKind>> = {
 	nextBed: "bed",
 	nextQuarry: "quarry",
 };
+
+type WorkingEntity = With<Entity, "position" | "scale" | "walker">;
 
 function applyEffects(entity: Entity, worker: Worker, phase: WorkPhase) {
 	if (phase.reward && entity.inventory) {
@@ -60,7 +63,7 @@ function advance(worker: Worker, recipe: JobRecipe) {
 
 function beginPhase(
 	ctx: GameContext,
-	entity: Entity,
+	entity: WorkingEntity,
 	worker: Worker,
 	recipe: JobRecipe,
 ) {
@@ -92,7 +95,7 @@ function beginPhase(
 }
 
 export const createWorkSystem: SystemFactory = (ctx) => {
-	const workers = ctx.world.with("worker", "position", "walker");
+	const workers = ctx.world.with("worker", "position", "scale", "walker");
 
 	return (dt) => {
 		for (const entity of workers) {

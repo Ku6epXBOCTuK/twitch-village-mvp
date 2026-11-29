@@ -2,7 +2,7 @@ import { Container } from "pixi.js";
 import type { FxParams } from "../fx/types.js";
 import { anchorEntity } from "../geometry.js";
 import type { EffectContext } from "../render-context.js";
-import type { Entity } from "../types.js";
+import type { EffectTarget, Entity } from "../types.js";
 import { createCamera } from "./camera.js";
 import type {
 	EffectAction,
@@ -59,7 +59,7 @@ export function createEffectRunner(ctx: EffectContext): EffectRunner {
 
 	function start(
 		definition: EffectDefinition,
-		target: Entity,
+		target: EffectTarget,
 		tracked: Entity | undefined,
 		parent: Container,
 		params?: FxParams,
@@ -91,7 +91,10 @@ export function createEffectRunner(ctx: EffectContext): EffectRunner {
 		return true;
 	}
 
-	function retarget(definition: EffectDefinition, target: Entity): boolean {
+	function retarget(
+		definition: EffectDefinition,
+		target: EffectTarget,
+	): boolean {
 		const effect = active.get(definition);
 		if (!effect) return start(definition, target, target, ctx.app.stage);
 		exitPhase(effect);

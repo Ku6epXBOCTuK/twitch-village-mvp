@@ -30,7 +30,7 @@ export function createGameRenderer(ctx: RenderContext): GameRenderer {
 
 		focusViewer(userId) {
 			const target = findViewer(ctx.world, userId);
-			if (!target?.position) return;
+			if (!target) return;
 			ctx.effects.play(focusViewerEffect, target);
 		},
 

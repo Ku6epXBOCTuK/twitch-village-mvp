@@ -13,7 +13,7 @@ export const createCameraDirectorSystem: SystemFactory = (ctx) => {
 		const entity = ensureDirector(ctx);
 		const now = ctx.now();
 		const views: InterestView[] = [];
-		for (const candidate of ctx.world.with("interest", "position")) {
+		for (const candidate of ctx.world.with("interest", "position", "scale")) {
 			views.push({
 				entity: candidate,
 				interest: candidate.interest,

@@ -3,6 +3,7 @@ import { findDirector } from "../interest/director.js";
 import { makeEntity, makeGameContext } from "../testing.js";
 import type { Entity, Interest } from "../types.js";
 import { createCameraDirectorSystem } from "./camera-director.js";
+import { createWalkSystem } from "./walk.js";
 
 function interestEntity(group: string, x: number, since = 0): Entity {
 	const interest: Interest = { group, base: 0.5, since, reactions: 0 };
@@ -10,6 +11,18 @@ function interestEntity(group: string, x: number, since = 0): Entity {
 }
 
 describe("camera director system", () => {
+	it("keeps the director out of the walk query", () => {
+		const ctx = makeGameContext([interestEntity("work:mine", 100)]);
+		const system = createCameraDirectorSystem(ctx);
+		const walk = createWalkSystem(ctx);
+
+		system(0);
+		const director = findDirector(ctx.world)!;
+		walk(1);
+
+		expect(Object.keys(director)).toEqual(["director"]);
+	});
+
 	it("creates the director entity and focuses the first cluster", () => {
 		const entity = interestEntity("work:mine", 100);
 		const ctx = makeGameContext([entity]);

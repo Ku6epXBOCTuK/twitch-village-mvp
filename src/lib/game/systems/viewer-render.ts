@@ -20,7 +20,7 @@ export const createViewerRenderSystem = (
 	const walkTextures = ctx.assets.player.walkRight;
 
 	return createAnimatedSpriteLayer(ctx, rng, {
-		entities: ctx.world.with("viewer", "position"),
+		entities: ctx.world.with("viewer", "position", "scale", "walker"),
 		texturesFor: (entity) => {
 			const action =
 				entity.worker?.state === "working" ? entity.worker.action : undefined;

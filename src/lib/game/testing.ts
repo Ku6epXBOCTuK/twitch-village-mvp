@@ -10,9 +10,9 @@ import { createRenderRegistry, type EffectContext } from "./render-context.js";
 import type { GameSettingsOverrides } from "./settings.js";
 import type { ForestTree } from "./tiles/forest.js";
 import { createRng, generateMap } from "./tiles/index.js";
-import type { Entity } from "./types.js";
+import type { BodyEntity, Entity } from "./types.js";
 
-export function makeEntity(overrides: Partial<Entity> = {}): Entity {
+export function makeEntity(overrides: Partial<Entity> = {}): BodyEntity {
 	return {
 		position: { x: 0, y: 0 },
 		size: { width: 32, height: 32 },

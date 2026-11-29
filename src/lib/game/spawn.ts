@@ -6,9 +6,14 @@ import {
 	WALK_MIN_SPEED,
 } from "./config.js";
 import type { GameContext } from "./context.js";
-import { animalBody, viewerBody, walkExtent } from "./geometry.js";
+import {
+	animalBody,
+	type BodyShape,
+	viewerBody,
+	walkExtent,
+} from "./geometry.js";
 import { createInventory } from "./inventory.js";
-import type { Entity, Viewer, Walker } from "./types.js";
+import type { BodyEntity, Entity, Viewer, Walker } from "./types.js";
 import { visibleBounds } from "./viewport.js";
 
 function randomWalkStart(ctx: GameContext, extent: number) {
@@ -31,11 +36,15 @@ function makeWalker(ctx: GameContext, heading: number): Walker {
 	};
 }
 
+type BodyAspects = Partial<
+	Omit<Entity, "position" | "size" | "scale" | "walker">
+>;
+
 function spawnWalker(
 	ctx: GameContext,
-	body: Pick<Entity, "size" | "scale">,
-	aspects: Partial<Entity>,
-): Entity {
+	body: BodyShape,
+	aspects: BodyAspects,
+): BodyEntity {
 	const { x, y, heading } = randomWalkStart(ctx, walkExtent(body));
 	return ctx.world.add({
 		position: { x, y },
@@ -46,13 +55,13 @@ function spawnWalker(
 	});
 }
 
-export function spawnViewer(ctx: GameContext, viewer: Viewer) {
+export function spawnViewer(ctx: GameContext, viewer: Viewer): BodyEntity {
 	return spawnWalker(ctx, viewerBody(ctx.settings.viewerScale), {
 		viewer,
 		inventory: createInventory(),
 	});
 }
 
-export function spawnAnimal(ctx: GameContext, animal: AnimalKind) {
+export function spawnAnimal(ctx: GameContext, animal: AnimalKind): BodyEntity {
 	return spawnWalker(ctx, animalBody(animal), { animal });
 }

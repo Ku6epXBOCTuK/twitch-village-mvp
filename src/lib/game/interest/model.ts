@@ -1,4 +1,4 @@
-import type { Director, Entity, Interest, Position } from "../types.js";
+import type { Director, EffectTarget, Interest, Position } from "../types.js";
 
 export type InterestCurve = "linear" | "quadratic" | "logarithmic";
 
@@ -39,7 +39,7 @@ export const DEFAULT_CAMERA_DIRECTOR: CameraDirectorSettings = {
 export const MAX_CHAT_REACTIONS = 12;
 
 export interface InterestView {
-	entity: Entity;
+	entity: EffectTarget;
 	interest: Interest;
 	position: Position;
 }
@@ -48,7 +48,7 @@ export interface ClusterView {
 	key: string;
 	group: string;
 	center: Position;
-	representative: Entity;
+	representative: EffectTarget;
 	interest: number;
 	novelty: number;
 	crowd: number;
