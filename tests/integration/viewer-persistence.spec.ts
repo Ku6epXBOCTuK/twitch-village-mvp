@@ -10,6 +10,7 @@ import { VIEWER_TIMEOUT_MS } from "#lib/game/config.js";
 import { createGameContext } from "#lib/game/context.js";
 import { createGameCore } from "#lib/game/core.js";
 import { createProfileSync } from "#lib/game/profile-sync.js";
+import { spawnStoredViewers } from "#lib/game/profiles.js";
 import { createLogicSystems } from "#lib/game/systems/index.js";
 import { makeGameLevel } from "#lib/game/testing.js";
 
@@ -57,7 +58,7 @@ function createGame(
 	let now = 1_000_000;
 	const ctx = createGameContext({
 		screen: { width: 800, height: 600 },
-		viewerStore,
+		profiles: viewerStore,
 		level: makeGameLevel(),
 		now: () => now,
 		rng: () => 0.5,
@@ -66,12 +67,7 @@ function createGame(
 	const game = createGameCore(ctx, createLogicSystems(ctx));
 	const sync = createProfileSync({
 		store: viewerStore,
-		restore: (records) => game.restoreProfiles(records),
-		snapshot: () => game.snapshotProfiles(),
-		isDirty: () => ctx.viewersDirty,
-		markSynced: () => {
-			ctx.viewersDirty = false;
-		},
+		spawn: (records) => spawnStoredViewers(ctx, records),
 	});
 	sync.start();
 

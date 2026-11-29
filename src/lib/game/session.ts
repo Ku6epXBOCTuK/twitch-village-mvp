@@ -12,6 +12,7 @@ import { createGameCore, type GameCore } from "./core.js";
 import { CAMPFIRE_EFFECT_ID } from "./effects/catalog.js";
 import { createLevel } from "./level.js";
 import { createProfileSync, type ProfileSync } from "./profile-sync.js";
+import { spawnStoredViewers } from "./profiles.js";
 import type { RenderApp } from "./render-context.js";
 import { createRenderContext } from "./render-context.js";
 import { createGameRenderer, type GameRenderer } from "./renderer.js";
@@ -114,7 +115,7 @@ export async function createGameSession(
 		const ctx = createGameContext({
 			screen: app.screen,
 			settings: deps.settings,
-			viewerStore,
+			profiles: viewerStore,
 			level,
 			measureText: createMeasureText(),
 			now: deps.now,
@@ -131,12 +132,7 @@ export async function createGameSession(
 
 		const sync = createProfileSync({
 			store: viewerStore,
-			restore: (records) => gameCore.restoreProfiles(records),
-			snapshot: () => gameCore.snapshotProfiles(),
-			isDirty: () => ctx.viewersDirty,
-			markSynced: () => {
-				ctx.viewersDirty = false;
-			},
+			spawn: (records) => spawnStoredViewers(ctx, records),
 			signal,
 		});
 		profileSync = sync;

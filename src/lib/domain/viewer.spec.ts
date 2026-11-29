@@ -10,9 +10,10 @@ import {
 	viewerProfileSchema,
 } from "./viewer.js";
 import {
-	mergeRecord,
 	parseViewerRecords,
+	shouldReplace,
 	toViewerProfile,
+	upsertViewerRecords,
 	type ViewerRecord,
 	viewerRecordInputSchema,
 } from "./viewer-record.js";
@@ -65,13 +66,23 @@ describe("viewer contract", () => {
 		});
 	});
 
-	it("keeps the version for unchanged content and bumps it on change", () => {
-		expect(mergeRecord(record, profile, 99)).toBe(record);
-		expect(mergeRecord(record, { ...profile, user: "bob" }, 99)).toEqual({
-			...profile,
-			user: "bob",
-			updatedAt: 99,
-		});
+	it("replaces a record only when the incoming version is not older", () => {
+		expect(shouldReplace(undefined, record)).toBe(true);
+		expect(shouldReplace(record, { ...record, updatedAt: 41 })).toBe(false);
+		expect(shouldReplace(record, { ...record, updatedAt: 42 })).toBe(true);
+		expect(shouldReplace(record, { ...record, updatedAt: 43 })).toBe(true);
+	});
+
+	it("upserts records by user and keeps the ones absent from the batch", () => {
+		const idle = { ...record, userId: "u2", user: "bob", login: "bob" };
+		const incoming = { ...record, user: "alice2", updatedAt: 43 };
+
+		expect(
+			upsertViewerRecords(
+				[record, idle],
+				[incoming, { ...idle, updatedAt: 1 }],
+			),
+		).toEqual([incoming, idle]);
 	});
 
 	it("rejects unknown fields in a remote record", () => {

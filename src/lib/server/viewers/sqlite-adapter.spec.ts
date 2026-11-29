@@ -1,7 +1,10 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import type { ViewerProfile } from "#lib/domain/viewer.js";
-import type { ViewerRecord } from "#lib/domain/viewer-record.js";
+import {
+	upsertViewerRecords,
+	type ViewerRecord,
+} from "#lib/domain/viewer-record.js";
 import { initDb } from "../db-test-utils.js";
 import {
 	PROFILE_RETENTION_MS,
@@ -53,6 +56,22 @@ describe("SqliteViewersRepo", () => {
 
 		repo.upsert([entry(profile({ user: "erin" }), NOW + 11)]);
 		expect(repo.get("u1")?.user).toBe("erin");
+	});
+
+	it("applies the same replace rule as the viewer contract", () => {
+		const { repo } = openRepo();
+		const stored = [
+			entry(profile(), NOW),
+			entry(profile({ userId: "u2", user: "bob", login: "bob" }), NOW + 5),
+		];
+		const incoming = [
+			entry(profile({ user: "carol" }), NOW + 1),
+			entry(profile({ userId: "u2", user: "bea", login: "bea" }), NOW + 5),
+		];
+		repo.upsert(stored);
+		repo.upsert(incoming);
+
+		expect(repo.load()).toEqual(upsertViewerRecords(stored, incoming));
 	});
 
 	it("isolates channels", () => {

@@ -1,15 +1,19 @@
+import type { ResultAsync } from "neverthrow";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
-import type { ViewerStore } from "#lib/features/persistence/index.js";
+import type { StorageError } from "#lib/features/persistence/port.js";
 import { logger } from "#lib/logger.js";
 
 const RETRY_DELAYS_MS = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000] as const;
 
+export interface ProfileStore {
+	load(): ResultAsync<ViewerRecord[], StorageError>;
+	flush(): ResultAsync<void, StorageError>;
+	hasPending(): boolean;
+}
+
 export interface ProfileSyncDeps {
-	store: ViewerStore;
-	restore: (records: readonly ViewerRecord[]) => void;
-	snapshot: () => ViewerRecord[];
-	isDirty: () => boolean;
-	markSynced: () => void;
+	store: ProfileStore;
+	spawn: (records: readonly ViewerRecord[]) => void;
 	signal?: AbortSignal;
 }
 
@@ -55,10 +59,10 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 			} else {
 				retryIndex = 0;
 				retryIn = 0;
-				deps.restore(loaded.value);
+				deps.spawn(loaded.value);
 
-				if (deps.isDirty()) {
-					const saved = await deps.store.save(deps.snapshot());
+				if (deps.store.hasPending()) {
+					const saved = await deps.store.flush();
 					if (stopped()) return;
 
 					if (saved.isErr()) {
@@ -67,9 +71,8 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 							saved.error.cause,
 						);
 						scheduleRetry();
-					} else {
-						deps.markSynced();
-						if (!deps.isDirty()) pending = false;
+					} else if (!deps.store.hasPending()) {
+						pending = false;
 					}
 				} else {
 					pending = false;
@@ -101,7 +104,7 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 
 		tick(dt) {
 			if (stopped()) return;
-			if (deps.isDirty()) pending = true;
+			if (deps.store.hasPending()) pending = true;
 
 			if (retryIn > 0) {
 				retryIn = Math.max(0, retryIn - dt * 1_000);

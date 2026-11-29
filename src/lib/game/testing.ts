@@ -1,7 +1,5 @@
 import { World } from "miniplex";
-import { okAsync } from "neverthrow";
 import { Container, Texture } from "pixi.js";
-import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
 import type { GameAssets } from "./assets.js";
 import type { GameContext } from "./context.js";
 import type { GameLevel } from "./level.js";
@@ -36,12 +34,7 @@ export function makeGameContext(
 		world,
 		screen: { width: 800, height: 600 },
 		settings: defaultSettings(),
-		viewerStore: new ViewerStore({
-			load: () => okAsync([]),
-			save: () => okAsync(undefined),
-		}),
-		viewersDirty: false,
-		viewerProfiles: new Map(),
+		profiles: { upsert: () => {} },
 		level: makeGameLevel(),
 		now: () => 0,
 		rng: () => 0.5,

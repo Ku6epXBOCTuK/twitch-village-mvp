@@ -1,6 +1,4 @@
-import { okAsync } from "neverthrow";
 import { describe, expect, it } from "vitest";
-import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
 import { createGameContext } from "./context.js";
 import { makeGameLevel } from "./testing.js";
 
@@ -9,10 +7,7 @@ describe("createGameContext", () => {
 		const level = makeGameLevel();
 		const ctx = createGameContext({
 			screen: { width: 800, height: 600 },
-			viewerStore: new ViewerStore({
-				load: () => okAsync([]),
-				save: () => okAsync(undefined),
-			}),
+			profiles: { upsert: () => {} },
 			level,
 			measureText: () => ({ width: 0, height: 0 }),
 		});

@@ -1,5 +1,5 @@
-import { logger } from "#lib/logger.js";
 import type { With } from "miniplex";
+import { logger } from "#lib/logger.js";
 import { VIEWER_TIMEOUT_MS } from "../config.js";
 import { captureProfile } from "../profiles.js";
 import type { Entity } from "../types.js";
@@ -31,9 +31,8 @@ export const createViewerTimeoutSystem: SystemFactory = (ctx) => {
 			logger.info(
 				`[viewer-timeout] removing ${entity.viewer.user} (${entity.viewer.userId}), idle ${Math.round((now - entity.viewer.lastSeen) / 3_600_000)}h`,
 			);
-			captureProfile(ctx, entity);
+			captureProfile(ctx, entity.viewer);
 			ctx.world.remove(entity);
 		}
-		ctx.viewersDirty = true;
 	};
 };

@@ -1,7 +1,7 @@
 import { errAsync, okAsync, ResultAsync } from "neverthrow";
 import { describe, expect, it, vi } from "vitest";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
-import type { StorageError } from "./port.js";
+import { type StorageError, toStorageError } from "./port.js";
 import { ViewerStore } from "./viewer-store.js";
 
 const record: ViewerRecord = {
@@ -31,13 +31,15 @@ describe("ViewerStore", () => {
 		const save = vi.fn(() => okAsync(undefined));
 		const store = new ViewerStore({ load, save });
 
-		const pending = store.save([record]);
+		store.upsert([record]);
+		const pending = store.flush();
 		await Promise.resolve();
 		expect(save).not.toHaveBeenCalled();
 
 		release([]);
 		await pending;
 		expect(save).toHaveBeenCalledTimes(1);
+		expect(store.hasPending()).toBe(false);
 	});
 
 	it("reads the storage once for repeated loads", async () => {
@@ -68,5 +70,64 @@ describe("ViewerStore", () => {
 		expect(first.isErr()).toBe(true);
 		expect(second.isOk() ? second.value : null).toEqual([record]);
 		expect(load).toHaveBeenCalledTimes(2);
+	});
+
+	it("writes every changed viewer in one flush", async () => {
+		const second: ViewerRecord = {
+			...record,
+			userId: "u2",
+			user: "bob",
+			login: "bob",
+		};
+		const save = vi.fn(() => okAsync(undefined));
+		const store = new ViewerStore({
+			load: () => okAsync([]),
+			save,
+		});
+
+		store.upsert([record]);
+		store.upsert([second]);
+		await store.flush();
+
+		expect(save).toHaveBeenCalledWith("viewers", [record, second]);
+		expect(store.hasPending()).toBe(false);
+	});
+
+	it("keeps pending records after a failed flush", async () => {
+		const save = vi
+			.fn()
+			.mockImplementationOnce(() =>
+				errAsync<void, StorageError>({
+					operation: "save",
+					cause: new Error("offline"),
+				}),
+			)
+			.mockImplementation(() => okAsync(undefined));
+		const store = new ViewerStore({ load: () => okAsync([]), save });
+
+		store.upsert([record]);
+		expect((await store.flush()).isErr()).toBe(true);
+		expect(store.hasPending()).toBe(true);
+		expect((await store.flush()).isOk()).toBe(true);
+		expect(save).toHaveBeenCalledTimes(2);
+		expect(store.hasPending()).toBe(false);
+	});
+
+	it("keeps a record added while a flush is in flight", async () => {
+		const save = vi.fn(() =>
+			ResultAsync.fromPromise(
+				new Promise<void>((resolve) => setTimeout(resolve, 0)),
+				toStorageError("save"),
+			),
+		);
+		const store = new ViewerStore({ load: () => okAsync([]), save });
+
+		store.upsert([record]);
+		const first = store.flush();
+		store.upsert([{ ...record, user: "alice2" }]);
+		await first;
+
+		expect(store.hasPending()).toBe(true);
+		expect(save).toHaveBeenCalledTimes(1);
 	});
 });

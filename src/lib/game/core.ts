@@ -1,9 +1,6 @@
 import type { World } from "miniplex";
-import type { ViewerRecord } from "#lib/domain/viewer-record.js";
-import { toViewerProfile } from "#lib/domain/viewer-record.js";
-import { logger } from "#lib/logger.js";
 import { randomAnimalKind } from "./animals.js";
-import { VIEWER_TIMEOUT_MS, WORK_WALK_SPEED } from "./config.js";
+import { WORK_WALK_SPEED } from "./config.js";
 import type { GameContext } from "./context.js";
 import { captureProfile } from "./profiles.js";
 import { spawnAnimal as createAnimal, spawnViewer } from "./spawn.js";
@@ -23,8 +20,6 @@ export interface GameCore {
 	plant(userId: string): void;
 	mine(userId: string): void;
 	removeBots(): void;
-	restoreProfiles(records: readonly ViewerRecord[]): void;
-	snapshotProfiles(): ViewerRecord[];
 	dispose(): void;
 }
 
@@ -32,32 +27,6 @@ export function createGameCore(
 	ctx: GameContext,
 	systems: readonly System[],
 ): GameCore {
-	const restoreProfiles = (records: readonly ViewerRecord[]) => {
-		const now = ctx.now();
-		for (const profile of records) {
-			const current = ctx.viewerProfiles.get(profile.userId);
-			if (current && current.updatedAt >= profile.updatedAt) continue;
-			ctx.viewerProfiles.set(profile.userId, profile);
-
-			if (findViewer(ctx.world, profile.userId)) continue;
-
-			if (now - profile.lastSeen < VIEWER_TIMEOUT_MS) {
-				spawnViewer(ctx, toViewerProfile(profile));
-			} else {
-				logger.info(
-					`[viewers] keep ${profile.user} (${profile.userId}) off-screen, idle ${Math.round((now - profile.lastSeen) / 3_600_000)}h`,
-				);
-			}
-		}
-	};
-
-	const snapshotProfiles = () => {
-		for (const entity of ctx.world.with("viewer")) {
-			captureProfile(ctx, entity);
-		}
-		return [...ctx.viewerProfiles.values()];
-	};
-
 	const assignJob = (userId: string, kind: WorkKind) => {
 		const entity = findViewer(ctx.world, userId);
 		if (!entity?.position || !entity.walker) return;
@@ -104,21 +73,23 @@ export function createGameCore(
 			createAnimal(ctx, kind ?? randomAnimalKind(ctx.rng)),
 
 		joinViewer: (identity: ViewerIdentity, options?: { bot?: boolean }) => {
+			const now = ctx.now();
 			const existing = findViewer(ctx.world, identity.userId);
 			if (existing) {
 				existing.viewer.user = identity.user;
 				existing.viewer.login = identity.login;
-				existing.viewer.lastSeen = ctx.now();
-				ctx.viewersDirty = true;
+				existing.viewer.lastSeen = now;
+				captureProfile(ctx, existing.viewer);
 				return;
 			}
 
-			spawnViewer(ctx, {
+			const viewer = {
 				...identity,
-				lastSeen: ctx.now(),
+				lastSeen: now,
 				bot: options?.bot ?? false,
-			});
-			ctx.viewersDirty = true;
+			};
+			spawnViewer(ctx, viewer);
+			captureProfile(ctx, viewer);
 		},
 
 		chop: (userId: string) => assignJob(userId, "chop"),
@@ -135,11 +106,7 @@ export function createGameCore(
 			for (const entity of toRemove) {
 				ctx.world.remove(entity);
 			}
-			if (toRemove.length > 0) ctx.viewersDirty = true;
 		},
-
-		restoreProfiles,
-		snapshotProfiles,
 
 		dispose() {
 			for (const system of systems) system.dispose?.();

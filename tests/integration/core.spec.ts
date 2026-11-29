@@ -1,7 +1,5 @@
-import { okAsync } from "neverthrow";
 import { Container, Sprite } from "pixi.js";
 import { describe, expect, it } from "vitest";
-import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
 import {
 	BED_POINTS,
 	CAMPFIRE_POSITION,
@@ -36,10 +34,7 @@ function makeLevel() {
 function makeCore() {
 	const ctx = createGameContext({
 		screen: { width: 800, height: 600 },
-		viewerStore: new ViewerStore({
-			load: () => okAsync([]),
-			save: () => okAsync(undefined),
-		}),
+		profiles: { upsert: () => {} },
 		level: makeLevel(),
 		rng: () => 0.5,
 		measureText: () => ({ width: 0, height: 0 }),
@@ -224,10 +219,7 @@ describe("ambient effects", () => {
 		const assets = makeGameAssets();
 		const ctx = createGameContext({
 			screen: app.screen,
-			viewerStore: new ViewerStore({
-				load: () => okAsync([]),
-				save: () => okAsync(undefined),
-			}),
+			profiles: { upsert: () => {} },
 			level: makeLevel(),
 			measureText: () => ({ width: 0, height: 0 }),
 		});

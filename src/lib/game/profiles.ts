@@ -1,20 +1,33 @@
-import type { With } from "miniplex";
-import { mergeRecord, toViewerProfile } from "#lib/domain/viewer-record.js";
+import type { ViewerProfile } from "#lib/domain/viewer.js";
+import {
+	toViewerProfile,
+	type ViewerRecord,
+} from "#lib/domain/viewer-record.js";
+import { logger } from "#lib/logger.js";
+import { VIEWER_TIMEOUT_MS } from "./config.js";
 import type { GameContext } from "./context.js";
-import type { Entity } from "./types.js";
+import { spawnViewer } from "./spawn.js";
+import { findViewer } from "./viewers.js";
 
-export function captureProfile(
+export function captureProfile(ctx: GameContext, viewer: ViewerProfile): void {
+	if (viewer.bot) return;
+	ctx.profiles.upsert([{ ...viewer, updatedAt: ctx.now() }]);
+}
+
+export function spawnStoredViewers(
 	ctx: GameContext,
-	entity: With<Entity, "viewer">,
+	records: readonly ViewerRecord[],
 ): void {
-	if (entity.viewer.bot) return;
+	const now = ctx.now();
+	for (const profile of records) {
+		if (findViewer(ctx.world, profile.userId)) continue;
 
-	ctx.viewerProfiles.set(
-		entity.viewer.userId,
-		mergeRecord(
-			ctx.viewerProfiles.get(entity.viewer.userId),
-			toViewerProfile(entity.viewer),
-			ctx.now(),
-		),
-	);
+		if (now - profile.lastSeen < VIEWER_TIMEOUT_MS) {
+			spawnViewer(ctx, toViewerProfile(profile));
+		} else {
+			logger.info(
+				`[viewers] keep ${profile.user} (${profile.userId}) off-screen, idle ${Math.round((now - profile.lastSeen) / 3_600_000)}h`,
+			);
+		}
+	}
 }

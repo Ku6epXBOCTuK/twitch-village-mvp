@@ -37,21 +37,15 @@ test("a late successful load after dispose is not applied", async () => {
 			toStorageError("load"),
 		),
 	);
-	const restore = vi.fn();
-	const sync = createProfileSync({
-		store,
-		restore,
-		snapshot: () => [record],
-		isDirty: () => false,
-		markSynced: () => {},
-	});
+	const spawn = vi.fn();
+	const sync = createProfileSync({ store, spawn });
 
 	sync.start();
 	sync.dispose();
 	release([record]);
 	await flush();
 
-	expect(restore).not.toHaveBeenCalled();
+	expect(spawn).not.toHaveBeenCalled();
 });
 
 test("abort stops retries", async () => {
@@ -59,10 +53,7 @@ test("abort stops retries", async () => {
 	const controller = new AbortController();
 	const sync = createProfileSync({
 		store: makeStore(load),
-		restore: () => {},
-		snapshot: () => [record],
-		isDirty: () => false,
-		markSynced: () => {},
+		spawn: () => {},
 		signal: controller.signal,
 	});
 

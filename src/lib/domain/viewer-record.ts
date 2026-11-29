@@ -1,9 +1,5 @@
 import * as v from "valibot";
-import {
-	profileContentKey,
-	type ViewerProfile,
-	viewerProfileSchema,
-} from "./viewer.js";
+import { type ViewerProfile, viewerProfileSchema } from "./viewer.js";
 
 export const viewerRecordSchema = v.object({
 	...viewerProfileSchema.entries,
@@ -22,13 +18,24 @@ export function toViewerProfile(
 	return v.parse(viewerProfileSchema, value);
 }
 
-export function mergeRecord(
+export function shouldReplace(
 	prev: ViewerRecord | undefined,
-	next: ViewerProfile,
-	now: number,
-): ViewerRecord {
-	if (prev && profileContentKey(prev) === profileContentKey(next)) return prev;
-	return { ...next, updatedAt: now };
+	next: ViewerRecord,
+): boolean {
+	return !prev || next.updatedAt >= prev.updatedAt;
+}
+
+export function upsertViewerRecords(
+	stored: readonly ViewerRecord[],
+	incoming: readonly ViewerRecord[],
+): ViewerRecord[] {
+	const records = new Map(stored.map((record) => [record.userId, record]));
+	for (const record of incoming) {
+		if (shouldReplace(records.get(record.userId), record)) {
+			records.set(record.userId, record);
+		}
+	}
+	return [...records.values()];
 }
 
 export function parseViewerRecords(raw: unknown): ViewerRecord[] {
