@@ -1,4 +1,4 @@
-import { AnimatedSprite, Container, Texture } from "pixi.js";
+import { AnimatedSprite, Container, Texture, type Text } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import { ANIMAL_SCALE } from "../animals.js";
 import { createRenderContext, type RenderContext } from "../render-context.js";
@@ -28,11 +28,15 @@ const sequence = (...values: number[]) => {
 	return () => values[index++] ?? 0.5;
 };
 
-const addViewer = (ctx: RenderContext, userId: string) =>
+const addViewer = (
+	ctx: RenderContext,
+	userId: string,
+	position = { x: 0, y: 0 },
+) =>
 	ctx.world.add(
 		makeEntity({
 			viewer: { userId, user: userId, login: userId, lastSeen: 0 },
-			position: { x: 0, y: 0 },
+			position,
 		}),
 	);
 
@@ -76,6 +80,21 @@ describe("render animation", () => {
 
 		expect(firstSprite.currentFrame).toBe(5);
 		expect(secondSprite.currentFrame).toBe(3);
+		system.dispose?.();
+	});
+
+	it("centers the viewer label above the sprite", () => {
+		const ctx = renderContext(6);
+		const system = createViewerRenderSystem(ctx, sequence(0.5));
+		const viewer = addViewer(ctx, "named", { x: 120, y: 80 });
+		system(1);
+
+		const sprite = ctx.registry.sprites.get(viewer) as AnimatedSprite;
+		const label = ctx.registry.labels.get(viewer) as Text;
+		expect(label.anchor.x).toBe(0.5);
+		expect(label.anchor.y).toBe(1);
+		expect(label.x).toBe(120);
+		expect(label.y).toBeCloseTo(sprite.y - sprite.height / 2 - 4);
 		system.dispose?.();
 	});
 

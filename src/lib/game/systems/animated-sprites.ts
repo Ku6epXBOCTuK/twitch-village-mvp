@@ -48,7 +48,10 @@ export function createAnimatedSpriteLayer<E extends AnimatedEntity>(
 		appliedClip.set(entity, textures);
 
 		const label = labelFor?.(entity);
-		if (label) labels.set(entity, label);
+		if (label) {
+			label.anchor.set(0.5, 1);
+			labels.set(entity, label);
+		}
 
 		ctx.worldLayer.addChild(sprite);
 		if (label) ctx.worldLayer.addChild(label);
