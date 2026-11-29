@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import type { ViewerProfile } from "#lib/domain/viewer.js";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
 import { initDb } from "../db-test-utils.js";
-import { PROFILE_RETENTION_MS, SqliteViewersRepo } from "./sqlite-adapter.js";
+import {
+	PROFILE_RETENTION_MS,
+	purgeViewers,
+	SqliteViewersRepo,
+} from "./sqlite-adapter.js";
 
 const NOW = 1_700_000_000_000;
 
@@ -22,7 +26,7 @@ const entry = (data: ViewerProfile, updatedAt = NOW): ViewerRecord => ({
 
 const openRepo = (channel = "c1", db = new DatabaseSync(":memory:")) => {
 	initDb(db);
-	return { db, repo: new SqliteViewersRepo(db, channel, () => NOW) };
+	return { db, repo: new SqliteViewersRepo(db, channel) };
 };
 
 describe("SqliteViewersRepo", () => {
@@ -53,16 +57,16 @@ describe("SqliteViewersRepo", () => {
 
 	it("isolates channels", () => {
 		const { db, repo } = openRepo();
-		const other = new SqliteViewersRepo(db, "c2", () => NOW);
+		const other = new SqliteViewersRepo(db, "c2");
 		repo.upsert([entry(profile({ user: "carol" }))]);
 		other.upsert([entry(profile({ user: "dave" }))]);
 
 		expect(repo.get("u1")?.user).toBe("carol");
 		expect(other.get("u1")?.user).toBe("dave");
-		expect(new SqliteViewersRepo(db, "c3", () => NOW).load()).toEqual([]);
+		expect(new SqliteViewersRepo(db, "c3").load()).toEqual([]);
 	});
 
-	it("purges only its own channel on open", () => {
+	it("purges only its own channel", () => {
 		const db = new DatabaseSync(":memory:");
 		const { repo } = openRepo("c1", db);
 		repo.upsert([
@@ -75,15 +79,13 @@ describe("SqliteViewersRepo", () => {
 			),
 			entry(profile({ userId: "bot-1", bot: true })),
 		]);
-		const other = new SqliteViewersRepo(db, "c2", () => NOW);
+		const other = new SqliteViewersRepo(db, "c2");
 		other.upsert([entry(profile({ userId: "other" }))]);
 
-		const reopened = new SqliteViewersRepo(db, "c1", () => NOW);
+		purgeViewers(db, "c1", NOW);
 
-		expect(reopened.load()).toEqual([
-			expect.objectContaining({ userId: "u1" }),
-		]);
-		expect(new SqliteViewersRepo(db, "c2", () => NOW).load()).toEqual([
+		expect(repo.load()).toEqual([expect.objectContaining({ userId: "u1" })]);
+		expect(other.load()).toEqual([
 			expect.objectContaining({ userId: "other" }),
 		]);
 	});

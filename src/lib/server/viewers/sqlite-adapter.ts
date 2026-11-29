@@ -4,8 +4,8 @@ import {
 	toViewerProfile,
 	type ViewerRecord,
 } from "#lib/domain/viewer-record.js";
+import type { ViewersRepo } from "#lib/domain/viewers-repo.js";
 import { logger } from "#lib/logger.js";
-import type { ViewersRepo } from "./port.js";
 
 export const PROFILE_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
@@ -28,45 +28,45 @@ function decodeData(raw: string) {
 	}
 }
 
+export function purgeViewers(
+	db: DatabaseSync,
+	channel: string,
+	now: number = Date.now(),
+): void {
+	const rows = db
+		.prepare("SELECT user_id, data FROM viewers WHERE channel = ?")
+		.all(channel) as { user_id: string; data: string }[];
+	const stale = rows.filter((row) => {
+		const profile = decodeData(row.data);
+		if (!profile) return true;
+		if (profile.bot) return true;
+		return now - profile.lastSeen > PROFILE_RETENTION_MS;
+	});
+	if (stale.length === 0) return;
+
+	const remove = db.prepare(
+		"DELETE FROM viewers WHERE channel = ? AND user_id = ?",
+	);
+	db.exec("BEGIN");
+	try {
+		for (const row of stale) remove.run(channel, row.user_id);
+		db.exec("COMMIT");
+	} catch (error) {
+		db.exec("ROLLBACK");
+		throw error;
+	}
+	logger.info(
+		`[viewers] purged ${stale.length} profiles: ${stale
+			.map((row) => row.user_id)
+			.join(", ")}`,
+	);
+}
+
 export class SqliteViewersRepo implements ViewersRepo {
 	constructor(
 		private readonly db: DatabaseSync,
 		private readonly channel: string,
-		private readonly now: () => number = Date.now,
-	) {
-		this.purge();
-	}
-
-	purge(): void {
-		const rows = this.db
-			.prepare("SELECT user_id, data FROM viewers WHERE channel = ?")
-			.all(this.channel) as { user_id: string; data: string }[];
-		const now = this.now();
-		const stale = rows.filter((row) => {
-			const profile = decodeData(row.data);
-			if (!profile) return true;
-			if (profile.bot) return true;
-			return now - profile.lastSeen > PROFILE_RETENTION_MS;
-		});
-		if (stale.length === 0) return;
-
-		const remove = this.db.prepare(
-			"DELETE FROM viewers WHERE channel = ? AND user_id = ?",
-		);
-		this.db.exec("BEGIN");
-		try {
-			for (const row of stale) remove.run(this.channel, row.user_id);
-			this.db.exec("COMMIT");
-		} catch (error) {
-			this.db.exec("ROLLBACK");
-			throw error;
-		}
-		logger.info(
-			`[viewers] purged ${stale.length} profiles: ${stale
-				.map((row) => row.user_id)
-				.join(", ")}`,
-		);
-	}
+	) {}
 
 	load(): ViewerRecord[] {
 		const rows = this.db

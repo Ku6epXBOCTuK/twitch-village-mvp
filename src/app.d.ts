@@ -1,7 +1,12 @@
 import "unplugin-icons/types/svelte";
+import type { ViewersRepo } from "#lib/domain/viewers-repo.js";
 
 declare global {
-	namespace App {}
+	namespace App {
+		interface Locals {
+			viewersRepo: ViewersRepo;
+		}
+	}
 }
 
 export {};

@@ -1,9 +1,10 @@
-import { getViewersRepo } from "#lib/server/viewers/index.js";
-import { command } from "$app/server";
+import { command, getRequestEvent } from "$app/server";
 import { viewersSaveInput } from "./viewers-input.js";
 
-export const viewersLoad = command(() => getViewersRepo().load());
+const getRepo = () => getRequestEvent().locals.viewersRepo;
+
+export const viewersLoad = command(() => getRepo().load());
 
 export const viewersSave = command(viewersSaveInput, ({ viewers }) => {
-	getViewersRepo().upsert(viewers);
+	getRepo().upsert(viewers);
 });

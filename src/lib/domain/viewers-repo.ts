@@ -1,4 +1,4 @@
-import type { ViewerRecord } from "#lib/domain/viewer-record.js";
+import type { ViewerRecord } from "./viewer-record.js";
 
 export interface ViewersRepo {
 	load(): ViewerRecord[];
