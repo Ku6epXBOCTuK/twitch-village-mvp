@@ -10,13 +10,16 @@ import { ANIMAL_COUNT, CAMPFIRE_POSITION } from "./config.js";
 import { createGameContext } from "./context.js";
 import { createGameCore, type GameCore } from "./core.js";
 import { CAMPFIRE_EFFECT_ID } from "./effects/catalog.js";
+import { createLevel } from "./level.js";
 import { createProfileSync, type ProfileSync } from "./profile-sync.js";
 import type { RenderApp } from "./render-context.js";
 import { createRenderContext } from "./render-context.js";
 import { createGameRenderer, type GameRenderer } from "./renderer.js";
 import type { GameSettings } from "./settings.js";
 import { createLogicSystems } from "./systems/index.js";
+import { createDefaultTerrain } from "./tiles/index.js";
 import type { Size } from "./types.js";
+import { visibleBounds } from "./viewport.js";
 
 const MAX_FRAME_MS = 50;
 
@@ -103,10 +106,16 @@ export async function createGameSession(
 		throwIfAborted(signal);
 
 		const viewerStore = createViewerStore(deps.channel, deps.transport);
+		const view = visibleBounds(app.screen);
+		const level = createLevel(createDefaultTerrain(), {
+			x: view.minX,
+			y: view.minY,
+		});
 		const ctx = createGameContext({
 			screen: app.screen,
 			settings: deps.settings,
 			viewerStore,
+			level,
 			measureText: createMeasureText(),
 			now: deps.now,
 			rng: deps.rng,

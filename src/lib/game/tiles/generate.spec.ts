@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { autotile } from "./autotile.js";
-import { createRng, generateMap } from "./generate.js";
+import { createDefaultTerrain, createRng, generateMap } from "./generate.js";
 
 describe("generateMap", () => {
 	it("repeats the same cells for the same seed", () => {
@@ -9,8 +9,8 @@ describe("generateMap", () => {
 		expect(first).toEqual(second);
 	});
 
-	it("uses the configured size by default", () => {
-		const grid = generateMap();
+	it("creates the configured map through the default factory", () => {
+		const grid = createDefaultTerrain();
 		expect(grid.width).toBe(160);
 		expect(grid.height).toBe(100);
 		expect(grid.cells).toHaveLength(16000);

@@ -4,8 +4,11 @@ import { Container, Texture } from "pixi.js";
 import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
 import type { GameAssets } from "./assets.js";
 import type { GameContext } from "./context.js";
+import type { GameLevel } from "./level.js";
 import { createRenderRegistry, type EffectContext } from "./render-context.js";
 import { defaultSettings } from "./settings.js";
+import type { ForestTree } from "./tiles/forest.js";
+import { createRng, generateMap } from "./tiles/index.js";
 import type { Entity } from "./types.js";
 
 export function makeEntity(overrides: Partial<Entity> = {}): Entity {
@@ -16,6 +19,10 @@ export function makeEntity(overrides: Partial<Entity> = {}): Entity {
 		walker: { direction: 1, heading: 0, speed: 60, timer: 10 },
 		...overrides,
 	};
+}
+
+export function makeGameLevel(forest: readonly ForestTree[] = []): GameLevel {
+	return { terrain: generateMap(16, 16, createRng(1)), forest };
 }
 
 export function makeGameContext(
@@ -35,7 +42,7 @@ export function makeGameContext(
 		}),
 		viewersDirty: false,
 		viewerProfiles: new Map(),
-		forest: [],
+		level: makeGameLevel(),
 		now: () => 0,
 		rng: () => 0.5,
 		measureText: () => ({ width: 10, height: 10 }),

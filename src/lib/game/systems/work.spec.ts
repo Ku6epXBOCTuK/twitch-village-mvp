@@ -12,7 +12,7 @@ import {
 	WORK_DURATION,
 	WORK_FETCH_WATER_DURATION,
 } from "../config.js";
-import { makeEntity, makeGameContext } from "../testing.js";
+import { makeEntity, makeGameContext, makeGameLevel } from "../testing.js";
 import type { Entity, Position, WorkKind } from "../types.js";
 import { JOB_RECIPES } from "../work/recipes.js";
 import { createWorkSystem } from "./work.js";
@@ -169,10 +169,10 @@ describe("work system", () => {
 		const secondTree = { x: 1100, y: 660 };
 		const entity = workerEntity("chop", { position: { x: 900, y: 620 } });
 		const ctx = makeGameContext([entity], {
-			forest: [
+			level: makeGameLevel([
 				{ ...firstTree, kind: "small", frame: 0, scale: 1 },
 				{ ...secondTree, kind: "small", frame: 0, scale: 1 },
-			],
+			]),
 		});
 		const system = createWorkSystem(ctx);
 		system(0.016);

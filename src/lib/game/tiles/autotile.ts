@@ -7,6 +7,11 @@ import type {
 	TileResult,
 } from "./types.js";
 
+export interface TerrainAnalysis {
+	enclosedGrass: ReadonlySet<number>;
+	grassCorners: ReadonlyMap<number, Corner>;
+}
+
 const DIRECTIONS: Direction[] = ["n", "e", "s", "w"];
 const DELTA: Record<Direction, [number, number]> = {
 	n: [0, -1],
@@ -88,7 +93,7 @@ function externalGrassCorner(
 	grid: TerrainGrid,
 	x: number,
 	y: number,
-	grassCorners: Map<number, Corner>,
+	grassCorners: ReadonlyMap<number, Corner>,
 ): Corner | undefined {
 	for (const corner of Object.keys(CORNER_DIRS) as Corner[]) {
 		const [first, second] = CORNER_DIRS[corner];
@@ -180,9 +185,12 @@ function findEnclosedGrass(grid: TerrainGrid): Set<number> {
 	return enclosed;
 }
 
-export function findGrassCorners(grid: TerrainGrid): Map<number, Corner> {
+export function findGrassCorners(
+	grid: TerrainGrid,
+	enclosedGrass: ReadonlySet<number> = findEnclosedGrass(grid),
+): Map<number, Corner> {
 	const corners = new Map<number, Corner>();
-	for (const cell of findEnclosedGrass(grid)) {
+	for (const cell of enclosedGrass) {
 		const cx = cell % grid.width;
 		const cy = Math.floor(cell / grid.width);
 		let pathMask = 0;
@@ -197,9 +205,16 @@ export function findGrassCorners(grid: TerrainGrid): Map<number, Corner> {
 	return corners;
 }
 
-export function autotile(grid: TerrainGrid): TileResult[] {
+export function analyzeTerrain(grid: TerrainGrid): TerrainAnalysis {
 	const enclosedGrass = findEnclosedGrass(grid);
-	const grassCorners = findGrassCorners(grid);
+	return { enclosedGrass, grassCorners: findGrassCorners(grid, enclosedGrass) };
+}
+
+export function mapTerrain(
+	grid: TerrainGrid,
+	analysis: TerrainAnalysis,
+): TileResult[] {
+	const { enclosedGrass, grassCorners } = analysis;
 	const result: TileResult[] = [];
 
 	for (let y = 0; y < grid.height; y++) {
@@ -276,6 +291,10 @@ export function autotile(grid: TerrainGrid): TileResult[] {
 	}
 
 	return result;
+}
+
+export function autotile(grid: TerrainGrid): TileResult[] {
+	return mapTerrain(grid, analyzeTerrain(grid));
 }
 
 export function describeMask(mask: number): string {

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { autotile, findGrassCorners } from "./autotile.js";
+import {
+	analyzeTerrain,
+	autotile,
+	findGrassCorners,
+	mapTerrain,
+} from "./autotile.js";
 import { PRESETS } from "./presets.js";
 import type { TerrainGrid } from "./types.js";
 
@@ -235,5 +240,20 @@ describe("autotile", () => {
 		}
 		expect(borders).toBeGreaterThan(0);
 		expect(violations).toEqual([]);
+	});
+
+	it("maps tiles from a single terrain analysis", () => {
+		const preset = PRESETS.find(
+			(item) => item.id === "island",
+		) as (typeof PRESETS)[number];
+		const analysis = analyzeTerrain(preset.grid);
+
+		expect(mapTerrain(preset.grid, analysis)).toEqual(autotile(preset.grid));
+		expect(
+			mapTerrain(preset.grid, {
+				enclosedGrass: analysis.enclosedGrass,
+				grassCorners: new Map(),
+			}),
+		).not.toEqual(autotile(preset.grid));
 	});
 });

@@ -2,8 +2,8 @@ import { errAsync, okAsync, ResultAsync } from "neverthrow";
 import { expect, test, vi } from "vitest";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
 import {
-	toStorageError,
 	type StorageError,
+	toStorageError,
 } from "#lib/features/persistence/port.js";
 import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
 import { VIEWER_TIMEOUT_MS } from "#lib/game/config.js";
@@ -11,6 +11,7 @@ import { createGameContext } from "#lib/game/context.js";
 import { createGameCore } from "#lib/game/core.js";
 import { createProfileSync } from "#lib/game/profile-sync.js";
 import { createLogicSystems } from "#lib/game/systems/index.js";
+import { makeGameLevel } from "#lib/game/testing.js";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -57,6 +58,7 @@ function createGame(
 	const ctx = createGameContext({
 		screen: { width: 800, height: 600 },
 		viewerStore,
+		level: makeGameLevel(),
 		now: () => now,
 		rng: () => 0.5,
 		measureText: () => ({ width: 10, height: 10 }),

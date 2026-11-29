@@ -54,9 +54,9 @@ function overlaps(a: Patch, b: Patch): boolean {
 }
 
 export function generateMap(
-	width = MAP_WIDTH_CELLS,
-	height = MAP_HEIGHT_CELLS,
-	rng: () => number = createRng(MAP_SEED),
+	width: number,
+	height: number,
+	rng: () => number,
 ): TerrainGrid {
 	const grid: TerrainGrid = {
 		width,
@@ -119,4 +119,8 @@ export function generateMap(
 	}
 
 	return grid;
+}
+
+export function createDefaultTerrain(): TerrainGrid {
+	return generateMap(MAP_WIDTH_CELLS, MAP_HEIGHT_CELLS, createRng(MAP_SEED));
 }

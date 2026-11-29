@@ -1,6 +1,6 @@
-import type { Position } from "../types.js";
+import type { Position, Size } from "../types.js";
 import { createRng } from "./generate.js";
-import { type TerrainGrid, TILE_SIZE } from "./types.js";
+import { TILE_SIZE } from "./types.js";
 
 export interface ForestTree {
 	x: number;
@@ -21,7 +21,7 @@ const EDGE_SKIP_CHANCE = 0.4;
 const FOREST_SEED = 0x466f7265;
 
 export function generateForest(
-	grid: TerrainGrid,
+	bounds: Size,
 	origin: Position = { x: 0, y: 0 },
 	rng: () => number = createRng(FOREST_SEED),
 ): ForestTree[] {
@@ -38,9 +38,9 @@ export function generateForest(
 			const cellY = Math.floor(y / TILE_SIZE);
 			if (
 				cellX < 0 ||
-				cellX >= grid.width ||
+				cellX >= bounds.width ||
 				cellY < 0 ||
-				cellY >= grid.height
+				cellY >= bounds.height
 			) {
 				continue;
 			}

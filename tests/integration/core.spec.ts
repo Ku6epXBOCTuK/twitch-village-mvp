@@ -15,12 +15,23 @@ import {
 import { createGameContext } from "#lib/game/context.js";
 import { createGameCore } from "#lib/game/core.js";
 import { CAMPFIRE_EFFECT_ID } from "#lib/game/effects/catalog.js";
+import { createLevel } from "#lib/game/level.js";
 import { createRenderContext } from "#lib/game/render-context.js";
 import { createGameRenderer } from "#lib/game/renderer.js";
 import { createLogicSystems } from "#lib/game/systems/index.js";
 import { makeGameAssets } from "#lib/game/testing.js";
+import { createDefaultTerrain } from "#lib/game/tiles/index.js";
 import type { Entity } from "#lib/game/types.js";
+import { visibleBounds } from "#lib/game/viewport.js";
 import { lastPublishedPixels } from "../setup/canvas.js";
+
+function makeLevel() {
+	const view = visibleBounds({ width: 800, height: 600 });
+	return createLevel(createDefaultTerrain(), {
+		x: view.minX,
+		y: view.minY,
+	});
+}
 
 function makeCore() {
 	const ctx = createGameContext({
@@ -29,6 +40,7 @@ function makeCore() {
 			load: () => okAsync([]),
 			save: () => okAsync(undefined),
 		}),
+		level: makeLevel(),
 		rng: () => 0.5,
 		measureText: () => ({ width: 0, height: 0 }),
 	});
@@ -216,6 +228,7 @@ describe("ambient effects", () => {
 				load: () => okAsync([]),
 				save: () => okAsync(undefined),
 			}),
+			level: makeLevel(),
 			measureText: () => ({ width: 0, height: 0 }),
 		});
 		const renderCtx = createRenderContext(ctx, { app, assets });

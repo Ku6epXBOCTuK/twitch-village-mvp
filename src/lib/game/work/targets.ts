@@ -64,7 +64,7 @@ function treeTarget(
 	const margin = physicalSizeOf(entity).height / 2;
 	let nearest: Position | undefined;
 	let best = Infinity;
-	for (const tree of ctx.forest) {
+	for (const tree of ctx.level.forest) {
 		if (
 			tree.x < bounds.minX + margin ||
 			tree.x > bounds.maxX - margin ||

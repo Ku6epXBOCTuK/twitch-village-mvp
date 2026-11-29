@@ -1,15 +1,9 @@
 import { Container, RenderTexture, Sprite } from "pixi.js";
-import {
-	MAP_HEIGHT_CELLS,
-	MAP_HEIGHT_PX,
-	MAP_WIDTH_CELLS,
-	MAP_WIDTH_PX,
-} from "../config.js";
-import { autotile, generateMap, TILE_SIZE } from "../tiles/index.js";
+import { autotile, TILE_SIZE } from "../tiles/index.js";
 import type { RenderSystemFactory, System } from "./types.js";
 
 export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
-	const grid = generateMap(MAP_WIDTH_CELLS, MAP_HEIGHT_CELLS);
+	const grid = ctx.level.terrain;
 	const tiles = autotile(grid);
 
 	const tileLayer = new Container();
@@ -23,8 +17,8 @@ export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
 	}
 
 	const texture = RenderTexture.create({
-		width: MAP_WIDTH_PX,
-		height: MAP_HEIGHT_PX,
+		width: grid.width * TILE_SIZE,
+		height: grid.height * TILE_SIZE,
 		resolution: 1,
 	});
 	texture.source.scaleMode = "nearest";
@@ -41,7 +35,7 @@ export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
 
 	const forestLayer = new Container();
 	forestLayer.sortableChildren = true;
-	for (const tree of ctx.forest) {
+	for (const tree of ctx.level.forest) {
 		const texture =
 			tree.kind === "large"
 				? ctx.assets.trees.large

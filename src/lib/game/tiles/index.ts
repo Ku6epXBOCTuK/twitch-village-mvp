@@ -12,8 +12,15 @@ export {
 	TILE_NUMBERS,
 	tileNumber,
 } from "./atlas.js";
-export { autotile, describeMask, findGrassCorners } from "./autotile.js";
-export { createRng, generateMap } from "./generate.js";
+export {
+	analyzeTerrain,
+	autotile,
+	describeMask,
+	findGrassCorners,
+	mapTerrain,
+	type TerrainAnalysis,
+} from "./autotile.js";
+export { createDefaultTerrain, createRng, generateMap } from "./generate.js";
 export { type GridPreset, PRESETS } from "./presets.js";
 export {
 	type Corner,
