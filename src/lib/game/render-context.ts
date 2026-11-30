@@ -100,12 +100,15 @@ export function createRenderContext(
 export function disposeRenderLayers(ctx: RenderContext): void {
 	const { layers } = ctx.render;
 	layers.content.mask = null;
+	for (const layer of [layers.world, layers.spotlight, layers.window]) {
+		for (const child of layer.removeChildren()) {
+			if (!child.destroyed) child.destroy({ children: true });
+		}
+		layer.removeFromParent();
+		layer.destroy({ children: false });
+	}
 	layers.content.removeFromParent();
-	layers.content.destroy({ children: true });
-	layers.spotlight.removeFromParent();
-	layers.spotlight.destroy({ children: true });
-	layers.window.removeFromParent();
-	layers.window.destroy({ children: true });
+	layers.content.destroy({ children: false });
 	layers.mask.removeFromParent();
 	layers.mask.destroy();
 }

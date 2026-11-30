@@ -228,13 +228,11 @@ describe("ambient effects", () => {
 		});
 		const renderCtx = createRenderContext(ctx, { app, assets });
 		const renderer = createGameRenderer(renderCtx);
-		const core = createGameCore(ctx, [
-			...createLogicSystems(ctx),
-			...renderer.systems,
-		]);
+		const core = createGameCore(ctx, createLogicSystems(ctx));
 
 		renderer.spawnEffect(campfireEffect, CAMPFIRE_POSITION);
 		core.step(0.5);
+		renderer.step(0.5);
 
 		const [frameWidth, frameHeight] = fxModules["fire/campfire"].meta.size ?? [
 			64, 64,
@@ -256,9 +254,10 @@ describe("ambient effects", () => {
 		const animated = sprite as AnimatedSprite;
 		const firstFrame = animated.currentFrame;
 		core.step(0.5);
+		renderer.step(0.5);
 
 		expect(animated.currentFrame).not.toBe(firstFrame);
-		core.dispose();
 		renderer.dispose();
+		core.dispose();
 	});
 });

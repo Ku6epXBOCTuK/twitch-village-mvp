@@ -28,7 +28,7 @@ export interface GameCore {
 
 export function createGameCore(
 	ctx: GameRuntime,
-	systems: readonly System[],
+	logicSystems: readonly System[],
 ): GameCore {
 	const assignJob = (userId: string, kind: WorkKind) => {
 		const entity = findViewer(ctx.world, userId);
@@ -51,7 +51,7 @@ export function createGameCore(
 		cancelJob,
 
 		step(dt: number) {
-			for (const system of systems) system(dt);
+			for (const system of logicSystems) system(dt);
 		},
 
 		spawnAnimal: (kind?: AnimalKind) =>
@@ -114,7 +114,7 @@ export function createGameCore(
 		},
 
 		dispose() {
-			for (const system of systems) system.dispose?.();
+			for (const system of logicSystems) system.dispose?.();
 			ctx.world.clear();
 		},
 	};

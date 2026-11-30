@@ -161,10 +161,7 @@ export async function createGameSession(
 		const stopPerfProbe = startPerfProbe(app, ctx.world);
 		const gameRenderer = createGameRenderer(renderCtx);
 		renderer = gameRenderer;
-		const gameCore = createGameCore(ctx, [
-			...createLogicSystems(ctx),
-			...gameRenderer.systems,
-		]);
+		const gameCore = createGameCore(ctx, createLogicSystems(ctx));
 		core = gameCore;
 
 		const sync = createProfileSync({
@@ -195,6 +192,7 @@ export async function createGameSession(
 		const update = (ticker: Ticker) => {
 			const dt = Math.min(ticker.deltaMS, MAX_FRAME_MS) / 1000;
 			gameCore.step(dt);
+			gameRenderer.step(dt);
 			sync.tick(dt);
 		};
 		app.ticker.add(update);
@@ -220,16 +218,16 @@ export async function createGameSession(
 				stopPerfProbe();
 				sync.dispose();
 				activeChat[Symbol.dispose]();
-				gameCore.dispose();
 				gameRenderer.dispose();
+				gameCore.dispose();
 				app.destroy(true);
 			},
 		} satisfies GameSession;
 	} catch (error) {
 		profileSync?.dispose();
 		chat?.[Symbol.dispose]();
-		core?.dispose();
 		renderer?.dispose();
+		core?.dispose();
 		app.destroy(true);
 		throw error;
 	}

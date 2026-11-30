@@ -3,12 +3,11 @@ import type { EffectDefinition } from "./effects/types.js";
 import type { FxParams } from "./fx/types.js";
 import { disposeRenderLayers, type RenderContext } from "./render-context.js";
 import { createRenderSystems } from "./systems/index.js";
-import type { System } from "./systems/types.js";
 import type { Position } from "./types.js";
 import { findViewer } from "./viewers.js";
 
 export interface GameRenderer {
-	readonly systems: readonly System[];
+	step(dt: number): void;
 	spawnEffect(
 		definition: EffectDefinition,
 		position: Position,
@@ -22,7 +21,9 @@ export function createGameRenderer(ctx: RenderContext): GameRenderer {
 	const systems = createRenderSystems(ctx);
 
 	return {
-		systems,
+		step(dt) {
+			for (const system of systems) system(dt);
+		},
 
 		spawnEffect(definition, position, params) {
 			ctx.render.effects.playAt(definition, position, params);
@@ -38,6 +39,7 @@ export function createGameRenderer(ctx: RenderContext): GameRenderer {
 		},
 
 		dispose() {
+			for (const system of systems) system.dispose?.();
 			ctx.render.effects.dispose();
 			disposeRenderLayers(ctx);
 		},
