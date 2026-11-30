@@ -1,19 +1,24 @@
-import { TWITCH_CHANNEL } from "#lib/config/channel.js";
 import type { ViewersRepo } from "#lib/domain/viewers-repo.js";
+import type { ServerConfig } from "./config.js";
 import { createDb } from "./db.js";
 import { purgeViewers, SqliteViewersRepo } from "./viewers/sqlite-adapter.js";
 
 export interface ServerContext {
+	readonly config: Readonly<ServerConfig>;
 	viewers(): ViewersRepo;
+	purgeStaleViewers(now?: number): void;
 	[Symbol.dispose](): void;
 }
 
-export function createServerContext(): ServerContext {
-	const db = createDb();
-	purgeViewers(db, TWITCH_CHANNEL);
+export function createServerContext(config: ServerConfig): ServerContext {
+	const db = createDb(config.dbPath);
 	let disposed = false;
 	return {
-		viewers: () => new SqliteViewersRepo(db, TWITCH_CHANNEL),
+		config,
+		viewers: () => new SqliteViewersRepo(db, config.channel),
+		purgeStaleViewers(now) {
+			purgeViewers(db, config.channel, now);
+		},
 		[Symbol.dispose]() {
 			if (disposed) return;
 			disposed = true;

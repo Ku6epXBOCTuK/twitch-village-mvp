@@ -1,11 +1,11 @@
+import { loadServerConfig, type ServerConfig } from "./config.js";
 import { createServerContext, type ServerContext } from "./context.js";
-import { resolveDbPath } from "./db.js";
 
 const KEY = Symbol.for("twitch-village-mvp/server-context");
 
 interface ServerHolder {
 	context?: ServerContext;
-	path?: string;
+	config?: ServerConfig;
 }
 
 function getHolder(): ServerHolder {
@@ -17,14 +17,19 @@ function getHolder(): ServerHolder {
 	return holder;
 }
 
-export function getServerContext(): ServerContext {
+function sameConfig(a: ServerConfig | undefined, b: ServerConfig): boolean {
+	return a?.dbPath === b.dbPath && a?.channel === b.channel;
+}
+
+export function getServerContext(config = loadServerConfig()): ServerContext {
 	const holder = getHolder();
-	const path = resolveDbPath();
-	if (holder.context && holder.path === path) return holder.context;
+	if (holder.context && sameConfig(holder.config, config)) {
+		return holder.context;
+	}
 
 	holder.context?.[Symbol.dispose]();
-	holder.context = createServerContext();
-	holder.path = path;
+	holder.context = createServerContext(config);
+	holder.config = config;
 	return holder.context;
 }
 
@@ -33,7 +38,7 @@ export function closeServerContext(): void {
 	if (!holder.context) return;
 	holder.context[Symbol.dispose]();
 	holder.context = undefined;
-	holder.path = undefined;
+	holder.config = undefined;
 }
 
 const hot = import.meta.hot;

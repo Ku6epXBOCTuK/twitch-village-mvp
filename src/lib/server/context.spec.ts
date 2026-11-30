@@ -1,23 +1,25 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import process from "node:process";
 import { DatabaseSync } from "node:sqlite";
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ServerConfig } from "./config.js";
 import { createServerContext } from "./context.js";
 
 const dir = mkdtempSync(join(tmpdir(), "twivil-context-"));
-const originalPath = process.env.SQLITE_PATH;
 
-afterAll(() => {
-	if (originalPath === undefined) delete process.env.SQLITE_PATH;
-	else process.env.SQLITE_PATH = originalPath;
+const config = (name: string, channel = "c1"): ServerConfig => ({
+	dbPath: join(dir, name),
+	channel,
 });
 
 describe("createServerContext", () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
 	it("gives request repositories one shared connection", () => {
-		process.env.SQLITE_PATH = join(dir, "context.db");
-		const context = createServerContext();
+		using context = createServerContext(config("context.db"));
 		const first = context.viewers();
 		const second = context.viewers();
 		const now = Date.now();
@@ -38,14 +40,81 @@ describe("createServerContext", () => {
 	});
 
 	it("closes the connection once on disposal", () => {
-		process.env.SQLITE_PATH = join(dir, "dispose.db");
 		const close = vi.spyOn(DatabaseSync.prototype, "close");
-		const context = createServerContext();
+		const context = createServerContext(config("dispose.db"));
 
 		context[Symbol.dispose]();
 		context[Symbol.dispose]();
 
 		expect(close).toHaveBeenCalledTimes(1);
-		close.mockRestore();
+	});
+
+	it("does not purge stale viewers on creation", () => {
+		const path = join(dir, "no-purge.db");
+		const channel = "c1";
+		const seed = createServerContext({ dbPath: path, channel });
+		seed.viewers().upsert([
+			{
+				userId: "old",
+				user: "old",
+				login: "old",
+				lastSeen: 1,
+				updatedAt: 1,
+			},
+		]);
+		seed[Symbol.dispose]();
+
+		using context = createServerContext({ dbPath: path, channel });
+		expect(context.viewers().get("old")).toEqual(
+			expect.objectContaining({ userId: "old" }),
+		);
+	});
+
+	it("purges stale viewers for its channel on demand", () => {
+		const path = join(dir, "purge.db");
+		const now = 1_700_000_000_000;
+		const seed = createServerContext({ dbPath: path, channel: "c1" });
+		seed.viewers().upsert([
+			{
+				userId: "fresh",
+				user: "fresh",
+				login: "fresh",
+				lastSeen: now - 1_000,
+				updatedAt: now,
+			},
+			{
+				userId: "old",
+				user: "old",
+				login: "old",
+				lastSeen: 1,
+				updatedAt: now,
+			},
+		]);
+		seed[Symbol.dispose]();
+
+		const other = createServerContext({ dbPath: path, channel: "c2" });
+		other.viewers().upsert([
+			{
+				userId: "other-old",
+				user: "other",
+				login: "other",
+				lastSeen: 1,
+				updatedAt: now,
+			},
+		]);
+		other[Symbol.dispose]();
+
+		using context = createServerContext({ dbPath: path, channel: "c1" });
+		context.purgeStaleViewers(now);
+
+		expect(context.viewers().get("fresh")).toEqual(
+			expect.objectContaining({ userId: "fresh" }),
+		);
+		expect(context.viewers().get("old")).toBeNull();
+
+		using otherAfter = createServerContext({ dbPath: path, channel: "c2" });
+		expect(otherAfter.viewers().get("other-old")).toEqual(
+			expect.objectContaining({ userId: "other-old" }),
+		);
 	});
 });

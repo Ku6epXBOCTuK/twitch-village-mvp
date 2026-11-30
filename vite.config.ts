@@ -50,6 +50,7 @@ export default defineConfig(({ mode }) => ({
 				test: {
 					name: "server",
 					environment: "node",
+					env: { TWITCH_CHANNEL: "test" },
 					setupFiles: ["./tests/setup/canvas.ts"],
 					include: [
 						"src/**/*.{test,spec}.{js,ts}",

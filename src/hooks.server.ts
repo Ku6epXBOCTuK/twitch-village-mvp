@@ -9,7 +9,7 @@ import { getServerContext } from "#lib/server/runtime.js";
 const SLOW_REMOTE_MS = 1_000;
 
 export const init: ServerInit = () => {
-	getServerContext();
+	getServerContext().purgeStaleViewers();
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
