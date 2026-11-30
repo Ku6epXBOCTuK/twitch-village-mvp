@@ -2,6 +2,10 @@ import type { PlayerAction } from "./player.js";
 import { TILE_SIZE } from "./tiles/types.js";
 import type { Position, WorkPointKind } from "./types.js";
 
+export const DESIGN_WIDTH = 1920;
+export const DESIGN_HEIGHT = 1080;
+export const BACKGROUND_STRIP_HEIGHT = 320;
+
 export const VIEWER_LABEL_FONT_SIZE = 12;
 
 export const VIEWER_WIDTH = 32;

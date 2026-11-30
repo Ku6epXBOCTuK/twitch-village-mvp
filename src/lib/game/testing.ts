@@ -1,4 +1,4 @@
-import { Container, Texture } from "pixi.js";
+import { Container, Graphics, Texture } from "pixi.js";
 import type { GameAssets } from "./assets.js";
 import { ensureCamera } from "./camera.js";
 import {
@@ -55,7 +55,11 @@ export function makeEffectContext(
 	const ctx = makeGameContext(entities, { settings });
 	return {
 		...ctx,
+		contentLayer: new Container(),
 		worldLayer: new Container(),
+		spotlightLayer: new Container(),
+		windowLayer: new Container(),
+		contentMask: new Graphics(),
 		app: { stage: new Container() },
 		registry: createRenderRegistry(),
 		camera: ensureCamera(ctx),

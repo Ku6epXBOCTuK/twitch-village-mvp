@@ -17,7 +17,7 @@ import type { BodyEntity, Entity, Viewer, Walker } from "./types.js";
 import { visibleBounds } from "./viewport.js";
 
 function randomWalkStart(ctx: GameContext, extent: number) {
-	const bounds = visibleBounds(ctx.screen);
+	const bounds = visibleBounds(ctx.layout.content);
 	const minX = bounds.minX + extent / 2 + WALK_EDGE_MARGIN;
 	const minY = bounds.minY + extent / 2 + WALK_EDGE_MARGIN;
 	return {

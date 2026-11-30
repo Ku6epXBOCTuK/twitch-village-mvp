@@ -1,5 +1,6 @@
 import { World } from "miniplex";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
+import { createLayout, type WidgetLayout } from "./layout.js";
 import type { GameLevel } from "./level.js";
 import {
 	type GameSettings,
@@ -14,6 +15,7 @@ export interface ProfileWriter {
 
 export interface GameContextOptions {
 	screen: Size;
+	layout?: WidgetLayout;
 	settings?: GameSettingsOverrides;
 	profiles: ProfileWriter;
 	level: GameLevel;
@@ -26,6 +28,7 @@ export interface GameContextOptions {
 export interface GameContext {
 	world: World<Entity>;
 	screen: Size;
+	layout: WidgetLayout;
 	settings: GameSettings;
 	readonly profiles: ProfileWriter;
 	readonly level: GameLevel;
@@ -40,6 +43,7 @@ export function createGameContext(options: GameContextOptions): GameContext {
 	return {
 		world: new World<Entity>(),
 		screen: options.screen,
+		layout: options.layout ?? createLayout(options.screen),
 		settings: resolveSettings(options.settings),
 		profiles: options.profiles,
 		level: options.level,

@@ -7,6 +7,10 @@ import {
 } from "../fx/bridge.js";
 import { type FxId, fxModules } from "../fx/catalog.js";
 import { physicalSizeOf } from "../geometry.js";
+import { toWindow } from "../layout.js";
+import type { EffectContext } from "../render-context.js";
+import { spotlightHoleRadius } from "../spotlight.js";
+import type { Position } from "../types.js";
 import { type Tween, tweenNumber } from "./tween.js";
 import type { EffectActionFactory, EffectRuntime } from "./types.js";
 
@@ -16,16 +20,25 @@ function targetPosition(runtime: EffectRuntime) {
 	return runtime.target.position;
 }
 
+function isSpotlighted(ctx: EffectContext): boolean {
+	return ctx.layout.mode === "background" && Boolean(ctx.camera.camera.focus);
+}
+
+function focusPoint(runtime: EffectRuntime): Position {
+	const ctx = runtime.ctx;
+	if (isSpotlighted(ctx)) return ctx.layout.windowCenter;
+	return toWindow(
+		ctx.layout,
+		cameraToScreen(runtime.camera, ctx.screen, targetPosition(runtime)),
+	);
+}
+
 function frameFocus(
 	runtime: EffectRuntime,
 	width: number,
 	height: number,
 ): number[] {
-	const at = cameraToScreen(
-		runtime.camera,
-		runtime.ctx.screen,
-		targetPosition(runtime),
-	);
+	const at = focusPoint(runtime);
 	return [
 		(at.x / runtime.ctx.screen.width) * width,
 		(at.y / runtime.ctx.screen.height) * height,
@@ -72,39 +85,42 @@ export function shadeBackground(
 				graphics
 					.rect(0, 0, runtime.ctx.screen.width, runtime.ctx.screen.height)
 					.fill({ color: 0x000000, alpha: value });
-				const at = cameraToScreen(
-					runtime.camera,
-					runtime.ctx.screen,
-					targetPosition(runtime),
-				);
-				let radius = Math.max(
-					48,
-					physicalSizeOf(runtime.target).width * runtime.camera.zoom * 0.7,
-				);
-				const label = runtime.ctx.registry.labels.get(runtime.target);
-				if (label) {
-					const half = label.width / 2;
-					const topLeft = cameraToScreen(runtime.camera, runtime.ctx.screen, {
-						x: label.x - half,
-						y: label.y - label.height,
-					});
-					const bottomRight = cameraToScreen(
-						runtime.camera,
-						runtime.ctx.screen,
-						{
-							x: label.x + half,
-							y: label.y,
-						},
+				const at = focusPoint(runtime);
+				let radius: number;
+				if (isSpotlighted(runtime.ctx)) {
+					radius = spotlightHoleRadius(runtime.ctx.layout);
+				} else {
+					radius = Math.max(
+						48,
+						physicalSizeOf(runtime.target).width * runtime.camera.zoom * 0.7,
 					);
-					const dx = Math.max(
-						Math.abs(topLeft.x - at.x),
-						Math.abs(bottomRight.x - at.x),
-					);
-					const dy = Math.max(
-						Math.abs(topLeft.y - at.y),
-						Math.abs(bottomRight.y - at.y),
-					);
-					radius = Math.max(radius, Math.hypot(dx, dy) + 4);
+					const label = runtime.ctx.registry.labels.get(runtime.target);
+					if (label) {
+						const half = label.width / 2;
+						const topLeft = toWindow(
+							runtime.ctx.layout,
+							cameraToScreen(runtime.camera, runtime.ctx.screen, {
+								x: label.x - half,
+								y: label.y - label.height,
+							}),
+						);
+						const bottomRight = toWindow(
+							runtime.ctx.layout,
+							cameraToScreen(runtime.camera, runtime.ctx.screen, {
+								x: label.x + half,
+								y: label.y,
+							}),
+						);
+						const dx = Math.max(
+							Math.abs(topLeft.x - at.x),
+							Math.abs(bottomRight.x - at.x),
+						);
+						const dy = Math.max(
+							Math.abs(topLeft.y - at.y),
+							Math.abs(bottomRight.y - at.y),
+						);
+						radius = Math.max(radius, Math.hypot(dx, dy) + 4);
+					}
 				}
 				// NOTE: Pixi hands every cut() path to earcut as a separate hole ring; intersecting
 				// rings break triangulation, so the label is covered by enlarging the single

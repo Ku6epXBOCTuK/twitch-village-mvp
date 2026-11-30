@@ -1,0 +1,88 @@
+import { AnimatedSprite, BitmapText, Texture } from "pixi.js";
+import { VIEWER_LABEL_FONT_SIZE } from "../config.js";
+import type { EffectContext } from "../render-context.js";
+import { SPOTLIGHT_LABEL_GAP, spotlightDisplayHeight } from "../spotlight.js";
+import type { EffectTarget, ViewerEntity } from "../types.js";
+import type { System } from "./types.js";
+import { VIEWER_LABEL_FONT } from "./viewer-render.js";
+
+interface SpotlightView {
+	sprite: AnimatedSprite;
+	label: BitmapText;
+}
+
+function isViewerTarget(target: EffectTarget): target is ViewerEntity {
+	return Boolean((target as ViewerEntity).viewer);
+}
+
+export function createSpotlightSystem(ctx: EffectContext): System {
+	let view: SpotlightView | undefined;
+
+	function clear(): void {
+		view?.sprite.destroy();
+		view?.label.destroy();
+		view = undefined;
+		ctx.spotlightLayer.removeChildren();
+	}
+
+	function ensureView(): SpotlightView {
+		if (view) return view;
+		const sprite = new AnimatedSprite([Texture.EMPTY], false);
+		sprite.anchor.set(0.5);
+		const label = new BitmapText({
+			text: "",
+			style: {
+				fontFamily: VIEWER_LABEL_FONT,
+				fontSize: VIEWER_LABEL_FONT_SIZE,
+				fill: "#ffffff",
+			},
+		});
+		label.anchor.set(0.5, 1);
+		ctx.spotlightLayer.addChild(sprite);
+		ctx.spotlightLayer.addChild(label);
+		view = { sprite, label };
+		return view;
+	}
+
+	const system = (): void => {
+		const focus = ctx.camera.camera.focus;
+		const target = focus?.target;
+		if (
+			ctx.layout.mode !== "background" ||
+			!target ||
+			!isViewerTarget(target)
+		) {
+			clear();
+			return;
+		}
+		const source = ctx.registry.sprites.get(target);
+		if (!source || source.textures.length === 0) {
+			clear();
+			return;
+		}
+
+		const { layout } = ctx;
+		const active = ensureView();
+		const center = layout.windowCenter;
+		const texture = source.texture;
+		const baseHeight = texture.height || VIEWER_LABEL_FONT_SIZE;
+		const scale = spotlightDisplayHeight(layout) / baseHeight;
+		const sourceScale = Math.abs(source.scale.y) || 1;
+		const direction = source.scale.x < 0 ? -1 : 1;
+
+		active.sprite.textures = source.textures;
+		active.sprite.currentFrame = source.currentFrame;
+		active.sprite.scale.set(direction * scale, scale);
+		active.sprite.position.set(center.x, center.y);
+
+		active.label.text = target.viewer.user;
+		active.label.scale.set(scale / sourceScale);
+		active.label.position.set(
+			center.x,
+			center.y - (scale * baseHeight) / 2 - SPOTLIGHT_LABEL_GAP * layout.scale,
+		);
+	};
+
+	system.dispose = clear;
+	return system;
+}

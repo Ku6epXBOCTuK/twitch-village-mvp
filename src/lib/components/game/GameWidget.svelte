@@ -20,13 +20,22 @@
 	let { channel }: Props = $props();
 
 	const settings = parseSettings(page.url.searchParams);
+	const mode =
+		page.url.searchParams.get("mode") === "active" ? "active" : "background";
 	const lifecycle = new AbortController();
 	let session: GameSession | undefined;
 
 	onMount(() => {
 		document.documentElement.classList.add("game-page");
 		document.body.classList.add("game-page");
+		const onKeydown = (event: KeyboardEvent) => {
+			if (event.key !== "F2") return;
+			event.preventDefault();
+			session?.toggleMode();
+		};
+		window.addEventListener("keydown", onKeydown);
 		return () => {
+			window.removeEventListener("keydown", onKeydown);
 			lifecycle.abort();
 			session?.[Symbol.dispose]();
 			session = undefined;
@@ -41,6 +50,7 @@
 				canvas,
 				channel,
 				settings,
+				mode,
 				transport: () => new RemoteStorageAdapter(),
 				createApp: createPixiApp,
 				loadAssets,

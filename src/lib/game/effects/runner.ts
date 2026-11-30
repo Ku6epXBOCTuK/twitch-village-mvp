@@ -91,7 +91,7 @@ export function createEffectRunner(ctx: EffectContext): EffectRunner {
 	return {
 		play(definition, target) {
 			if (!definition.phases.length || active.has(definition)) return false;
-			return start(definition, target, target, ctx.app.stage);
+			return start(definition, target, target, ctx.windowLayer);
 		},
 
 		playAt(definition, position, params) {

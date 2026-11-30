@@ -12,7 +12,7 @@ export const createWalkSystem: SystemFactory = (ctx) => {
 	const walkers = ctx.world.with("walker", "position", "size");
 
 	return (dt) => {
-		const bounds = visibleBounds(ctx.screen);
+		const bounds = visibleBounds(ctx.layout.content);
 		for (const entity of walkers) {
 			if (entity.worker?.state === "working") continue;
 

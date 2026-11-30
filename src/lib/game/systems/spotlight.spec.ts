@@ -1,0 +1,40 @@
+import { AnimatedSprite, BitmapFont, Texture } from "pixi.js";
+import { describe, expect, it } from "vitest";
+import { VIEWER_LABEL_FONT_SIZE } from "../config.js";
+import { createLayout } from "../layout.js";
+import { makeEffectContext, makeEntity } from "../testing.js";
+import { createSpotlightSystem } from "./spotlight.js";
+import { VIEWER_LABEL_FONT } from "./viewer-render.js";
+
+describe("spotlight system", () => {
+	it("shows a focused viewer in the window layer", () => {
+		BitmapFont.install({
+			name: VIEWER_LABEL_FONT,
+			style: {
+				fontFamily: "sans-serif",
+				fontSize: VIEWER_LABEL_FONT_SIZE,
+				fill: "#ffffff",
+			},
+			chars: [["\u0020", "\u007e"], ["\u0400", "\u04ff"], " "],
+		});
+		const ctx = makeEffectContext([], {
+			layout: createLayout({ width: 1920, height: 1080 }, "background"),
+		});
+		const viewer = makeEntity({
+			viewer: {
+				userId: "1",
+				user: "viewer",
+				login: "viewer",
+				lastSeen: 0,
+			},
+		});
+		const source = new AnimatedSprite([Texture.WHITE], false);
+		ctx.registry.sprites.set(viewer, source);
+		ctx.camera.camera.focus = { target: viewer, phase: 0, elapsed: 0 };
+
+		const system = createSpotlightSystem(ctx);
+		system(0);
+
+		expect(ctx.spotlightLayer.children).toHaveLength(2);
+	});
+});

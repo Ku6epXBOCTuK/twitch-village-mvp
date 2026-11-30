@@ -1,4 +1,4 @@
-﻿import { BitmapFont, BitmapText } from "pixi.js";
+import { BitmapFont, BitmapText } from "pixi.js";
 import { VIEWER_LABEL_FONT_SIZE } from "../config.js";
 import { spriteScaleOf } from "../geometry.js";
 import {
@@ -8,7 +8,7 @@ import {
 import type { RenderContext } from "../render-context.js";
 import { createAnimatedSpriteLayer } from "./animated-sprites.js";
 
-const LABEL_FONT = "viewer-label";
+export const VIEWER_LABEL_FONT = "viewer-label";
 
 export const createViewerRenderSystem = (
 	ctx: RenderContext,
@@ -17,7 +17,7 @@ export const createViewerRenderSystem = (
 	const walkTextures = ctx.assets.player.walkRight;
 
 	BitmapFont.install({
-		name: LABEL_FONT,
+		name: VIEWER_LABEL_FONT,
 		style: {
 			fontFamily: "sans-serif",
 			fontSize: VIEWER_LABEL_FONT_SIZE,
@@ -46,7 +46,7 @@ export const createViewerRenderSystem = (
 			new BitmapText({
 				text: entity.viewer.user,
 				style: {
-					fontFamily: LABEL_FONT,
+					fontFamily: VIEWER_LABEL_FONT,
 					fontSize: VIEWER_LABEL_FONT_SIZE,
 					fill: "#ffffff",
 				},

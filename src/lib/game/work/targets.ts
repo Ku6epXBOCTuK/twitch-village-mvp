@@ -63,7 +63,7 @@ function treeTarget(
 ): WorkTarget | undefined {
 	if (worker.targetRef?.kind === "tree") return worker.targetRef;
 
-	const bounds = visibleBounds(ctx.screen);
+	const bounds = visibleBounds(ctx.layout.content);
 	const margin = physicalSizeOf(entity).height / 2;
 	let nearest: Position | undefined;
 	let best = Infinity;

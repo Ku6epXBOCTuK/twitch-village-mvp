@@ -8,6 +8,7 @@ import { createEffectRunnerSystem } from "./effect-runner.js";
 import { createInterestSystem } from "./interest.js";
 import { createMapRenderSystem } from "./map-render.js";
 import { createMeasureSystem } from "./measure.js";
+import { createSpotlightSystem } from "./spotlight.js";
 import type { RenderSystemGroup, System, SystemGroup } from "./types.js";
 import { createViewerRenderSystem } from "./viewer-render.js";
 import { createViewerTimeoutSystem } from "./viewer-timeout.js";
@@ -41,6 +42,7 @@ export function renderGroups(): RenderSystemGroup[] {
 				createMapRenderSystem,
 				createAnimalRenderSystem,
 				createViewerRenderSystem,
+				createSpotlightSystem,
 			],
 		},
 	];

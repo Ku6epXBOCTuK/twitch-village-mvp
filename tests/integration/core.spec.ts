@@ -1,4 +1,4 @@
-import type { AnimatedSprite, Container, Sprite } from "pixi.js";
+import { type AnimatedSprite, Container, Sprite } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import {
 	BED_POINTS,
@@ -232,7 +232,7 @@ describe("ambient effects", () => {
 		renderer.spawnEffect(campfireEffect, CAMPFIRE_POSITION);
 		core.step(0.5);
 
-		const worldLayer = app.stage.children[0] as Container;
+		const worldLayer = renderCtx.worldLayer;
 		const sprite = worldLayer.children
 			.flatMap((child) =>
 				child instanceof Container ? child.children : [child],

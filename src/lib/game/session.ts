@@ -10,12 +10,19 @@ import { ANIMAL_COUNT, CAMPFIRE_POSITION } from "./config.js";
 import { createGameContext } from "./context.js";
 import { createGameCore, type GameCore } from "./core.js";
 import { campfireEffect } from "./effects/catalog.js";
+import {
+	createLayout,
+	setWidgetMode,
+	syncScreen,
+	toggleWidgetMode,
+	type WidgetMode,
+} from "./layout.js";
 import { createLevel } from "./level.js";
 import { startPerfProbe } from "./perf.js";
 import { createProfileSync, type ProfileSync } from "./profile-sync.js";
 import { spawnStoredViewers } from "./profiles.js";
 import type { RenderApp } from "./render-context.js";
-import { createRenderContext } from "./render-context.js";
+import { createRenderContext, syncLayoutLayers } from "./render-context.js";
 import { createGameRenderer, type GameRenderer } from "./renderer.js";
 import type { GameSettings } from "./settings.js";
 import { createLogicSystems } from "./systems/index.js";
@@ -39,6 +46,7 @@ export interface GameSessionDeps {
 	canvas: HTMLCanvasElement;
 	channel: string;
 	settings: GameSettings;
+	mode?: WidgetMode;
 	transport: StorageTransport<ViewerRecord[]>;
 	createApp: (canvas: HTMLCanvasElement) => Promise<SessionApp>;
 	loadAssets: () => Promise<GameAssets>;
@@ -49,6 +57,8 @@ export interface GameSessionDeps {
 
 export interface GameSession extends Disposable {
 	readonly commands: ViewerCommands;
+	setMode(mode: WidgetMode): void;
+	toggleMode(): void;
 }
 
 export async function createPixiApp(
@@ -114,13 +124,18 @@ export async function createGameSession(
 		throwIfAborted(signal);
 
 		const viewerStore = createViewerStore(deps.channel, deps.transport);
-		const view = visibleBounds(app.screen);
+		const layout = createLayout(
+			{ width: app.screen.width, height: app.screen.height },
+			deps.mode ?? "background",
+		);
+		const view = visibleBounds(layout.content);
 		const level = createLevel(createDefaultTerrain(), {
 			x: view.minX,
 			y: view.minY,
 		});
 		const ctx = createGameContext({
 			screen: app.screen,
+			layout,
 			settings: deps.settings,
 			profiles: viewerStore,
 			level,
@@ -129,6 +144,21 @@ export async function createGameSession(
 			rng: deps.rng,
 		});
 		const renderCtx = createRenderContext(ctx, { app, assets });
+
+		const readWindowSize = (): Size => {
+			if (typeof window !== "undefined") {
+				return { width: window.innerWidth, height: window.innerHeight };
+			}
+			return { width: app.screen.width, height: app.screen.height };
+		};
+		const syncLayout = () => {
+			syncScreen(layout, readWindowSize());
+			syncLayoutLayers(renderCtx);
+		};
+		const onWindowResize = () => syncLayout();
+		if (typeof window !== "undefined") {
+			window.addEventListener("resize", onWindowResize);
+		}
 		const stopPerfProbe = startPerfProbe(app, ctx.world);
 		const gameRenderer = createGameRenderer(renderCtx);
 		renderer = gameRenderer;
@@ -171,9 +201,20 @@ export async function createGameSession(
 		let disposed = false;
 		return {
 			commands,
+			setMode(mode) {
+				setWidgetMode(layout, mode);
+				syncLayoutLayers(renderCtx);
+			},
+			toggleMode() {
+				toggleWidgetMode(layout);
+				syncLayoutLayers(renderCtx);
+			},
 			[Symbol.dispose]() {
 				if (disposed) return;
 				disposed = true;
+				if (typeof window !== "undefined") {
+					window.removeEventListener("resize", onWindowResize);
+				}
 				app.ticker.remove(update);
 				stopPerfProbe();
 				sync.dispose();

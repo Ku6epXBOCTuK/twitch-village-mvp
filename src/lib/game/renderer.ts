@@ -1,7 +1,7 @@
 import { focusViewerEffect } from "./effects/catalog.js";
 import type { EffectDefinition } from "./effects/types.js";
 import type { FxParams } from "./fx/types.js";
-import type { RenderContext } from "./render-context.js";
+import { disposeRenderLayers, type RenderContext } from "./render-context.js";
 import { createRenderSystems } from "./systems/index.js";
 import type { System } from "./systems/types.js";
 import type { Position } from "./types.js";
@@ -39,8 +39,7 @@ export function createGameRenderer(ctx: RenderContext): GameRenderer {
 
 		dispose() {
 			ctx.effects.dispose();
-			ctx.worldLayer.removeFromParent();
-			ctx.worldLayer.destroy({ children: false });
+			disposeRenderLayers(ctx);
 		},
 	};
 }
