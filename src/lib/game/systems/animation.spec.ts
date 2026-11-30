@@ -1,4 +1,4 @@
-import { AnimatedSprite, Container, Texture, type Text } from "pixi.js";
+import { AnimatedSprite, type BitmapText, Container, Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import { ANIMAL_SCALE } from "../animals.js";
 import { createRenderContext, type RenderContext } from "../render-context.js";
@@ -90,7 +90,7 @@ describe("render animation", () => {
 		system(1);
 
 		const sprite = ctx.registry.sprites.get(viewer) as AnimatedSprite;
-		const label = ctx.registry.labels.get(viewer) as Text;
+		const label = ctx.registry.labels.get(viewer) as BitmapText;
 		expect(label.anchor.x).toBe(0.5);
 		expect(label.anchor.y).toBe(1);
 		expect(label.x).toBe(120);

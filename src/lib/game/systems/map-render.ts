@@ -34,7 +34,7 @@ export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
 	ctx.worldLayer.addChildAt(bakedMap, 0);
 
 	const forestLayer = new Container();
-	forestLayer.sortableChildren = true;
+	forestLayer.sortableChildren = false;
 	for (const tree of ctx.level.forest) {
 		const texture =
 			tree.kind === "large"
@@ -48,6 +48,7 @@ export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
 		sprite.roundPixels = true;
 		forestLayer.addChild(sprite);
 	}
+	forestLayer.sortChildren();
 	ctx.worldLayer.addChildAt(forestLayer, 1);
 
 	const system: System = () => {};

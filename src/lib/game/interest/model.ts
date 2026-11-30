@@ -124,6 +124,9 @@ export function clusterInterests(
 			a.interest.since - b.interest.since || idOf(a.entity) - idOf(b.entity),
 	);
 	const raw: RawCluster[] = [];
+	const byGroup = new Map<string, RawCluster[]>();
+	const radius = cfg.clusterRadius / 2;
+	const radiusSq = radius * radius;
 
 	for (const view of ordered) {
 		const scored = curveValue(
@@ -132,21 +135,20 @@ export function clusterInterests(
 		);
 		if (scored < cfg.minInterest) continue;
 
-		let cluster = raw.find(
-			(candidate) =>
-				candidate.group === view.interest.group &&
-				candidate.members.some(
-					(member) =>
-						Math.hypot(
-							member.position.x - view.position.x,
-							member.position.y - view.position.y,
-						) <=
-						cfg.clusterRadius / 2,
-				),
+		const group = view.interest.group;
+		const candidates = byGroup.get(group) ?? [];
+		let cluster = candidates.find((candidate) =>
+			candidate.members.some((member) => {
+				const dx = member.position.x - view.position.x;
+				const dy = member.position.y - view.position.y;
+				return dx * dx + dy * dy <= radiusSq;
+			}),
 		);
 		if (!cluster) {
-			cluster = { group: view.interest.group, members: [] };
+			cluster = { group, members: [] };
 			raw.push(cluster);
+			candidates.push(cluster);
+			byGroup.set(group, candidates);
 		}
 		cluster.members.push(view);
 	}

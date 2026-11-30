@@ -2,6 +2,8 @@ export interface FxMeta {
 	size?: number[];
 	origin?: number[];
 	loop?: boolean;
+	duration?: number;
+	fps?: number;
 }
 
 export interface FxModule {

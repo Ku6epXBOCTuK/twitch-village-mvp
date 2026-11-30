@@ -1,8 +1,8 @@
 import {
 	type AnimatedSprite,
 	type Application,
+	type BitmapText,
 	Container,
-	type Text,
 } from "pixi.js";
 import type { GameAssets } from "./assets.js";
 import { ensureCamera } from "./camera.js";
@@ -18,7 +18,7 @@ export interface RenderApp {
 
 export interface RenderRegistry {
 	sprites: WeakMap<Entity, AnimatedSprite>;
-	labels: WeakMap<Entity, Text>;
+	labels: WeakMap<Entity, BitmapText>;
 }
 
 export function createRenderRegistry(): RenderRegistry {

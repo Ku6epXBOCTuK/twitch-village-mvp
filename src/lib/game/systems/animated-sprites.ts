@@ -1,5 +1,5 @@
 import type { Query, With } from "miniplex";
-import { AnimatedSprite, type Text, type Texture } from "pixi.js";
+import { AnimatedSprite, type BitmapText, type Texture } from "pixi.js";
 import type { RenderContext } from "../render-context.js";
 import type { Entity } from "../types.js";
 import {
@@ -19,7 +19,7 @@ export interface AnimatedSpritesOptions<E extends AnimatedEntity> {
 	speedFor(textures: Texture[]): number;
 	flip: 1 | -1;
 	scaleFor(entity: E): number;
-	labelFor?(entity: E): Text | undefined;
+	labelFor?(entity: E): BitmapText | undefined;
 }
 
 export function createAnimatedSpriteLayer<E extends AnimatedEntity>(

@@ -1,6 +1,6 @@
 import type { World } from "miniplex";
 import { randomAnimalKind } from "./animals.js";
-import { WORK_WALK_SPEED } from "./config.js";
+import { VIEWER_LIMIT, WORK_WALK_SPEED } from "./config.js";
 import type { GameContext } from "./context.js";
 import { reactToViewer } from "./interest/signals.js";
 import { captureProfile } from "./profiles.js";
@@ -83,6 +83,19 @@ export function createGameCore(
 				existing.viewer.lastSeen = now;
 				captureProfile(ctx, existing.viewer);
 				return;
+			}
+
+			const viewers = ctx.world.with("viewer");
+			if (viewers.entities.length >= VIEWER_LIMIT) {
+				let oldest = viewers.entities[0];
+				for (const candidate of viewers.entities) {
+					if (!oldest || candidate.viewer.lastSeen < oldest.viewer.lastSeen)
+						oldest = candidate;
+				}
+				if (oldest) {
+					captureProfile(ctx, oldest.viewer);
+					ctx.world.remove(oldest);
+				}
 			}
 
 			const viewer = {

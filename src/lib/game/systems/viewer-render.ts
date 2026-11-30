@@ -1,4 +1,4 @@
-﻿import { Text, TextStyle } from "pixi.js";
+﻿import { BitmapFont, BitmapText } from "pixi.js";
 import { VIEWER_LABEL_FONT_SIZE } from "../config.js";
 import { spriteScaleOf } from "../geometry.js";
 import {
@@ -8,16 +8,23 @@ import {
 import type { RenderContext } from "../render-context.js";
 import { createAnimatedSpriteLayer } from "./animated-sprites.js";
 
-const labelStyle = new TextStyle({
-	fill: "#ffffff",
-	fontSize: VIEWER_LABEL_FONT_SIZE,
-});
+const LABEL_FONT = "viewer-label";
 
 export const createViewerRenderSystem = (
 	ctx: RenderContext,
 	rng: () => number = Math.random,
 ) => {
 	const walkTextures = ctx.assets.player.walkRight;
+
+	BitmapFont.install({
+		name: LABEL_FONT,
+		style: {
+			fontFamily: "sans-serif",
+			fontSize: VIEWER_LABEL_FONT_SIZE,
+			fill: "#ffffff",
+		},
+		chars: [["\u0020", "\u007e"], ["\u0400", "\u04ff"], " "],
+	});
 
 	return createAnimatedSpriteLayer(ctx, rng, {
 		entities: ctx.world.with("viewer", "position", "scale", "walker"),
@@ -36,6 +43,13 @@ export const createViewerRenderSystem = (
 		flip: 1,
 		scaleFor: (entity) => spriteScaleOf(entity),
 		labelFor: (entity) =>
-			new Text({ text: entity.viewer.user, style: labelStyle }),
+			new BitmapText({
+				text: entity.viewer.user,
+				style: {
+					fontFamily: LABEL_FONT,
+					fontSize: VIEWER_LABEL_FONT_SIZE,
+					fill: "#ffffff",
+				},
+			}),
 	});
 };

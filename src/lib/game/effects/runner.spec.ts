@@ -1,6 +1,5 @@
-import type { Container, Sprite } from "pixi.js";
+import type { AnimatedSprite, Container, Sprite } from "pixi.js";
 import { describe, expect, it, vi } from "vitest";
-import { lastPublishedPixels } from "../../../../tests/setup/canvas.js";
 import type { EffectContext } from "../render-context.js";
 import { makeEffectContext, makeEntity } from "../testing.js";
 import type { Entity } from "../types.js";
@@ -86,11 +85,12 @@ describe("effect runner", () => {
 
 		const layer = ctx.worldLayer.children[0] as Container;
 		expect(layer.children[0]).toBeDefined();
+		const sprite = layer.children[0] as AnimatedSprite;
 		runner.update(0.5);
-		const first = lastPublishedPixels()?.slice();
+		const first = sprite.currentFrame;
 		runner.update(0.5);
 
-		expect(lastPublishedPixels()).not.toEqual(first);
+		expect(sprite.currentFrame).not.toBe(first);
 		expect(runner.isPlaying(campfireEffect)).toBe(true);
 		expect(ctx.app.stage.children).toHaveLength(0);
 

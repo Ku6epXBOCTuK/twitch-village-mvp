@@ -1,4 +1,4 @@
-import { Container, Sprite } from "pixi.js";
+import type { AnimatedSprite, Container, Sprite } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import {
 	BED_POINTS,
@@ -21,7 +21,6 @@ import { makeGameAssets } from "#lib/game/testing.js";
 import { createDefaultTerrain } from "#lib/game/tiles/index.js";
 import type { Entity } from "#lib/game/types.js";
 import { visibleBounds } from "#lib/game/viewport.js";
-import { lastPublishedPixels } from "../setup/canvas.js";
 
 function makeLevel() {
 	const view = visibleBounds({ width: 800, height: 600 });
@@ -247,10 +246,11 @@ describe("ambient effects", () => {
 		expect(sprite).toBeDefined();
 		if (!sprite) return;
 
-		const first = lastPublishedPixels()?.slice();
+		const animated = sprite as AnimatedSprite;
+		const firstFrame = animated.currentFrame;
 		core.step(0.5);
 
-		expect(lastPublishedPixels()).not.toEqual(first);
+		expect(animated.currentFrame).not.toBe(firstFrame);
 		core.dispose();
 		renderer.dispose();
 	});

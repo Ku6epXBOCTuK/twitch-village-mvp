@@ -1,6 +1,10 @@
 import { Graphics } from "pixi.js";
 import { cameraToScreen } from "../camera.js";
-import { createFxSprite, type FxSprite } from "../fx/bridge.js";
+import {
+	createBakedFxSprite,
+	createFxSprite,
+	type FxSprite,
+} from "../fx/bridge.js";
 import { type FxId, fxModules } from "../fx/catalog.js";
 import { physicalSizeOf } from "../geometry.js";
 import { type Tween, tweenNumber } from "./tween.js";
@@ -130,11 +134,14 @@ export function playPixelfx(options: {
 				const focus = options.focusOnTarget
 					? frameFocus(runtime, width, height)
 					: runtime.params?.focus;
-				instance = createFxSprite(module, {
+				const params = {
 					...runtime.params,
 					seed: options.seed ?? runtime.params?.seed,
 					focus,
-				});
+				};
+				instance = module.meta.loop
+					? createBakedFxSprite(module, params)
+					: createFxSprite(module, params);
 				runtime.layer.addChild(instance.sprite);
 			},
 			update(dt, runtime) {

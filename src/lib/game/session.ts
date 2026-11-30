@@ -1,4 +1,4 @@
-import { Application, Text, TextStyle, type Ticker } from "pixi.js";
+import { Application, DOMAdapter, type Ticker } from "pixi.js";
 import type { ViewerCommands } from "#lib/chat/commands.js";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
 import {
@@ -11,6 +11,7 @@ import { createGameContext } from "./context.js";
 import { createGameCore, type GameCore } from "./core.js";
 import { campfireEffect } from "./effects/catalog.js";
 import { createLevel } from "./level.js";
+import { startPerfProbe } from "./perf.js";
 import { createProfileSync, type ProfileSync } from "./profile-sync.js";
 import { spawnStoredViewers } from "./profiles.js";
 import type { RenderApp } from "./render-context.js";
@@ -23,6 +24,7 @@ import type { Size } from "./types.js";
 import { visibleBounds } from "./viewport.js";
 
 const MAX_FRAME_MS = 50;
+const TARGET_FPS = 30;
 
 export interface SessionApp extends RenderApp {
 	screen: Size;
@@ -59,7 +61,11 @@ export async function createPixiApp(
 			backgroundAlpha: 0,
 			resizeTo: window,
 			antialias: false,
+			powerPreference: "high-performance",
+			resolution: 1,
+			autoDensity: false,
 		});
+		app.ticker.maxFPS = TARGET_FPS;
 		return app;
 	} catch (error) {
 		app.destroy(true);
@@ -68,17 +74,18 @@ export async function createPixiApp(
 }
 
 function createMeasureText() {
-	const styles = new Map<number, TextStyle>();
+	const canvas = DOMAdapter.get().createCanvas(1, 1);
+	const context = canvas.getContext("2d");
+	if (!context) throw new Error("[game] 2D canvas context is unavailable");
 	return (text: string, fontSize: number): Size => {
-		let style = styles.get(fontSize);
-		if (!style) {
-			style = new TextStyle({ fontSize });
-			styles.set(fontSize, style);
-		}
-		const probe = new Text({ text, style });
-		const size = { width: probe.width, height: probe.height };
-		probe.destroy();
-		return size;
+		context.font = `${fontSize}px sans-serif`;
+		const metrics = context.measureText(text);
+		const ascent = metrics.actualBoundingBoxAscent;
+		const descent = metrics.actualBoundingBoxDescent;
+		return {
+			width: metrics.width,
+			height: ascent + descent > 0 ? ascent + descent : fontSize,
+		};
 	};
 }
 
@@ -122,6 +129,7 @@ export async function createGameSession(
 			rng: deps.rng,
 		});
 		const renderCtx = createRenderContext(ctx, { app, assets });
+		const stopPerfProbe = startPerfProbe(app, ctx.world);
 		const gameRenderer = createGameRenderer(renderCtx);
 		renderer = gameRenderer;
 		const gameCore = createGameCore(ctx, [
@@ -167,6 +175,7 @@ export async function createGameSession(
 				if (disposed) return;
 				disposed = true;
 				app.ticker.remove(update);
+				stopPerfProbe();
 				sync.dispose();
 				activeChat[Symbol.dispose]();
 				gameCore.dispose();

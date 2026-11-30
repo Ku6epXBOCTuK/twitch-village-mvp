@@ -1,11 +1,11 @@
-import { Circle, Container, type Graphics, type Text } from "pixi.js";
+import { type BitmapText, Circle, Container, type Graphics } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import { cameraToScreen } from "../camera.js";
 import { makeEffectContext, makeEntity } from "../testing.js";
 import { shadeBackground } from "./actions.js";
 import type { EffectRuntime } from "./types.js";
 
-function runtime(label?: Text): EffectRuntime {
+function runtime(label?: BitmapText): EffectRuntime {
 	const layer = new Container();
 	const ctx = makeEffectContext();
 	const target = makeEntity({ position: { x: 100, y: 100 } });
@@ -45,7 +45,7 @@ describe("shadeBackground", () => {
 			y: 64,
 			width: 40,
 			height: 12,
-		} as Text;
+		} as unknown as BitmapText;
 		const rt = runtime(label);
 		const action = shadeBackground(0.5, 0.5)(rt);
 		action.enter?.(rt);

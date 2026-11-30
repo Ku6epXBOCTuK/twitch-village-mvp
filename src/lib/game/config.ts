@@ -57,6 +57,7 @@ export const WORK_INTEREST: Record<PlayerAction | "idle", number> = {
 export const CHOP_STANDOFF = 24;
 
 export const VIEWER_TIMEOUT_MS = 12 * 60 * 60 * 1000;
+export const VIEWER_LIMIT = 64;
 
 export const ANIMAL_COUNT = 6;
 
