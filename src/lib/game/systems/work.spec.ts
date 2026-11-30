@@ -165,9 +165,9 @@ describe("work system", () => {
 
 	it("carries the log to the campfire, waits, then selects another tree", () => {
 		const margin = (VIEWER_HEIGHT * 2) / 2;
-		const firstTree = { x: 1000, y: 620 };
-		const secondTree = { x: 1100, y: 660 };
-		const entity = workerEntity("chop", { position: { x: 900, y: 620 } });
+		const firstTree = { x: 1150, y: 700 };
+		const secondTree = { x: 1250, y: 740 };
+		const entity = workerEntity("chop", { position: { x: 1050, y: 700 } });
 		const ctx = makeGameContext([entity], {
 			level: makeGameLevel([
 				{ ...firstTree, kind: "small", frame: 0, scale: 1 },
@@ -209,7 +209,7 @@ describe("work system", () => {
 	});
 
 	it("faces the trunk when the standoff is behind a viewer on the left", () => {
-		const tree = { x: 1000, y: 620 };
+		const tree = { x: 1150, y: 700 };
 		const entity = workerEntity("chop", {
 			position: { x: tree.x - 8, y: tree.y },
 		});
@@ -227,7 +227,7 @@ describe("work system", () => {
 	});
 
 	it("faces the trunk when the standoff is behind a viewer on the right", () => {
-		const tree = { x: 1000, y: 620 };
+		const tree = { x: 1150, y: 700 };
 		const entity = workerEntity("chop", {
 			position: { x: tree.x + 8, y: tree.y },
 		});

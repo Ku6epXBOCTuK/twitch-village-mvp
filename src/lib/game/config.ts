@@ -23,26 +23,26 @@ export const WORK_WALK_SPEED = 90;
 export const WORK_ARRIVE_DISTANCE = 4;
 // NOTE: work points are outside the generated forest area
 export const BED_POINTS: Position[] = [
-	{ x: 1500, y: 620 },
-	{ x: 1560, y: 620 },
-	{ x: 1620, y: 620 },
-	{ x: 1500, y: 680 },
-	{ x: 1560, y: 680 },
-	{ x: 1620, y: 680 },
+	{ x: 1628, y: 748 },
+	{ x: 1688, y: 748 },
+	{ x: 1748, y: 748 },
+	{ x: 1628, y: 808 },
+	{ x: 1688, y: 808 },
+	{ x: 1748, y: 808 },
 ];
 export const QUARRY_POINTS: Position[] = [
-	{ x: 1500, y: 960 },
-	{ x: 1560, y: 960 },
-	{ x: 1620, y: 960 },
-	{ x: 1500, y: 1020 },
-	{ x: 1560, y: 1020 },
-	{ x: 1620, y: 1020 },
+	{ x: 1628, y: 1088 },
+	{ x: 1688, y: 1088 },
+	{ x: 1748, y: 1088 },
+	{ x: 1628, y: 1148 },
+	{ x: 1688, y: 1148 },
+	{ x: 1748, y: 1148 },
 ];
 export const WORK_POINT_GROUPS: Record<WorkPointKind, Position[]> = {
 	bed: BED_POINTS,
 	quarry: QUARRY_POINTS,
 };
-export const WATER_SOURCE_POSITION: Position = { x: 1740, y: 820 };
+export const WATER_SOURCE_POSITION: Position = { x: 1868, y: 948 };
 export const WORK_FETCH_WATER_DURATION = 5;
 export const WORK_CAMPFIRE_DURATION = 10;
 export const WORK_DURATION: Record<PlayerAction, number> = {
@@ -65,11 +65,15 @@ export const VIEWER_LIMIT = 64;
 
 export const ANIMAL_COUNT = 6;
 
-export const MAP_WIDTH_CELLS = 160;
-export const MAP_HEIGHT_CELLS = 100;
+export const MAP_BORDER_CELLS = 8;
+export const MAP_CONTENT_WIDTH_CELLS = 160;
+export const MAP_CONTENT_HEIGHT_CELLS = 100;
+export const MAP_WIDTH_CELLS = MAP_CONTENT_WIDTH_CELLS + MAP_BORDER_CELLS * 2;
+export const MAP_HEIGHT_CELLS = MAP_CONTENT_HEIGHT_CELLS + MAP_BORDER_CELLS * 2;
 export const MAP_SEED = 20261125;
 export const MAP_WIDTH_PX = MAP_WIDTH_CELLS * TILE_SIZE;
 export const MAP_HEIGHT_PX = MAP_HEIGHT_CELLS * TILE_SIZE;
+export const MAP_BORDER_PX = MAP_BORDER_CELLS * TILE_SIZE;
 
 export const CAMPFIRE_POSITION = {
 	x: MAP_WIDTH_PX / 2,

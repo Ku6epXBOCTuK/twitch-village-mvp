@@ -6,6 +6,7 @@ import {
 	cameraStep,
 	cameraToScreen,
 	cameraZoomTo,
+	clampCamera,
 	createCameraState,
 } from "./camera.js";
 import { MAP_HEIGHT_PX, MAP_WIDTH_PX } from "./config.js";
@@ -31,7 +32,7 @@ describe("camera", () => {
 		const target = makeEntity({ position: { x: 1000, y: 500 } });
 		const state = createCameraState(screen);
 		cameraPanTo(state, target, 0.5);
-		cameraStep(state, 0.5);
+		cameraStep(state, 0.5, screen);
 
 		expect(state.pan).toBeUndefined();
 		expect(cameraToScreen(state, screen, target.position)).toEqual(
@@ -39,11 +40,11 @@ describe("camera", () => {
 		);
 
 		target.position = { x: 1200, y: 500 };
-		cameraStep(state, 0.1);
+		cameraStep(state, 0.1, screen);
 		expect(state.center).toEqual(target.position);
 
 		cameraZoomTo(state, 4, 0.5);
-		cameraStep(state, 0.5);
+		cameraStep(state, 0.5, screen);
 		expect(state.zoom).toBe(4);
 	});
 
@@ -51,10 +52,10 @@ describe("camera", () => {
 		const target = makeEntity({ position: { x: 1000, y: 500 } });
 		const state = createCameraState(screen);
 		cameraPanTo(state, target, 0.5);
-		cameraStep(state, 0.5);
+		cameraStep(state, 0.5, screen);
 
 		cameraPanHome(state, 0.5);
-		cameraStep(state, 0.5);
+		cameraStep(state, 0.5, screen);
 
 		expect(state.follow).toBeUndefined();
 		expect(state.center).toEqual({
@@ -77,5 +78,54 @@ describe("camera", () => {
 			y: MAP_HEIGHT_PX / 2,
 		});
 		expect(state.zoom).toBe(mapScale(screen));
+	});
+
+	it("clamps the center to keep the viewport inside the map", () => {
+		const viewport = { width: 800, height: 600 };
+		const state = createCameraState(viewport);
+		state.zoom = 4;
+		state.center = { x: 10, y: 20 };
+
+		clampCamera(state, viewport);
+
+		expect(state.center.x).toBe(viewport.width / 2 / state.zoom);
+		expect(state.center.y).toBe(viewport.height / 2 / state.zoom);
+	});
+
+	it("clamps to map center when viewport exceeds the map", () => {
+		const viewport = { width: MAP_WIDTH_PX * 4, height: MAP_HEIGHT_PX * 4 };
+		const state = createCameraState({ width: 800, height: 600 });
+		state.zoom = 1;
+		state.center = { x: 0, y: 0 };
+
+		clampCamera(state, viewport);
+
+		expect(state.center).toEqual({
+			x: MAP_WIDTH_PX / 2,
+			y: MAP_HEIGHT_PX / 2,
+		});
+	});
+
+	it("clamps during cameraStep after pan and zoom updates", () => {
+		const viewport = { width: 800, height: 600 };
+		const target = makeEntity({ position: { x: 10, y: 20 } });
+		const state = createCameraState(viewport);
+		cameraPanTo(state, target, 1);
+		cameraZoomTo(state, 4, 1);
+
+		cameraStep(state, 1, viewport);
+
+		expect(state.center.x).toBeGreaterThanOrEqual(
+			viewport.width / 2 / state.zoom,
+		);
+		expect(state.center.y).toBeGreaterThanOrEqual(
+			viewport.height / 2 / state.zoom,
+		);
+		expect(state.center.x).toBeLessThanOrEqual(
+			MAP_WIDTH_PX - viewport.width / 2 / state.zoom,
+		);
+		expect(state.center.y).toBeLessThanOrEqual(
+			MAP_HEIGHT_PX - viewport.height / 2 / state.zoom,
+		);
 	});
 });

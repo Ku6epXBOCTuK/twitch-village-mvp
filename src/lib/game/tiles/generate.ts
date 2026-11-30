@@ -1,4 +1,11 @@
-import { MAP_HEIGHT_CELLS, MAP_SEED, MAP_WIDTH_CELLS } from "../config.js";
+import {
+	MAP_BORDER_CELLS,
+	MAP_CONTENT_HEIGHT_CELLS,
+	MAP_CONTENT_WIDTH_CELLS,
+	MAP_HEIGHT_CELLS,
+	MAP_SEED,
+	MAP_WIDTH_CELLS,
+} from "../config.js";
 import type { TerrainGrid, TerrainId } from "./types.js";
 
 export function createRng(seed: number): () => number {
@@ -122,5 +129,26 @@ export function generateMap(
 }
 
 export function createDefaultTerrain(): TerrainGrid {
-	return generateMap(MAP_WIDTH_CELLS, MAP_HEIGHT_CELLS, createRng(MAP_SEED));
+	const content = generateMap(
+		MAP_CONTENT_WIDTH_CELLS,
+		MAP_CONTENT_HEIGHT_CELLS,
+		createRng(MAP_SEED),
+	);
+
+	const total: TerrainGrid = {
+		width: MAP_WIDTH_CELLS,
+		height: MAP_HEIGHT_CELLS,
+		cells: Array.from(
+			{ length: MAP_WIDTH_CELLS * MAP_HEIGHT_CELLS },
+			() => "grass",
+		),
+	};
+	for (let y = 0; y < content.height; y++) {
+		for (let x = 0; x < content.width; x++) {
+			total.cells[
+				(y + MAP_BORDER_CELLS) * total.width + (x + MAP_BORDER_CELLS)
+			] = content.cells[y * content.width + x];
+		}
+	}
+	return total;
 }

@@ -79,7 +79,28 @@ export function cameraToScreen(
 	};
 }
 
-export function cameraStep(state: CameraState, dt: number): void {
+function clamp(value: number, min: number, max: number): number {
+	return Math.min(Math.max(value, min), max);
+}
+
+export function clampCamera(state: CameraState, viewport: Size): void {
+	const halfW = viewport.width / 2 / state.zoom;
+	const halfH = viewport.height / 2 / state.zoom;
+	const minX = Math.min(halfW, MAP_WIDTH_PX / 2);
+	const maxX = MAP_WIDTH_PX - minX;
+	const minY = Math.min(halfH, MAP_HEIGHT_PX / 2);
+	const maxY = MAP_HEIGHT_PX - minY;
+	state.center = {
+		x: clamp(state.center.x, minX, maxX),
+		y: clamp(state.center.y, minY, maxY),
+	};
+}
+
+export function cameraStep(
+	state: CameraState,
+	dt: number,
+	viewport: Size,
+): void {
 	const pan = state.pan;
 	if (pan) {
 		pan.elapsed = Math.min(pan.elapsed + dt, pan.duration);
@@ -101,4 +122,6 @@ export function cameraStep(state: CameraState, dt: number): void {
 		state.zoom = zoom.from + (zoom.to - zoom.from) * t;
 		if (zoom.elapsed >= zoom.duration) state.zoomTween = undefined;
 	}
+
+	clampCamera(state, viewport);
 }

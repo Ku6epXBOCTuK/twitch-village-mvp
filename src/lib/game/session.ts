@@ -6,7 +6,7 @@ import {
 	type StorageTransport,
 } from "#lib/features/persistence/index.js";
 import type { GameAssets } from "./assets.js";
-import { ANIMAL_COUNT, CAMPFIRE_POSITION } from "./config.js";
+import { ANIMAL_COUNT, CAMPFIRE_POSITION, MAP_BORDER_PX } from "./config.js";
 import { createGameContext } from "./context.js";
 import { createGameCore, type GameCore } from "./core.js";
 import { campfireEffect } from "./effects/catalog.js";
@@ -29,7 +29,6 @@ import { createLogicSystems } from "./systems/index.js";
 import { createDefaultTerrain } from "./tiles/index.js";
 import type { Size } from "./types.js";
 import { restoreViewerStates, snapshotViewerStates } from "./viewer-state.js";
-import { visibleBounds } from "./viewport.js";
 
 const MAX_FRAME_MS = 50;
 const TARGET_FPS = 30;
@@ -129,10 +128,9 @@ export async function createGameSession(
 			{ width: app.screen.width, height: app.screen.height },
 			deps.mode ?? "background",
 		);
-		const view = visibleBounds(layout.content);
 		const level = createLevel(createDefaultTerrain(), {
-			x: view.minX,
-			y: view.minY,
+			x: MAP_BORDER_PX,
+			y: MAP_BORDER_PX,
 		});
 		const ctx = createGameContext({
 			screen: app.screen,
