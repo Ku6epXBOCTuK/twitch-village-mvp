@@ -55,7 +55,8 @@ describe("map render", () => {
 		expect(baked.texture.height).toBe(terrain.height * TILE_SIZE);
 		expect(baked.texture.source.scaleMode).toBe("nearest");
 		expect(options.container.children).toHaveLength(0);
-		expect(ctx.worldLayer.children).toHaveLength(2);
+		expect(ctx.worldLayer.children[0]).toBeInstanceOf(Sprite);
+		expect(ctx.worldLayer.children[1]).toBeInstanceOf(Container);
 
 		system.dispose?.();
 	});
@@ -71,7 +72,7 @@ describe("map render", () => {
 		const system = createMapRenderSystem(ctx);
 
 		const baked = ctx.worldLayer.children[0] as Sprite;
-		expect(tileCounts).toEqual([16]);
+		expect(tileCounts).toEqual([terrain.width * terrain.height]);
 		expect(baked.texture.width).toBe(4 * TILE_SIZE);
 		expect(baked.texture.height).toBe(4 * TILE_SIZE);
 

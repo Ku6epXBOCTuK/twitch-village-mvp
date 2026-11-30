@@ -14,6 +14,7 @@ import type { Size } from "./types.js";
 import { mapScale } from "./viewport.js";
 
 const screen: Size = { width: 800, height: 600 };
+const screenCenter = { x: screen.width / 2, y: screen.height / 2 };
 
 describe("camera", () => {
 	it("starts centered on the map home", () => {
@@ -23,10 +24,7 @@ describe("camera", () => {
 			y: MAP_HEIGHT_PX / 2,
 		});
 		expect(state.zoom).toBe(mapScale(screen));
-		expect(cameraToScreen(state, screen, state.center)).toEqual({
-			x: 400,
-			y: 300,
-		});
+		expect(cameraToScreen(state, screen, state.center)).toEqual(screenCenter);
 	});
 
 	it("pans onto a target, follows it and zooms around it", () => {
@@ -36,14 +34,13 @@ describe("camera", () => {
 		cameraStep(state, 0.5);
 
 		expect(state.pan).toBeUndefined();
-		expect(cameraToScreen(state, screen, target.position)).toEqual({
-			x: 400,
-			y: 300,
-		});
+		expect(cameraToScreen(state, screen, target.position)).toEqual(
+			screenCenter,
+		);
 
 		target.position = { x: 1200, y: 500 };
 		cameraStep(state, 0.1);
-		expect(state.center).toEqual({ x: 1200, y: 500 });
+		expect(state.center).toEqual(target.position);
 
 		cameraZoomTo(state, 4, 0.5);
 		cameraStep(state, 0.5);

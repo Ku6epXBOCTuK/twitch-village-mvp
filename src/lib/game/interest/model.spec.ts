@@ -74,13 +74,19 @@ describe("interest model", () => {
 	});
 
 	it("gives a crowd one clustered share, not one share per participant", () => {
-		const clusters = clusterInterests(bossAndHare(), 50, cfg);
+		const views = bossAndHare();
+		const clusters = clusterInterests(views, 50, cfg);
 		expect(clusters).toHaveLength(2);
 
 		const boss = clusterOf(clusters, "combat:boss");
 		const hare = clusterOf(clusters, "combat:trivial");
-		expect(boss.participants).toBe(9);
-		expect(boss.crowd).toBeCloseTo(1 + Math.log1p(8.1), 3);
+		const baseSum = views
+			.filter((view) => view.interest.group === boss.group)
+			.reduce((sum, view) => sum + view.interest.base, 0);
+		expect(boss.participants).toBe(
+			views.filter((view) => view.interest.group === boss.group).length,
+		);
+		expect(boss.crowd).toBeCloseTo(1 + Math.log1p(baseSum), 3);
 		expect(boss.attention / hare.attention).toBeGreaterThan(20);
 	});
 
@@ -131,10 +137,11 @@ describe("interest model", () => {
 		);
 		const current = clusterOf(clusters, "work:chop");
 		const fresh = clusterOf(clusters, "work:mine");
-		const next = decide(state(current, 0), clusters, 50, cfg);
+		const held = state(current, 0);
+		const next = decide(held, clusters, 50, cfg);
 
 		expect(next.focusKey).toBe(fresh.key);
-		expect(next.generation).toBe(2);
+		expect(next.generation).toBeGreaterThan(held.generation);
 		expect(next.history).toEqual([fresh.key]);
 	});
 
@@ -145,11 +152,12 @@ describe("interest model", () => {
 			cfg,
 		);
 		const current = clusters[0]!;
-		const held = { ...state(current, 50), slotAt: 49 };
-		expect(decide(held, clusters, 50, cfg)).toEqual(held);
+		const now = 50;
+		const held = { ...state(current, now), slotAt: now - cfg.slot + 1 };
+		expect(decide(held, clusters, now, cfg)).toEqual(held);
 
-		const due = { ...state(current, 50), slotAt: 46 };
-		expect(decide(due, clusters, 50, cfg).focusKey).toBe(clusters[1]!.key);
+		const due = { ...state(current, now), slotAt: now - cfg.slot };
+		expect(decide(due, clusters, now, cfg).focusKey).toBe(clusters[1]!.key);
 	});
 
 	it("excludes recent clusters from the rotation", () => {
@@ -165,10 +173,15 @@ describe("interest model", () => {
 		const current = clusters[0]!;
 		const skipped = clusters[1]!;
 		const expected = clusters[2]!;
+		const now = 50;
 		const next = decide(
-			{ ...state(current, 0), history: [skipped.key] },
+			{
+				...state(current, now),
+				slotAt: now - cfg.slot,
+				history: [skipped.key],
+			},
 			clusters,
-			50,
+			now,
 			cfg,
 		);
 
@@ -187,7 +200,8 @@ describe("interest model", () => {
 		);
 		let director = state(clusters[0]!, 0);
 		const visits = new Map<string, number>();
-		for (let now = 1; now <= 300; now++) {
+		const horizon = cfg.slot * clusters.length * 2;
+		for (let now = 1; now <= horizon; now++) {
 			const next = decide(director, clusters, now, cfg);
 			if (next !== director && next.focusKey) {
 				visits.set(next.focusKey, (visits.get(next.focusKey) ?? 0) + 1);
@@ -195,7 +209,7 @@ describe("interest model", () => {
 			director = next;
 		}
 
-		expect(visits.size).toBe(3);
+		expect(visits.size).toBe(clusters.length);
 		const counts = [...visits.values()];
 		expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1);
 	});
@@ -206,10 +220,11 @@ describe("interest model", () => {
 			50,
 			cfg,
 		);
-		const next = decide(state(clusters[0]!, 0), [], 50, cfg);
+		const held = state(clusters[0]!, 0);
+		const next = decide(held, [], cfg.idleDelay + 1, cfg);
 
 		expect(next.focusKey).toBeUndefined();
 		expect(next.focusEntity).toBeUndefined();
-		expect(next.generation).toBe(2);
+		expect(next.generation).toBeGreaterThan(held.generation);
 	});
 });

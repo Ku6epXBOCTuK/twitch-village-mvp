@@ -1,4 +1,4 @@
-import { AnimatedSprite, BitmapFont, Texture } from "pixi.js";
+import { AnimatedSprite, BitmapFont, BitmapText, Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import { VIEWER_LABEL_FONT_SIZE } from "../config.js";
 import { createLayout } from "../layout.js";
@@ -20,14 +20,13 @@ describe("spotlight system", () => {
 		const ctx = makeEffectContext([], {
 			layout: createLayout({ width: 1920, height: 1080 }, "background"),
 		});
-		const viewer = makeEntity({
-			viewer: {
-				userId: "1",
-				user: "viewer",
-				login: "viewer",
-				lastSeen: 0,
-			},
-		});
+		const identity = {
+			userId: "1",
+			user: "viewer",
+			login: "viewer",
+			lastSeen: 0,
+		};
+		const viewer = makeEntity({ viewer: identity });
 		const source = new AnimatedSprite([Texture.WHITE], false);
 		ctx.registry.sprites.set(viewer, source);
 		ctx.camera.camera.focus = { target: viewer, phase: 0, elapsed: 0 };
@@ -35,6 +34,10 @@ describe("spotlight system", () => {
 		const system = createSpotlightSystem(ctx);
 		system(0);
 
-		expect(ctx.spotlightLayer.children).toHaveLength(2);
+		expect(ctx.spotlightLayer.children[0]).toBeInstanceOf(AnimatedSprite);
+		expect(ctx.spotlightLayer.children[1]).toBeInstanceOf(BitmapText);
+		expect((ctx.spotlightLayer.children[1] as BitmapText).text).toBe(
+			identity.user,
+		);
 	});
 });

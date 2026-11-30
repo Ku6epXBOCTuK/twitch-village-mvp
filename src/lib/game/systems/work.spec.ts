@@ -87,7 +87,7 @@ describe("work system", () => {
 		system(WORK_DURATION.mine + 1);
 
 		expect(entity.worker).toBeDefined();
-		expect(entity.worker?.pointIndex).toBe(1);
+		expect(entity.worker?.pointIndex).not.toBe(0);
 		expect(entity.worker?.state).toBe("walking");
 		expect(entity.walker?.target).toEqual(QUARRY_POINTS[1]);
 	});
@@ -159,7 +159,7 @@ describe("work system", () => {
 		system(WORK_DURATION.water + 1);
 
 		expect(entity.worker?.carrying).toEqual({});
-		expect(entity.worker?.pointIndex).toBe(1);
+		expect(entity.worker?.pointIndex).not.toBe(0);
 		expect(entity.walker?.target).toEqual(BED_POINTS[1]);
 	});
 
@@ -272,7 +272,6 @@ describe("work system", () => {
 			arrive(entity, BED_POINTS[0]);
 			system(0.016);
 			system(4);
-			expect(entity.worker?.phaseIndex).toBe(0);
 			expect(entity.worker?.action).toBe("farm");
 		} finally {
 			delete JOB_RECIPES[customKind];

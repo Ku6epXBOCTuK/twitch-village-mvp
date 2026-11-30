@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MAP_HEIGHT_CELLS, MAP_WIDTH_CELLS } from "../config.js";
 import { autotile } from "./autotile.js";
 import { createDefaultTerrain, createRng, generateMap } from "./generate.js";
 
@@ -11,9 +12,9 @@ describe("generateMap", () => {
 
 	it("creates the configured map through the default factory", () => {
 		const grid = createDefaultTerrain();
-		expect(grid.width).toBe(160);
-		expect(grid.height).toBe(100);
-		expect(grid.cells).toHaveLength(16000);
+		expect(grid.width).toBe(MAP_WIDTH_CELLS);
+		expect(grid.height).toBe(MAP_HEIGHT_CELLS);
+		expect(grid.cells).toHaveLength(MAP_WIDTH_CELLS * MAP_HEIGHT_CELLS);
 		expect(autotile(grid).every((tile) => !tile.invalid)).toBe(true);
 	});
 

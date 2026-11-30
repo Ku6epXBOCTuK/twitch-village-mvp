@@ -21,6 +21,11 @@ export type GameSettingsOverrides = Partial<Omit<GameSettings, "camera">> & {
 	camera?: Partial<CameraDirectorSettings>;
 };
 
+export const VIEWER_SCALE_MIN = 0.5;
+export const VIEWER_SCALE_MAX = 6;
+export const CAMERA_SLOT_MIN = 0.5;
+export const CAMERA_SLOT_MAX = 60;
+
 export function resolveSettings(
 	overrides: GameSettingsOverrides = {},
 ): GameSettings {
@@ -69,7 +74,9 @@ export function parseSettings(
 		readNumber(params, "cam_min_attention", 0, 100) ?? camera.minAttention;
 	camera.clusterRadius =
 		readNumber(params, "cam_radius", 16, 1000) ?? camera.clusterRadius;
-	camera.slot = readNumber(params, "cam_slot", 0.5, 60) ?? camera.slot;
+	camera.slot =
+		readNumber(params, "cam_slot", CAMERA_SLOT_MIN, CAMERA_SLOT_MAX) ??
+		camera.slot;
 	camera.holdNovelty =
 		readNumber(params, "cam_hold", 0, 1) ?? camera.holdNovelty;
 	camera.preemptFactor =
@@ -78,7 +85,9 @@ export function parseSettings(
 		readNumber(params, "cam_chat_gain", 0, 5) ?? camera.chatGain;
 
 	return {
-		viewerScale: readNumber(params, "viewer_scale", 0.5, 6) ?? base.viewerScale,
+		viewerScale:
+			readNumber(params, "viewer_scale", VIEWER_SCALE_MIN, VIEWER_SCALE_MAX) ??
+			base.viewerScale,
 		camera,
 	};
 }

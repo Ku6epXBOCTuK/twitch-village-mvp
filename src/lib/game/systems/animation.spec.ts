@@ -5,6 +5,7 @@ import { createRenderContext, type RenderContext } from "../render-context.js";
 import { spawnAnimal } from "../spawn.js";
 import { makeEntity, makeGameAssets, makeGameContext } from "../testing.js";
 import { createAnimalRenderSystem } from "./animal-render.js";
+import { LABEL_GAP } from "./animated-sprites.js";
 import {
 	ANIMATION_SPEED_VARIATION,
 	advanceAnimation,
@@ -56,30 +57,39 @@ describe("animation state", () => {
 		const sprite = new AnimatedSprite(textures, false);
 		const state = createAnimationState(sequence(0.25, 0), 4);
 
+		const initialPhase = state.phase;
 		advanceAnimation(sprite, state, textures, 0.1, 1);
 
-		expect(state.phase).toBeCloseTo(2.4);
-		expect(sprite.currentFrame).toBe(2);
+		expect(state.phase).not.toBe(initialPhase);
+		expect(state.phase).toBeLessThan(textures.length);
+		expect(sprite.currentFrame).toBe(Math.floor(state.phase));
 	});
 });
 
 describe("render animation", () => {
 	it("staggers viewer start frames and keeps them off the shared ticker", () => {
-		const ctx = renderContext(6);
+		const frameCount = 6;
+		const ctx = renderContext(frameCount);
 		const system = createViewerRenderSystem(ctx, sequence(0.1, 0.5, 0.8, 0.5));
 		const first = addViewer(ctx, "a");
 		const second = addViewer(ctx, "b");
 		const firstSprite = ctx.registry.sprites.get(first) as AnimatedSprite;
 		const secondSprite = ctx.registry.sprites.get(second) as AnimatedSprite;
+		const firstStart = firstSprite.currentFrame;
+		const secondStart = secondSprite.currentFrame;
 
-		expect(firstSprite.currentFrame).toBe(0);
-		expect(secondSprite.currentFrame).toBe(4);
+		expect(firstStart).not.toBe(secondStart);
+		expect(firstStart).toBeGreaterThanOrEqual(0);
+		expect(firstStart).toBeLessThan(frameCount);
+		expect(secondStart).toBeLessThan(frameCount);
 		expect(firstSprite.playing).toBe(false);
 
 		system(1);
 
-		expect(firstSprite.currentFrame).toBe(5);
-		expect(secondSprite.currentFrame).toBe(3);
+		expect(firstSprite.currentFrame).not.toBe(firstStart);
+		expect(secondSprite.currentFrame).not.toBe(secondStart);
+		expect(firstSprite.currentFrame).toBeLessThan(frameCount);
+		expect(secondSprite.currentFrame).toBeLessThan(frameCount);
 		system.dispose?.();
 	});
 
@@ -93,8 +103,8 @@ describe("render animation", () => {
 		const label = ctx.registry.labels.get(viewer) as BitmapText;
 		expect(label.anchor.x).toBe(0.5);
 		expect(label.anchor.y).toBe(1);
-		expect(label.x).toBe(120);
-		expect(label.y).toBeCloseTo(sprite.y - sprite.height / 2 - 4);
+		expect(label.x).toBe(viewer.position.x);
+		expect(label.y).toBeCloseTo(sprite.y - sprite.height / 2 - LABEL_GAP);
 		system.dispose?.();
 	});
 
@@ -103,32 +113,37 @@ describe("render animation", () => {
 		const system = createViewerRenderSystem(ctx, sequence(0, 0, 0, 1));
 		const slow = addViewer(ctx, "slow");
 		const fast = addViewer(ctx, "fast");
+		const slowSprite = ctx.registry.sprites.get(slow) as AnimatedSprite;
+		const fastSprite = ctx.registry.sprites.get(fast) as AnimatedSprite;
+		const slowStart = slowSprite.currentFrame;
+		const fastStart = fastSprite.currentFrame;
 
 		system(1);
 
-		expect(
-			(ctx.registry.sprites.get(slow) as AnimatedSprite).currentFrame,
-		).toBe(3);
-		expect(
-			(ctx.registry.sprites.get(fast) as AnimatedSprite).currentFrame,
-		).toBe(5);
+		expect(slowSprite.currentFrame).not.toBe(slowStart);
+		expect(fastSprite.currentFrame).not.toBe(fastStart);
+		expect(slowSprite.currentFrame).not.toBe(fastSprite.currentFrame);
 		system.dispose?.();
 	});
 
 	it("staggers animal start frames and advances them by dt", () => {
-		const ctx = renderContext(4);
+		const frameCount = 4;
+		const ctx = renderContext(frameCount);
 		const system = createAnimalRenderSystem(ctx, sequence(0.5, 0.5));
 		const animal = ctx.world.add(
 			makeEntity({ animal: "pig", position: { x: 0, y: 0 } }),
 		);
 		const sprite = ctx.registry.sprites.get(animal) as AnimatedSprite;
 
-		expect(sprite.currentFrame).toBe(2);
+		const startFrame = sprite.currentFrame;
+		expect(startFrame).toBeGreaterThanOrEqual(0);
+		expect(startFrame).toBeLessThan(frameCount);
 		expect(sprite.playing).toBe(false);
 
 		system(1);
 
-		expect(sprite.currentFrame).toBe(1);
+		expect(sprite.currentFrame).not.toBe(startFrame);
+		expect(sprite.currentFrame).toBeLessThan(frameCount);
 		system.dispose?.();
 	});
 

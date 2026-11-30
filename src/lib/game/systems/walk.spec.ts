@@ -92,7 +92,9 @@ describe("walk system", () => {
 
 	it("keeps a viewer inside the map and turns at the edge", () => {
 		const maxX =
-			visibleBounds({ width: 800, height: 600 }).maxX - VIEWER_WIDTH / 2 - 8;
+			visibleBounds({ width: 800, height: 600 }).maxX -
+			VIEWER_WIDTH / 2 -
+			WALK_EDGE_MARGIN;
 		const entity = walkerEntity({
 			position: { x: maxX - 1, y: MAP_HEIGHT_PX / 2 },
 			walker: {

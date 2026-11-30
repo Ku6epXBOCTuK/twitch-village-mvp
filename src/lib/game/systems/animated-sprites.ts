@@ -9,7 +9,7 @@ import {
 } from "./animation-state.js";
 import type { System } from "./types.js";
 
-const LABEL_GAP = 4;
+export const LABEL_GAP = 4;
 
 type AnimatedEntity = With<Entity, "position" | "scale" | "walker">;
 

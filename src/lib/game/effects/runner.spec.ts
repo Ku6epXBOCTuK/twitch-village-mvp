@@ -40,12 +40,12 @@ describe("effect runner", () => {
 		expect(enter).toHaveBeenCalledTimes(1);
 
 		runner.update(0.5);
-		expect(enter).toHaveBeenCalledTimes(2);
-		expect(exit).toHaveBeenCalledTimes(1);
+		expect(enter).toHaveBeenCalledTimes(definition.phases.length);
+		expect(exit).toHaveBeenCalledTimes(definition.phases.length - 1);
 		expect(update).toHaveBeenCalled();
 
 		runner.update(0.5);
-		expect(exit).toHaveBeenCalledTimes(2);
+		expect(exit).toHaveBeenCalledTimes(definition.phases.length);
 		expect(runner.isPlaying(definition)).toBe(false);
 		expect(ctx.app.stage.children).toHaveLength(0);
 
@@ -145,7 +145,7 @@ describe("effect runner", () => {
 		runner.update(0.5);
 
 		expect(ctx.camera.camera.center).toEqual(before);
-		expect(ctx.worldLayer.scale.x).toBe(1);
+		expect(ctx.worldLayer.scale.x).toBe(ctx.camera.camera.zoom);
 		runner.dispose();
 	});
 });

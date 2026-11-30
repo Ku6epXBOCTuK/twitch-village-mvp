@@ -13,11 +13,13 @@ import {
 import { createGameContext } from "#lib/game/context.js";
 import { createGameCore } from "#lib/game/core.js";
 import { campfireEffect } from "#lib/game/effects/catalog.js";
+import { fxModules } from "#lib/game/fx/catalog.js";
 import { createLevel } from "#lib/game/level.js";
 import { createRenderContext } from "#lib/game/render-context.js";
 import { createGameRenderer } from "#lib/game/renderer.js";
 import { createLogicSystems } from "#lib/game/systems/index.js";
 import { makeGameAssets } from "#lib/game/testing.js";
+import { JOB_RECIPES } from "#lib/game/work/recipes.js";
 import { createDefaultTerrain } from "#lib/game/tiles/index.js";
 import type { Entity } from "#lib/game/types.js";
 import { visibleBounds } from "#lib/game/viewport.js";
@@ -179,7 +181,9 @@ describe("work commands", () => {
 
 		stepUntil(
 			core,
-			() => entity.worker?.pointIndex === 1,
+			() =>
+				entity.walker?.target !== undefined &&
+				entity.walker.target !== QUARRY_POINTS[0],
 			"viewer moves to the next quarry point",
 		);
 		expect(entity.worker).toBeDefined();
@@ -200,7 +204,7 @@ describe("work commands", () => {
 
 		core.plant("u1");
 		expect(entity.worker?.kind).toBe("plant");
-		expect(entity.worker?.phaseIndex).toBe(0);
+		expect(entity.worker?.action).toBe(JOB_RECIPES.plant.phases[0].action);
 
 		core.cancelJob("u1");
 		expect(entity.worker).toBeUndefined();
@@ -232,6 +236,9 @@ describe("ambient effects", () => {
 		renderer.spawnEffect(campfireEffect, CAMPFIRE_POSITION);
 		core.step(0.5);
 
+		const [frameWidth, frameHeight] = fxModules["fire/campfire"].meta.size ?? [
+			64, 64,
+		];
 		const worldLayer = renderCtx.worldLayer;
 		const sprite = worldLayer.children
 			.flatMap((child) =>
@@ -240,8 +247,8 @@ describe("ambient effects", () => {
 			.find(
 				(child): child is Sprite =>
 					child instanceof Sprite &&
-					child.texture.width === 128 &&
-					child.texture.height === 128,
+					child.texture.width === frameWidth &&
+					child.texture.height === frameHeight,
 			);
 		expect(sprite).toBeDefined();
 		if (!sprite) return;

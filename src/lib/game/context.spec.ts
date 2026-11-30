@@ -18,16 +18,17 @@ describe("createGameContext", () => {
 	});
 
 	it("merges partial settings with the defaults", () => {
+		const overrides = { viewerScale: 3, camera: { slot: 9 } };
 		const ctx = createGameContext({
 			screen: { width: 800, height: 600 },
-			settings: { viewerScale: 3, camera: { slot: 9 } },
+			settings: overrides,
 			profiles: { upsert: () => {} },
 			level: makeGameLevel(),
 			measureText: () => ({ width: 0, height: 0 }),
 		});
 
-		expect(ctx.settings.viewerScale).toBe(3);
-		expect(ctx.settings.camera.slot).toBe(9);
+		expect(ctx.settings.viewerScale).toBe(overrides.viewerScale);
+		expect(ctx.settings.camera.slot).toBe(overrides.camera.slot);
 		expect(ctx.settings.camera.curve).toBe(defaultSettings().camera.curve);
 	});
 });

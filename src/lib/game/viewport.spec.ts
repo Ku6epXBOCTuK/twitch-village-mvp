@@ -6,7 +6,9 @@ describe("viewport", () => {
 	it("keeps the scale at one for common screens", () => {
 		expect(mapScale({ width: 800, height: 600 })).toBe(1);
 		expect(mapScale({ width: 1920, height: 1080 })).toBe(1);
-		expect(mapScale({ width: 4000, height: 2160 })).toBe(2);
+		expect(
+			mapScale({ width: MAP_WIDTH_PX * 2, height: MAP_HEIGHT_PX * 2 }),
+		).toBe(2);
 	});
 
 	it("centers the visible part of the map", () => {

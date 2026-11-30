@@ -26,7 +26,7 @@ export const DEFAULT_CAMERA_DIRECTOR: CameraDirectorSettings = {
 	minInterest: 0.03,
 	minAttention: 0.02,
 	clusterRadius: 140,
-	slot: 4,
+	slot: 20,
 	history: 2,
 	holdNovelty: 0.6,
 	preemptFactor: 1.6,

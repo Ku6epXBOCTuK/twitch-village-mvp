@@ -31,23 +31,25 @@ describe("camera focus system", () => {
 	it("follows the director target when it changes", () => {
 		const target = makeEntity({ position: { x: 1000, y: 500 } });
 		const ctx = makeEffectContext([target]);
-		directorFocus(ctx, target, 1);
+		const generation = 1;
+		directorFocus(ctx, target, generation);
 		const focus = createCameraFocusSystem(ctx);
 		const camera = createCameraSystem(ctx);
 
 		focus(0);
 		camera(CAMERA_DRIFT_PAN);
 
-		expect(ctx.camera.camera.center.x).toBeCloseTo(1000);
-		expect(ctx.camera.camera.center.y).toBeCloseTo(500);
-		expect(ctx.camera.camera.tracked?.generation).toBe(1);
+		expect(ctx.camera.camera.center.x).toBeCloseTo(target.position.x);
+		expect(ctx.camera.camera.center.y).toBeCloseTo(target.position.y);
+		expect(ctx.camera.camera.tracked?.generation).toBe(generation);
 	});
 
 	it("lets a focus request override the director until the cinematic ends", () => {
 		const viewer = makeEntity({ position: { x: 200, y: 300 } });
 		const other = makeEntity({ position: { x: 1000, y: 500 } });
 		const ctx = makeEffectContext([viewer, other]);
-		directorFocus(ctx, other, 1);
+		const initialGeneration = 1;
+		directorFocus(ctx, other, initialGeneration);
 		const focus = createCameraFocusSystem(ctx);
 		const camera = createCameraSystem(ctx);
 
@@ -59,7 +61,8 @@ describe("camera focus system", () => {
 		expect(ctx.camera.camera.focus?.target).toBe(viewer);
 		expect([...ctx.world.with("focusRequest")]).toHaveLength(0);
 
-		directorFocus(ctx, other, 2);
+		const generation = initialGeneration + 1;
+		directorFocus(ctx, other, generation);
 		focus(0);
 		expect(ctx.camera.camera.focus?.target).toBe(viewer);
 
@@ -70,7 +73,7 @@ describe("camera focus system", () => {
 		expect(ctx.camera.camera.focus).toBeUndefined();
 
 		focus(0);
-		expect(ctx.camera.camera.tracked?.generation).toBe(2);
+		expect(ctx.camera.camera.tracked?.generation).toBe(generation);
 	});
 
 	it("uses the last focus request when several arrive in one frame", () => {

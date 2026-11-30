@@ -12,8 +12,12 @@ describe("generateForest", () => {
 		const second = generateForest(bounds, { x: 0, y: 0 }, createRng(7));
 
 		expect(first).toEqual(second);
+		const halfWidth = (bounds.width * TILE_SIZE) / 2;
+		const halfHeight = (bounds.height * TILE_SIZE) / 2;
 		expect(first.length).toBeGreaterThan(40);
-		expect(first.every((tree) => tree.x < 700 && tree.y < 560)).toBe(true);
+		expect(
+			first.every((tree) => tree.x < halfWidth && tree.y < halfHeight),
+		).toBe(true);
 	});
 
 	it("shifts the forest into the visible part of the map", () => {

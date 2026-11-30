@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ViewerCommands } from "./commands.js";
-import { DONOR_LOGINS } from "./config.js";
+import { COOLDOWNS, DONOR_LOGINS } from "./config.js";
 import { createCommandGate } from "./cooldowns.js";
 import { handleChatMessage } from "./flow.js";
 import type { ChatMessage } from "./port.js";
@@ -117,7 +117,7 @@ describe("chat flow", () => {
 		expect(commands.react).toHaveBeenCalledWith("u1");
 	});
 
-	it("blocks repeated !me from the same viewer for 30 minutes", () => {
+	it("blocks repeated !me from the same viewer until the cooldown expires", () => {
 		let now = 0;
 		const gate = createCommandGate(() => now);
 		const commands = makeCommands();
@@ -125,9 +125,9 @@ describe("chat flow", () => {
 		withDonor("donor", () => {
 			const fromDonor = () => message("!me", { login: "donor" });
 			handleChatMessage(commands, fromDonor(), gate);
-			now = 30 * 60_000 - 1;
+			now = COOLDOWNS["me:user"].durationMs - 1;
 			handleChatMessage(commands, fromDonor(), gate);
-			now = 30 * 60_000;
+			now = COOLDOWNS["me:user"].durationMs;
 			handleChatMessage(commands, fromDonor(), gate);
 		});
 

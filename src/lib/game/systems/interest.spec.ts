@@ -44,8 +44,9 @@ describe("interest source system", () => {
 		reactToViewer(ctx.world, entity, now);
 		expect(entity.interest?.reactions).toBe(1);
 
-		now = 10;
-		system(10);
+		const tau = ctx.settings.camera.chatTau;
+		now = tau;
+		system(tau);
 		expect(entity.interest?.reactions).toBeCloseTo(Math.exp(-1), 3);
 	});
 
