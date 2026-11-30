@@ -1,10 +1,10 @@
 import { WORK_WALK_SPEED } from "../config.js";
-import type { GameContext } from "../context.js";
+import type { GameRuntime } from "../context.js";
 import type { ViewerEntity, WorkKind } from "../types.js";
 import { JOB_RECIPES } from "./recipes.js";
 
 export function assignWorker(
-	ctx: GameContext,
+	ctx: GameRuntime,
 	entity: ViewerEntity,
 	kind: WorkKind,
 ): void {
@@ -27,7 +27,7 @@ export function assignWorker(
 	});
 }
 
-export function cancelWorker(ctx: GameContext, entity: ViewerEntity): void {
+export function cancelWorker(ctx: GameRuntime, entity: ViewerEntity): void {
 	if (!entity.worker) return;
 	const speed = entity.worker.speed;
 	if (entity.walker) {

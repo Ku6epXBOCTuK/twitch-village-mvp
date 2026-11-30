@@ -1,13 +1,14 @@
 import type { With } from "miniplex";
 import { logger } from "#lib/logger.js";
 import { VIEWER_TIMEOUT_MS } from "../config.js";
+import type { GameRuntime } from "../context.js";
 import { captureProfile } from "../profiles.js";
 import type { Entity } from "../types.js";
 import type { SystemFactory } from "./types.js";
 
 const CHECK_INTERVAL = 1;
 
-export const createViewerTimeoutSystem: SystemFactory = (ctx) => {
+export const createViewerTimeoutSystem: SystemFactory<GameRuntime> = (ctx) => {
 	const viewers = ctx.world.with("viewer");
 	let timer = 0;
 
@@ -16,7 +17,7 @@ export const createViewerTimeoutSystem: SystemFactory = (ctx) => {
 		if (timer > 0) return;
 		timer = CHECK_INTERVAL;
 
-		const now = ctx.now();
+		const now = ctx.clock.nowMs();
 		const expired: With<Entity, "viewer">[] = [];
 
 		for (const entity of viewers) {

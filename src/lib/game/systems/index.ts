@@ -1,4 +1,4 @@
-﻿import type { GameContext } from "../context.js";
+import type { GameRuntime } from "../context.js";
 import type { RenderContext } from "../render-context.js";
 import { createAnimalRenderSystem } from "./animal-render.js";
 import { createCameraSystem } from "./camera.js";
@@ -15,7 +15,7 @@ import { createViewerTimeoutSystem } from "./viewer-timeout.js";
 import { createWalkSystem } from "./walk.js";
 import { createWorkSystem } from "./work.js";
 
-export function logicGroups(): SystemGroup[] {
+export function logicGroups(): SystemGroup<GameRuntime>[] {
 	return [
 		{
 			name: "viewers",
@@ -48,7 +48,7 @@ export function renderGroups(): RenderSystemGroup[] {
 	];
 }
 
-export function createLogicSystems(ctx: GameContext): System[] {
+export function createLogicSystems(ctx: GameRuntime): System[] {
 	return logicGroups().flatMap((group) =>
 		group.factories.map((factory) => factory(ctx)),
 	);

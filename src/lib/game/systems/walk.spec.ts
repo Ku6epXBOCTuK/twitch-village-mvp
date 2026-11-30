@@ -7,7 +7,7 @@ import {
 	WALK_EDGE_MARGIN,
 } from "../config.js";
 import { spawnAnimal } from "../spawn.js";
-import { makeEntity, makeGameContext } from "../testing.js";
+import { makeEntity, makeGameRuntime } from "../testing.js";
 import type { Entity } from "../types.js";
 import { visibleBounds } from "../viewport.js";
 import { createWalkSystem } from "./walk.js";
@@ -46,7 +46,7 @@ describe("walk system", () => {
 				target: { x: startX + 30, y: startY },
 			},
 		});
-		const system = createWalkSystem(makeGameContext([entity]));
+		const system = createWalkSystem(makeGameRuntime([entity]));
 
 		system(0.5);
 
@@ -68,7 +68,7 @@ describe("walk system", () => {
 				carrying: {},
 			},
 		});
-		const system = createWalkSystem(makeGameContext([entity]));
+		const system = createWalkSystem(makeGameRuntime([entity]));
 		const startX = entity.position?.x ?? 0;
 		const startY = entity.position?.y ?? 0;
 
@@ -80,7 +80,7 @@ describe("walk system", () => {
 
 	it("moves a viewer across both axes of the map", () => {
 		const entity = walkerEntity();
-		const system = createWalkSystem(makeGameContext([entity]));
+		const system = createWalkSystem(makeGameRuntime([entity]));
 		const startX = entity.position?.x ?? 0;
 		const startY = entity.position?.y ?? 0;
 
@@ -104,7 +104,7 @@ describe("walk system", () => {
 				timer: 10,
 			},
 		});
-		const system = createWalkSystem(makeGameContext([entity]));
+		const system = createWalkSystem(makeGameRuntime([entity]));
 
 		system(1);
 
@@ -114,10 +114,12 @@ describe("walk system", () => {
 	});
 
 	it("keeps an animal inside the map using its own size", () => {
-		const ctx = makeGameContext([], { settings: { viewerScale: 3 } });
+		const ctx = makeGameRuntime([], { settings: { viewerScale: 3 } });
 		const animal = spawnAnimal(ctx, "chicken");
 		const maxX =
-			visibleBounds(ctx.screen).maxX - ANIMAL_FRAME_SIZE / 2 - WALK_EDGE_MARGIN;
+			visibleBounds(ctx.viewport.screen).maxX -
+			ANIMAL_FRAME_SIZE / 2 -
+			WALK_EDGE_MARGIN;
 		animal.position = { x: maxX - 1, y: MAP_HEIGHT_PX / 2 };
 		animal.walker = { direction: 1, heading: 0, speed: 60, timer: 10 };
 

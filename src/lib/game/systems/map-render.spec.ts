@@ -2,7 +2,7 @@ import { Container, Sprite, Texture } from "pixi.js";
 import { describe, expect, it, vi } from "vitest";
 import type { GameAssets } from "../assets.js";
 import { createRenderContext } from "../render-context.js";
-import { makeGameAssets, makeGameContext } from "../testing.js";
+import { makeGameAssets, makeGameRuntime } from "../testing.js";
 import {
 	createDefaultTerrain,
 	type TerrainGrid,
@@ -23,7 +23,7 @@ function context(terrain: TerrainGrid) {
 		tileCounts.push(options.container.children.length);
 	});
 	const ctx = createRenderContext(
-		makeGameContext([], { level: { terrain, forest: [] } }),
+		makeGameRuntime([], { level: { terrain, forest: [] } }),
 		{
 			app: { stage: new Container(), renderer: { render } },
 			assets: makeGameAssets({
@@ -48,15 +48,15 @@ describe("map render", () => {
 		const options = render.mock.calls[0]?.[0] as RenderCall;
 		expect(tileCounts).toEqual([terrain.width * terrain.height]);
 		expect(options.clearColor).toEqual([0, 0, 0, 0]);
-		const baked = ctx.worldLayer.children[0] as Sprite;
+		const baked = ctx.render.layers.world.children[0] as Sprite;
 		expect(baked).toBeInstanceOf(Sprite);
 		expect(baked.texture).toBe(options.target);
 		expect(baked.texture.width).toBe(terrain.width * TILE_SIZE);
 		expect(baked.texture.height).toBe(terrain.height * TILE_SIZE);
 		expect(baked.texture.source.scaleMode).toBe("nearest");
 		expect(options.container.children).toHaveLength(0);
-		expect(ctx.worldLayer.children[0]).toBeInstanceOf(Sprite);
-		expect(ctx.worldLayer.children[1]).toBeInstanceOf(Container);
+		expect(ctx.render.layers.world.children[0]).toBeInstanceOf(Sprite);
+		expect(ctx.render.layers.world.children[1]).toBeInstanceOf(Container);
 
 		system.dispose?.();
 	});
@@ -71,7 +71,7 @@ describe("map render", () => {
 
 		const system = createMapRenderSystem(ctx);
 
-		const baked = ctx.worldLayer.children[0] as Sprite;
+		const baked = ctx.render.layers.world.children[0] as Sprite;
 		expect(tileCounts).toEqual([terrain.width * terrain.height]);
 		expect(baked.texture.width).toBe(4 * TILE_SIZE);
 		expect(baked.texture.height).toBe(4 * TILE_SIZE);
@@ -82,7 +82,7 @@ describe("map render", () => {
 	it("releases the baked texture on dispose", () => {
 		const { ctx } = context(createDefaultTerrain());
 		const system = createMapRenderSystem(ctx);
-		const texture = (ctx.worldLayer.children[0] as Sprite).texture;
+		const texture = (ctx.render.layers.world.children[0] as Sprite).texture;
 
 		system.dispose?.();
 

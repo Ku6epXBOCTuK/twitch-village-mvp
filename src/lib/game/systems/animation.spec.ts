@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ANIMAL_SCALE } from "../animals.js";
 import { createRenderContext, type RenderContext } from "../render-context.js";
 import { spawnAnimal } from "../spawn.js";
-import { makeEntity, makeGameAssets, makeGameContext } from "../testing.js";
+import { makeEntity, makeGameAssets, makeGameRuntime } from "../testing.js";
 import { createAnimalRenderSystem } from "./animal-render.js";
 import { LABEL_GAP } from "./animated-sprites.js";
 import {
@@ -18,7 +18,7 @@ const makeTextures = (count: number) =>
 
 function renderContext(frameCount: number): RenderContext {
 	const textures = makeTextures(frameCount);
-	return createRenderContext(makeGameContext(), {
+	return createRenderContext(makeGameRuntime(), {
 		app: { stage: new Container(), renderer: { render() {} } },
 		assets: makeGameAssets({ textures }),
 	});
@@ -34,7 +34,7 @@ const addViewer = (
 	userId: string,
 	position = { x: 0, y: 0 },
 ) =>
-	ctx.world.add(
+	ctx.game.world.add(
 		makeEntity({
 			viewer: { userId, user: userId, login: userId, lastSeen: 0 },
 			position,
@@ -73,8 +73,12 @@ describe("render animation", () => {
 		const system = createViewerRenderSystem(ctx, sequence(0.1, 0.5, 0.8, 0.5));
 		const first = addViewer(ctx, "a");
 		const second = addViewer(ctx, "b");
-		const firstSprite = ctx.registry.sprites.get(first) as AnimatedSprite;
-		const secondSprite = ctx.registry.sprites.get(second) as AnimatedSprite;
+		const firstSprite = ctx.render.registry.sprites.get(
+			first,
+		) as AnimatedSprite;
+		const secondSprite = ctx.render.registry.sprites.get(
+			second,
+		) as AnimatedSprite;
 		const firstStart = firstSprite.currentFrame;
 		const secondStart = secondSprite.currentFrame;
 
@@ -99,8 +103,8 @@ describe("render animation", () => {
 		const viewer = addViewer(ctx, "named", { x: 120, y: 80 });
 		system(1);
 
-		const sprite = ctx.registry.sprites.get(viewer) as AnimatedSprite;
-		const label = ctx.registry.labels.get(viewer) as BitmapText;
+		const sprite = ctx.render.registry.sprites.get(viewer) as AnimatedSprite;
+		const label = ctx.render.registry.labels.get(viewer) as BitmapText;
 		expect(label.anchor.x).toBe(0.5);
 		expect(label.anchor.y).toBe(1);
 		expect(label.x).toBe(viewer.position.x);
@@ -113,8 +117,8 @@ describe("render animation", () => {
 		const system = createViewerRenderSystem(ctx, sequence(0, 0, 0, 1));
 		const slow = addViewer(ctx, "slow");
 		const fast = addViewer(ctx, "fast");
-		const slowSprite = ctx.registry.sprites.get(slow) as AnimatedSprite;
-		const fastSprite = ctx.registry.sprites.get(fast) as AnimatedSprite;
+		const slowSprite = ctx.render.registry.sprites.get(slow) as AnimatedSprite;
+		const fastSprite = ctx.render.registry.sprites.get(fast) as AnimatedSprite;
 		const slowStart = slowSprite.currentFrame;
 		const fastStart = fastSprite.currentFrame;
 
@@ -130,10 +134,10 @@ describe("render animation", () => {
 		const frameCount = 4;
 		const ctx = renderContext(frameCount);
 		const system = createAnimalRenderSystem(ctx, sequence(0.5, 0.5));
-		const animal = ctx.world.add(
+		const animal = ctx.game.world.add(
 			makeEntity({ animal: "pig", position: { x: 0, y: 0 } }),
 		);
-		const sprite = ctx.registry.sprites.get(animal) as AnimatedSprite;
+		const sprite = ctx.render.registry.sprites.get(animal) as AnimatedSprite;
 
 		const startFrame = sprite.currentFrame;
 		expect(startFrame).toBeGreaterThanOrEqual(0);
@@ -150,15 +154,15 @@ describe("render animation", () => {
 	it("does not scale animal sprites with viewer_scale", () => {
 		const textures = makeTextures(4);
 		const ctx = createRenderContext(
-			makeGameContext([], { settings: { viewerScale: 3 } }),
+			makeGameRuntime([], { settings: { viewerScale: 3 } }),
 			{
 				app: { stage: new Container(), renderer: { render() {} } },
 				assets: makeGameAssets({ textures }),
 			},
 		);
 		const system = createAnimalRenderSystem(ctx, () => 0.5);
-		const animal = spawnAnimal(ctx, "chicken");
-		const sprite = ctx.registry.sprites.get(animal) as AnimatedSprite;
+		const animal = spawnAnimal(ctx.game, "chicken");
+		const sprite = ctx.render.registry.sprites.get(animal) as AnimatedSprite;
 
 		expect(Math.abs(sprite.scale.x)).toBeCloseTo(ANIMAL_SCALE);
 		expect(sprite.scale.y).toBeCloseTo(ANIMAL_SCALE);

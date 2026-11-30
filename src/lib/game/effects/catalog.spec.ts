@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type FxId, fxModules } from "../fx/catalog.js";
-import { makeEffectContext, makeEntity } from "../testing.js";
+import { makeRenderContext, makeEntity } from "../testing.js";
 import { gameEffects } from "./catalog.js";
 import { createEffectRunner } from "./runner.js";
 
@@ -22,7 +22,7 @@ describe("game effect catalog", () => {
 
 	it("plays every registered definition", () => {
 		const target = makeEntity({ position: { x: 100, y: 100 } });
-		const ctx = makeEffectContext([target]);
+		const ctx = makeRenderContext([target]);
 		const runner = createEffectRunner(ctx);
 
 		for (const definition of Object.values(gameEffects)) {

@@ -8,7 +8,6 @@ import {
 import { type FxId, fxModules } from "../fx/catalog.js";
 import { physicalSizeOf } from "../geometry.js";
 import { toWindow } from "../layout.js";
-import type { EffectContext } from "../render-context.js";
 import { spotlightHoleRadius } from "../spotlight.js";
 import type { Position } from "../types.js";
 import { type Tween, tweenNumber } from "./tween.js";
@@ -20,16 +19,19 @@ function targetPosition(runtime: EffectRuntime) {
 	return runtime.target.position;
 }
 
-function isSpotlighted(ctx: EffectContext): boolean {
-	return ctx.layout.mode === "background" && Boolean(ctx.camera.camera.focus);
+function isSpotlighted(runtime: EffectRuntime): boolean {
+	return (
+		runtime.read.viewport.layout.mode === "background" &&
+		Boolean(runtime.read.camera.focus)
+	);
 }
 
 function focusPoint(runtime: EffectRuntime): Position {
-	const ctx = runtime.ctx;
-	if (isSpotlighted(ctx)) return ctx.layout.windowCenter;
+	const { viewport, camera } = runtime.read;
+	if (isSpotlighted(runtime)) return viewport.layout.windowCenter;
 	return toWindow(
-		ctx.layout,
-		cameraToScreen(runtime.camera, ctx.screen, targetPosition(runtime)),
+		viewport.layout,
+		cameraToScreen(camera, viewport.screen, targetPosition(runtime)),
 	);
 }
 
@@ -40,15 +42,15 @@ function frameFocus(
 ): number[] {
 	const at = focusPoint(runtime);
 	return [
-		(at.x / runtime.ctx.screen.width) * width,
-		(at.y / runtime.ctx.screen.height) * height,
+		(at.x / runtime.read.viewport.screen.width) * width,
+		(at.y / runtime.read.viewport.screen.height) * height,
 	];
 }
 
 export function requestFocus(): EffectActionFactory {
 	return () => ({
 		enter(runtime) {
-			runtime.ctx.world.add({ focusRequest: { target: runtime.target } });
+			runtime.commands.requestFocus(runtime.target);
 		},
 	});
 }
@@ -82,31 +84,32 @@ export function shadeBackground(
 				runtime.channels.set(SHADE_CHANNEL, value);
 				graphics.clear();
 				if (value <= 0) return;
+				const { viewport, camera, registry } = runtime.read;
 				graphics
-					.rect(0, 0, runtime.ctx.screen.width, runtime.ctx.screen.height)
+					.rect(0, 0, viewport.screen.width, viewport.screen.height)
 					.fill({ color: 0x000000, alpha: value });
 				const at = focusPoint(runtime);
 				let radius: number;
-				if (isSpotlighted(runtime.ctx)) {
-					radius = spotlightHoleRadius(runtime.ctx.layout);
+				if (isSpotlighted(runtime)) {
+					radius = spotlightHoleRadius(viewport.layout);
 				} else {
 					radius = Math.max(
 						48,
-						physicalSizeOf(runtime.target).width * runtime.camera.zoom * 0.7,
+						physicalSizeOf(runtime.target).width * camera.zoom * 0.7,
 					);
-					const label = runtime.ctx.registry.labels.get(runtime.target);
+					const label = registry.labels.get(runtime.target);
 					if (label) {
 						const half = label.width / 2;
 						const topLeft = toWindow(
-							runtime.ctx.layout,
-							cameraToScreen(runtime.camera, runtime.ctx.screen, {
+							viewport.layout,
+							cameraToScreen(camera, viewport.screen, {
 								x: label.x - half,
 								y: label.y - label.height,
 							}),
 						);
 						const bottomRight = toWindow(
-							runtime.ctx.layout,
-							cameraToScreen(runtime.camera, runtime.ctx.screen, {
+							viewport.layout,
+							cameraToScreen(camera, viewport.screen, {
 								x: label.x + half,
 								y: label.y,
 							}),
@@ -168,8 +171,8 @@ export function playPixelfx(options: {
 					return;
 				}
 				instance.sprite.scale.set(
-					runtime.ctx.screen.width / width,
-					runtime.ctx.screen.height / height,
+					runtime.read.viewport.screen.width / width,
+					runtime.read.viewport.screen.height / height,
 				);
 				instance.update(dt, { x: 0, y: 0 });
 			},

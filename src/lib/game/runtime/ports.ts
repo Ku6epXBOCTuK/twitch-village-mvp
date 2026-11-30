@@ -1,0 +1,49 @@
+import type { World } from "miniplex";
+import type { ViewerRecord } from "#lib/domain/viewer-record.js";
+import type { WidgetLayout } from "../layout.js";
+import type { GameLevel } from "../level.js";
+import type { GameSettings } from "../settings.js";
+import type { Entity, Size } from "../types.js";
+
+export interface Clock {
+	nowMs(): number;
+	nowSec(): number;
+}
+
+export interface Rng {
+	next(): number;
+}
+
+export interface Viewport {
+	readonly screen: Size;
+	readonly layout: WidgetLayout;
+}
+
+export interface ProfileStore {
+	upsert(records: readonly ViewerRecord[]): void;
+	get(userId: string): ViewerRecord | undefined;
+}
+
+export interface TextMeasure {
+	measure(text: string, fontSize: number): Size;
+}
+
+export interface GameRuntime {
+	readonly world: World<Entity>;
+	readonly clock: Clock;
+	readonly rng: Rng;
+	readonly viewport: Viewport;
+	readonly settings: Readonly<GameSettings>;
+	readonly profiles: ProfileStore;
+	readonly level: Readonly<GameLevel>;
+	readonly text: TextMeasure;
+}
+
+export type WorldPort = Pick<GameRuntime, "world">;
+export type ClockPort = Pick<GameRuntime, "clock">;
+export type RngPort = Pick<GameRuntime, "rng">;
+export type ViewportPort = Pick<GameRuntime, "viewport">;
+export type ProfilePort = Pick<GameRuntime, "profiles">;
+export type SettingsPort = Pick<GameRuntime, "settings">;
+export type LevelPort = Pick<GameRuntime, "level">;
+export type TextPort = Pick<GameRuntime, "text">;

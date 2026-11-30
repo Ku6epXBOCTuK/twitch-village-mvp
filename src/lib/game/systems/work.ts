@@ -1,6 +1,6 @@
 import type { With } from "miniplex";
 import { WORK_ARRIVE_DISTANCE, WORK_POINT_GROUPS } from "../config.js";
-import type { GameContext } from "../context.js";
+import type { GameRuntime } from "../context.js";
 import { addItem } from "../inventory.js";
 import type {
 	Entity,
@@ -62,7 +62,7 @@ function advance(worker: Worker, recipe: JobRecipe) {
 }
 
 function beginPhase(
-	ctx: GameContext,
+	ctx: GameRuntime,
 	entity: WorkingEntity,
 	worker: Worker,
 	recipe: JobRecipe,
@@ -96,7 +96,7 @@ function beginPhase(
 	}
 }
 
-export const createWorkSystem: SystemFactory = (ctx) => {
+export const createWorkSystem: SystemFactory<GameRuntime> = (ctx) => {
 	const workers = ctx.world.with("worker", "position", "scale", "walker");
 
 	return (dt) => {

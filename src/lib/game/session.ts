@@ -7,7 +7,7 @@ import {
 } from "#lib/features/persistence/index.js";
 import type { GameAssets } from "./assets.js";
 import { ANIMAL_COUNT, CAMPFIRE_POSITION, MAP_BORDER_PX } from "./config.js";
-import { createGameContext } from "./context.js";
+import { createGameRuntime } from "./context.js";
 import { createGameCore, type GameCore } from "./core.js";
 import { campfireEffect } from "./effects/catalog.js";
 import {
@@ -132,14 +132,14 @@ export async function createGameSession(
 			x: MAP_BORDER_PX,
 			y: MAP_BORDER_PX,
 		});
-		const ctx = createGameContext({
+		const ctx = createGameRuntime({
 			screen: app.screen,
 			layout,
 			settings: deps.settings,
 			profiles: viewerStore,
 			level,
 			measureText: createMeasureText(),
-			now: deps.now,
+			nowMs: deps.now,
 			rng: deps.rng,
 		});
 		const renderCtx = createRenderContext(ctx, { app, assets });

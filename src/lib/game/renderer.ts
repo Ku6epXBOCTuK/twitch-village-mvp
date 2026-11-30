@@ -25,20 +25,20 @@ export function createGameRenderer(ctx: RenderContext): GameRenderer {
 		systems,
 
 		spawnEffect(definition, position, params) {
-			ctx.effects.playAt(definition, position, params);
+			ctx.render.effects.playAt(definition, position, params);
 		},
 
 		focusViewer(userId) {
-			const target = findViewer(ctx.world, userId);
+			const target = findViewer(ctx.game.world, userId);
 			if (!target) return;
-			if (ctx.effects.isPlaying(focusViewerEffect)) {
-				ctx.effects.stop(focusViewerEffect);
+			if (ctx.render.effects.isPlaying(focusViewerEffect)) {
+				ctx.render.effects.stop(focusViewerEffect);
 			}
-			ctx.effects.play(focusViewerEffect, target);
+			ctx.render.effects.play(focusViewerEffect, target);
 		},
 
 		dispose() {
-			ctx.effects.dispose();
+			ctx.render.effects.dispose();
 			disposeRenderLayers(ctx);
 		},
 	};

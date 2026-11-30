@@ -10,7 +10,7 @@ import {
 	WORK_FETCH_WATER_DURATION,
 	WORK_WALK_SPEED,
 } from "#lib/game/config.js";
-import { createGameContext } from "#lib/game/context.js";
+import { createGameRuntime } from "#lib/game/context.js";
 import { createGameCore } from "#lib/game/core.js";
 import { campfireEffect } from "#lib/game/effects/catalog.js";
 import { fxModules } from "#lib/game/fx/catalog.js";
@@ -33,7 +33,7 @@ function makeLevel() {
 }
 
 function makeCore() {
-	const ctx = createGameContext({
+	const ctx = createGameRuntime({
 		screen: { width: 800, height: 600 },
 		profiles: { upsert: () => {}, get: () => undefined },
 		level: makeLevel(),
@@ -220,7 +220,7 @@ describe("ambient effects", () => {
 			renderer: { render() {} },
 		};
 		const assets = makeGameAssets();
-		const ctx = createGameContext({
+		const ctx = createGameRuntime({
 			screen: app.screen,
 			profiles: { upsert: () => {}, get: () => undefined },
 			level: makeLevel(),
@@ -239,7 +239,7 @@ describe("ambient effects", () => {
 		const [frameWidth, frameHeight] = fxModules["fire/campfire"].meta.size ?? [
 			64, 64,
 		];
-		const worldLayer = renderCtx.worldLayer;
+		const worldLayer = renderCtx.render.layers.world;
 		const sprite = worldLayer.children
 			.flatMap((child) =>
 				child instanceof Container ? child.children : [child],

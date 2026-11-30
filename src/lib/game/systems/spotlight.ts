@@ -1,6 +1,6 @@
 import { AnimatedSprite, BitmapText, Texture } from "pixi.js";
 import { VIEWER_LABEL_FONT_SIZE } from "../config.js";
-import type { EffectContext } from "../render-context.js";
+import type { RenderContext } from "../render-context.js";
 import { SPOTLIGHT_LABEL_GAP, spotlightDisplayHeight } from "../spotlight.js";
 import type { EffectTarget, ViewerEntity } from "../types.js";
 import type { System } from "./types.js";
@@ -15,14 +15,14 @@ function isViewerTarget(target: EffectTarget): target is ViewerEntity {
 	return Boolean((target as ViewerEntity).viewer);
 }
 
-export function createSpotlightSystem(ctx: EffectContext): System {
+export function createSpotlightSystem(ctx: RenderContext): System {
 	let view: SpotlightView | undefined;
 
 	function clear(): void {
 		view?.sprite.destroy();
 		view?.label.destroy();
 		view = undefined;
-		ctx.spotlightLayer.removeChildren();
+		ctx.render.layers.spotlight.removeChildren();
 	}
 
 	function ensureView(): SpotlightView {
@@ -38,30 +38,30 @@ export function createSpotlightSystem(ctx: EffectContext): System {
 			},
 		});
 		label.anchor.set(0.5, 1);
-		ctx.spotlightLayer.addChild(sprite);
-		ctx.spotlightLayer.addChild(label);
+		ctx.render.layers.spotlight.addChild(sprite);
+		ctx.render.layers.spotlight.addChild(label);
 		view = { sprite, label };
 		return view;
 	}
 
 	const system = (): void => {
-		const focus = ctx.camera.camera.focus;
+		const focus = ctx.render.camera.camera.focus;
 		const target = focus?.target;
 		if (
-			ctx.layout.mode !== "background" ||
+			ctx.game.viewport.layout.mode !== "background" ||
 			!target ||
 			!isViewerTarget(target)
 		) {
 			clear();
 			return;
 		}
-		const source = ctx.registry.sprites.get(target);
+		const source = ctx.render.registry.sprites.get(target);
 		if (!source || source.textures.length === 0) {
 			clear();
 			return;
 		}
 
-		const { layout } = ctx;
+		const { layout } = ctx.game.viewport;
 		const active = ensureView();
 		const center = layout.windowCenter;
 		const texture = source.texture;

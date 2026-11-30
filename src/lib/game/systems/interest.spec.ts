@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { reactToViewer } from "../interest/signals.js";
-import { makeEntity, makeGameContext } from "../testing.js";
+import { makeEntity, makeGameRuntime } from "../testing.js";
 import type { Entity, Worker } from "../types.js";
 import { createInterestSystem } from "./interest.js";
 
@@ -25,7 +25,7 @@ function workerEntity(state: Worker["state"]): Entity {
 describe("interest source system", () => {
 	it("adds interest from the start of the action, including while walking", () => {
 		const entity = workerEntity("walking");
-		const ctx = makeGameContext([entity]);
+		const ctx = makeGameRuntime([entity]);
 		const system = createInterestSystem(ctx);
 
 		system(0.016);
@@ -35,9 +35,9 @@ describe("interest source system", () => {
 	it("decays chat reactions over time", () => {
 		let now = 0;
 		const entity = workerEntity("working");
-		const ctx = makeGameContext([entity], {
-			now: () => now * 1000,
-			seconds: () => now,
+		const ctx = makeGameRuntime([entity], {
+			nowMs: () => now * 1000,
+			nowSec: () => now,
 		});
 		const system = createInterestSystem(ctx);
 
@@ -53,7 +53,7 @@ describe("interest source system", () => {
 	it("ignores reactions from viewers without an active action", () => {
 		const entity = workerEntity("walking");
 		entity.worker!.phaseIndex = 1;
-		const ctx = makeGameContext([entity]);
+		const ctx = makeGameRuntime([entity]);
 
 		reactToViewer(ctx.world, entity, 0);
 		expect(entity.interest).toBeUndefined();

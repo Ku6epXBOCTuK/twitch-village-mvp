@@ -1,22 +1,22 @@
 import { logger } from "#lib/logger.js";
 import { cameraStep } from "../camera.js";
-import type { EffectContext } from "../render-context.js";
+import type { RenderContext } from "../render-context.js";
 import type { SystemFactory } from "./types.js";
 
 const LOG_INTERVAL = 1;
 
-export const createCameraSystem: SystemFactory<EffectContext> = (ctx) => {
+export const createCameraSystem: SystemFactory<RenderContext> = (ctx) => {
 	let logTimer = 0;
 
 	return (dt) => {
-		const state = ctx.camera.camera;
-		cameraStep(state, dt, ctx.layout.content);
-		ctx.worldLayer.scale.set(state.zoom);
-		ctx.worldLayer.x = Math.round(
-			ctx.screen.width / 2 - state.center.x * state.zoom,
+		const state = ctx.render.camera.camera;
+		cameraStep(state, dt, ctx.game.viewport.layout.content);
+		ctx.render.layers.world.scale.set(state.zoom);
+		ctx.render.layers.world.x = Math.round(
+			ctx.game.viewport.screen.width / 2 - state.center.x * state.zoom,
 		);
-		ctx.worldLayer.y = Math.round(
-			ctx.screen.height / 2 - state.center.y * state.zoom,
+		ctx.render.layers.world.y = Math.round(
+			ctx.game.viewport.screen.height / 2 - state.center.y * state.zoom,
 		);
 
 		logTimer += dt;

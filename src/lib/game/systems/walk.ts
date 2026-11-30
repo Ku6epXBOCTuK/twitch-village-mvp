@@ -5,14 +5,15 @@ import {
 	WALK_MIN_SPEED,
 	WALK_MIN_TURN_TIME,
 } from "../config.js";
+import type { GameRuntime } from "../context.js";
 import { visibleBounds } from "../viewport.js";
 import type { SystemFactory } from "./types.js";
 
-export const createWalkSystem: SystemFactory = (ctx) => {
+export const createWalkSystem: SystemFactory<GameRuntime> = (ctx) => {
 	const walkers = ctx.world.with("walker", "position", "size");
 
 	return (dt) => {
-		const bounds = visibleBounds(ctx.layout.content);
+		const bounds = visibleBounds(ctx.viewport.layout.content);
 		for (const entity of walkers) {
 			if (entity.worker?.state === "working") continue;
 
@@ -37,13 +38,13 @@ export const createWalkSystem: SystemFactory = (ctx) => {
 			entity.walker.timer -= dt;
 
 			if (entity.walker.timer <= 0) {
-				entity.walker.heading = ctx.rng() * Math.PI * 2;
+				entity.walker.heading = ctx.rng.next() * Math.PI * 2;
 				entity.walker.direction = Math.cos(entity.walker.heading) < 0 ? -1 : 1;
 				entity.walker.speed =
-					WALK_MIN_SPEED + ctx.rng() * (WALK_MAX_SPEED - WALK_MIN_SPEED);
+					WALK_MIN_SPEED + ctx.rng.next() * (WALK_MAX_SPEED - WALK_MIN_SPEED);
 				entity.walker.timer =
 					WALK_MIN_TURN_TIME +
-					ctx.rng() * (WALK_MAX_TURN_TIME - WALK_MIN_TURN_TIME);
+					ctx.rng.next() * (WALK_MAX_TURN_TIME - WALK_MIN_TURN_TIME);
 			}
 
 			entity.position.x +=

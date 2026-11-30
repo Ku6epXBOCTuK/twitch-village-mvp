@@ -7,7 +7,7 @@ import {
 } from "pixi.js";
 import type { GameAssets } from "./assets.js";
 import { ensureCamera } from "./camera.js";
-import type { GameContext } from "./context.js";
+import type { GameRuntime } from "./context.js";
 import { createEffectRunner } from "./effects/runner.js";
 import type { EffectRunner } from "./effects/types.js";
 import type { CameraEntity, Entity } from "./types.js";
@@ -22,25 +22,26 @@ export interface RenderRegistry {
 	labels: WeakMap<Entity, BitmapText>;
 }
 
-export function createRenderRegistry(): RenderRegistry {
-	return { sprites: new WeakMap(), labels: new WeakMap() };
+export interface RenderLayers {
+	content: Container;
+	world: Container;
+	spotlight: Container;
+	window: Container;
+	mask: Graphics;
 }
 
-export interface EffectContext extends GameContext {
-	app: Pick<RenderApp, "stage">;
-	contentLayer: Container;
-	worldLayer: Container;
-	spotlightLayer: Container;
-	windowLayer: Container;
-	contentMask: Graphics;
-	registry: RenderRegistry;
-	camera: CameraEntity;
-}
-
-export interface RenderContext extends EffectContext {
+export interface RenderRuntime {
 	app: RenderApp;
 	assets: GameAssets;
+	layers: RenderLayers;
+	registry: RenderRegistry;
+	camera: CameraEntity;
 	effects: EffectRunner;
+}
+
+export interface RenderContext {
+	game: GameRuntime;
+	render: RenderRuntime;
 }
 
 export interface GameRenderPort {
@@ -48,60 +49,63 @@ export interface GameRenderPort {
 	assets: GameAssets;
 }
 
-export function syncLayoutLayers(ctx: EffectContext): void {
-	const { layout } = ctx;
+export function createRenderRegistry(): RenderRegistry {
+	return { sprites: new WeakMap(), labels: new WeakMap() };
+}
+
+export function syncLayoutLayers(ctx: RenderContext): void {
+	const { layout } = ctx.game.viewport;
 	const content = layout.content;
-	ctx.contentLayer.x = layout.offset.x;
-	ctx.contentLayer.y = layout.offset.y;
-	ctx.contentMask.clear();
-	ctx.contentMask
+	ctx.render.layers.content.x = layout.offset.x;
+	ctx.render.layers.content.y = layout.offset.y;
+	ctx.render.layers.mask.clear();
+	ctx.render.layers.mask
 		.rect(content.x, content.y, content.width, content.height)
 		.fill(0xffffff);
 }
 
 export function createRenderContext(
-	ctx: GameContext,
-	render: GameRenderPort,
+	game: GameRuntime,
+	renderPort: GameRenderPort,
 ): RenderContext {
-	const contentMask = new Graphics();
-	const contentLayer = new Container();
-	const worldLayer = new Container();
-	const spotlightLayer = new Container();
-	const windowLayer = new Container();
-	contentLayer.addChild(worldLayer);
-	contentLayer.mask = contentMask;
-	render.app.stage.addChild(contentLayer);
-	render.app.stage.addChild(spotlightLayer);
-	render.app.stage.addChild(windowLayer);
-	const effectCtx: EffectContext = {
-		...ctx,
-		app: render.app,
-		contentLayer,
-		worldLayer,
-		spotlightLayer,
-		windowLayer,
-		contentMask,
-		registry: createRenderRegistry(),
-		camera: ensureCamera(ctx),
+	const mask = new Graphics();
+	const content = new Container();
+	const world = new Container();
+	const spotlight = new Container();
+	const window = new Container();
+	content.addChild(world);
+	content.mask = mask;
+	renderPort.app.stage.addChild(content);
+	renderPort.app.stage.addChild(spotlight);
+	renderPort.app.stage.addChild(window);
+
+	const layers: RenderLayers = { content, world, spotlight, window, mask };
+	const camera = ensureCamera(game);
+	const ctx: RenderContext = {
+		game,
+		render: {
+			app: renderPort.app,
+			assets: renderPort.assets,
+			layers,
+			registry: createRenderRegistry(),
+			camera,
+			effects: undefined as unknown as EffectRunner,
+		},
 	};
-	syncLayoutLayers(effectCtx);
-	const effects = createEffectRunner(effectCtx);
-	return {
-		...effectCtx,
-		app: render.app,
-		assets: render.assets,
-		effects,
-	};
+	ctx.render.effects = createEffectRunner(ctx);
+	syncLayoutLayers(ctx);
+	return ctx;
 }
 
-export function disposeRenderLayers(ctx: EffectContext): void {
-	ctx.contentLayer.mask = null;
-	ctx.contentLayer.removeFromParent();
-	ctx.contentLayer.destroy({ children: true });
-	ctx.spotlightLayer.removeFromParent();
-	ctx.spotlightLayer.destroy({ children: true });
-	ctx.windowLayer.removeFromParent();
-	ctx.windowLayer.destroy({ children: true });
-	ctx.contentMask.removeFromParent();
-	ctx.contentMask.destroy();
+export function disposeRenderLayers(ctx: RenderContext): void {
+	const { layers } = ctx.render;
+	layers.content.mask = null;
+	layers.content.removeFromParent();
+	layers.content.destroy({ children: true });
+	layers.spotlight.removeFromParent();
+	layers.spotlight.destroy({ children: true });
+	layers.window.removeFromParent();
+	layers.window.destroy({ children: true });
+	layers.mask.removeFromParent();
+	layers.mask.destroy();
 }

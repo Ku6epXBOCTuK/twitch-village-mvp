@@ -1,9 +1,10 @@
 import { VIEWER_LABEL_FONT_SIZE } from "../config.js";
+import type { GameRuntime } from "../context.js";
 import { physicalSizeOf } from "../geometry.js";
 import type { Entity } from "../types.js";
 import type { SystemFactory } from "./types.js";
 
-export const createMeasureSystem: SystemFactory = (ctx) => {
+export const createMeasureSystem: SystemFactory<GameRuntime> = (ctx) => {
 	const viewers = ctx.world.with("viewer", "scale");
 	const measured = new WeakMap<Entity, { user: string; scale: number }>();
 
@@ -18,7 +19,10 @@ export const createMeasureSystem: SystemFactory = (ctx) => {
 				continue;
 			}
 
-			const label = ctx.measureText(entity.viewer.user, VIEWER_LABEL_FONT_SIZE);
+			const label = ctx.text.measure(
+				entity.viewer.user,
+				VIEWER_LABEL_FONT_SIZE,
+			);
 			const physical = physicalSizeOf(entity);
 			entity.size = {
 				width: Math.max(physical.width, label.width),

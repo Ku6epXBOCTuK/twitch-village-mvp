@@ -1,14 +1,14 @@
 import type { AnimatedSprite, Container, Sprite } from "pixi.js";
 import { describe, expect, it, vi } from "vitest";
-import type { EffectContext } from "../render-context.js";
-import { makeEffectContext, makeEntity } from "../testing.js";
+import type { RenderContext } from "../render-context.js";
+import { makeRenderContext, makeEntity } from "../testing.js";
 import type { Entity } from "../types.js";
 import { campfireEffect } from "./catalog.js";
 import { createEffectRunner } from "./runner.js";
 import type { EffectDefinition } from "./types.js";
 
-function context(entities: Entity[]): EffectContext {
-	return makeEffectContext(entities);
+function context(entities: Entity[]): RenderContext {
+	return makeRenderContext(entities);
 }
 
 function register() {
@@ -24,8 +24,9 @@ function register() {
 	return { definition, enter, update, exit };
 }
 
-function spriteOf(ctx: EffectContext): Sprite {
-	return (ctx.worldLayer.children[0] as Container).children[0] as Sprite;
+function spriteOf(ctx: RenderContext): Sprite {
+	return (ctx.render.layers.world.children[0] as Container)
+		.children[0] as Sprite;
 }
 
 describe("effect runner", () => {
@@ -47,7 +48,7 @@ describe("effect runner", () => {
 		runner.update(0.5);
 		expect(exit).toHaveBeenCalledTimes(definition.phases.length);
 		expect(runner.isPlaying(definition)).toBe(false);
-		expect(ctx.app.stage.children).toHaveLength(0);
+		expect(ctx.render.app.stage.children).toHaveLength(0);
 
 		runner.dispose();
 	});
@@ -62,7 +63,7 @@ describe("effect runner", () => {
 		const runner = createEffectRunner(ctx);
 		runner.play(definition, target);
 
-		ctx.world.clear();
+		ctx.game.world.clear();
 		runner.update(0.1);
 
 		expect(exit).toHaveBeenCalledTimes(1);
@@ -83,7 +84,7 @@ describe("effect runner", () => {
 		expect(runner.playAt(campfireEffect, { x: 0, y: 0 })).toBe(true);
 		expect(runner.playAt(campfireEffect, { x: 0, y: 0 })).toBe(false);
 
-		const layer = ctx.worldLayer.children[0] as Container;
+		const layer = ctx.render.layers.world.children[0] as Container;
 		expect(layer.children[0]).toBeDefined();
 		const sprite = layer.children[0] as AnimatedSprite;
 		runner.update(0.5);
@@ -92,10 +93,10 @@ describe("effect runner", () => {
 
 		expect(sprite.currentFrame).not.toBe(first);
 		expect(runner.isPlaying(campfireEffect)).toBe(true);
-		expect(ctx.app.stage.children).toHaveLength(0);
+		expect(ctx.render.app.stage.children).toHaveLength(0);
 
 		runner.stop(campfireEffect);
-		expect(ctx.worldLayer.children).toHaveLength(0);
+		expect(ctx.render.layers.world.children).toHaveLength(0);
 		runner.dispose();
 	});
 
@@ -103,7 +104,7 @@ describe("effect runner", () => {
 		const ctx = context([]);
 		const runner = createEffectRunner(ctx);
 		runner.playAt(campfireEffect, { x: 0, y: 0 });
-		ctx.world.clear();
+		ctx.game.world.clear();
 		runner.update(0.1);
 
 		expect(runner.isPlaying(campfireEffect)).toBe(true);
@@ -134,18 +135,18 @@ describe("effect runner", () => {
 	it("does not change the camera while running effects", () => {
 		const ctx = context([]);
 		const target = makeEntity({ position: { x: 100, y: 100 } });
-		ctx.world.add(target);
+		ctx.game.world.add(target);
 		const definition: EffectDefinition = {
 			phases: [{ duration: 0.5, actions: [] }],
 		};
 		const runner = createEffectRunner(ctx);
-		const before = { ...ctx.camera.camera.center };
+		const before = { ...ctx.render.camera.camera.center };
 
 		runner.play(definition, target);
 		runner.update(0.5);
 
-		expect(ctx.camera.camera.center).toEqual(before);
-		expect(ctx.worldLayer.scale.x).toBe(ctx.camera.camera.zoom);
+		expect(ctx.render.camera.camera.center).toEqual(before);
+		expect(ctx.render.layers.world.scale.x).toBe(ctx.render.camera.camera.zoom);
 		runner.dispose();
 	});
 });

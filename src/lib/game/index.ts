@@ -1,15 +1,17 @@
 export type { GameAssets } from "./assets.js";
 export {
-	createGameContext,
-	type GameContext,
-	type GameContextOptions,
+	createGameRuntime,
+	type GameRuntime,
+	type GameRuntimeOptions,
 } from "./context.js";
 export { createGameCore, type GameCore } from "./core.js";
 export {
 	createRenderContext,
-	type EffectContext,
 	type RenderApp,
 	type RenderContext,
+	type RenderLayers,
+	type RenderRegistry,
+	type RenderRuntime,
 } from "./render-context.js";
 export { createGameRenderer, type GameRenderer } from "./renderer.js";
 export {

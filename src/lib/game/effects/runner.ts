@@ -1,7 +1,7 @@
 import { Container } from "pixi.js";
 import type { FxParams } from "../fx/types.js";
 import { anchorEntity } from "../geometry.js";
-import type { EffectContext } from "../render-context.js";
+import type { RenderContext } from "../render-context.js";
 import type { EffectTarget, Entity } from "../types.js";
 import type {
 	EffectAction,
@@ -23,7 +23,7 @@ interface ActiveEffect {
 	runtime: EffectRuntime;
 }
 
-export function createEffectRunner(ctx: EffectContext): EffectRunner {
+export function createEffectRunner(ctx: RenderContext): EffectRunner {
 	const active = new Map<EffectDefinition, ActiveEffect>();
 
 	const phaseOf = (effect: ActiveEffect) => effect.phases[effect.phaseIndex];
@@ -60,8 +60,17 @@ export function createEffectRunner(ctx: EffectContext): EffectRunner {
 		const layer = new Container();
 		parent.addChild(layer);
 		const runtime: EffectRuntime = {
-			ctx,
-			camera: ctx.camera.camera,
+			read: {
+				world: ctx.game.world,
+				viewport: ctx.game.viewport,
+				camera: ctx.render.camera.camera,
+				registry: ctx.render.registry,
+			},
+			commands: {
+				requestFocus(focusTarget) {
+					ctx.game.world.add({ focusRequest: { target: focusTarget } });
+				},
+			},
 			layer,
 			target,
 			params,
@@ -91,7 +100,7 @@ export function createEffectRunner(ctx: EffectContext): EffectRunner {
 	return {
 		play(definition, target) {
 			if (!definition.phases.length || active.has(definition)) return false;
-			return start(definition, target, target, ctx.windowLayer);
+			return start(definition, target, target, ctx.render.layers.window);
 		},
 
 		playAt(definition, position, params) {
@@ -100,7 +109,7 @@ export function createEffectRunner(ctx: EffectContext): EffectRunner {
 				definition,
 				anchorEntity(position),
 				undefined,
-				ctx.worldLayer,
+				ctx.render.layers.world,
 				params,
 			);
 		},
@@ -120,7 +129,10 @@ export function createEffectRunner(ctx: EffectContext): EffectRunner {
 
 		update(dt) {
 			for (const [definition, effect] of active) {
-				if (effect.tracked && !ctx.world.entities.includes(effect.tracked)) {
+				if (
+					effect.tracked &&
+					!ctx.game.world.entities.includes(effect.tracked)
+				) {
 					cancel(effect);
 					active.delete(definition);
 					continue;

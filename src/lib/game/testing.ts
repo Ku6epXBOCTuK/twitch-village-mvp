@@ -2,12 +2,12 @@ import { Container, Graphics, Texture } from "pixi.js";
 import type { GameAssets } from "./assets.js";
 import { ensureCamera } from "./camera.js";
 import {
-	createGameContext,
-	type GameContext,
-	type GameContextOptions,
+	createGameRuntime,
+	type GameRuntime,
+	type GameRuntimeOptions,
 } from "./context.js";
 import type { GameLevel } from "./level.js";
-import { createRenderRegistry, type EffectContext } from "./render-context.js";
+import { createRenderRegistry, type RenderContext } from "./render-context.js";
 import type { GameSettingsOverrides } from "./settings.js";
 import type { ForestTree } from "./tiles/forest.js";
 import { createRng, generateMap } from "./tiles/index.js";
@@ -27,43 +27,75 @@ export function makeGameLevel(forest: readonly ForestTree[] = []): GameLevel {
 	return { terrain: generateMap(16, 16, createRng(1)), forest };
 }
 
-type EffectContextOverrides = Partial<Omit<EffectContext, "settings">> & {
-	settings?: GameSettingsOverrides;
-};
-
-export function makeGameContext(
+export function makeGameRuntime(
 	entities: Entity[] = [],
-	overrides: Partial<GameContextOptions> = {},
-): GameContext {
-	const ctx = createGameContext({
+	overrides: Partial<GameRuntimeOptions> = {},
+): GameRuntime {
+	const game = createGameRuntime({
 		screen: { width: 800, height: 600 },
 		profiles: { upsert: () => {}, get: () => undefined },
 		level: makeGameLevel(),
-		now: () => 0,
+		nowMs: () => 0,
 		rng: () => 0.5,
 		measureText: () => ({ width: 10, height: 10 }),
 		...overrides,
 	});
-	for (const entity of entities) ctx.world.add(entity);
-	return ctx;
+	for (const entity of entities) game.world.add(entity);
+	return game;
 }
 
-export function makeEffectContext(
+type RenderContextOverrides = Partial<
+	Omit<RenderContext["render"], "camera">
+> & {
+	game?: GameRuntime;
+	settings?: GameSettingsOverrides;
+	layout?: GameRuntimeOptions["layout"];
+	screen?: GameRuntimeOptions["screen"];
+};
+
+export function makeRenderContext(
 	entities: Entity[] = [],
-	{ settings, ...rest }: EffectContextOverrides = {},
-): EffectContext {
-	const ctx = makeGameContext(entities, { settings });
+	{
+		game: providedGame,
+		settings,
+		layout,
+		screen,
+		...renderOverrides
+	}: RenderContextOverrides = {},
+): RenderContext {
+	const game =
+		providedGame ??
+		makeGameRuntime(entities, {
+			settings,
+			...(layout ? { layout } : {}),
+			...(screen ? { screen } : {}),
+		});
+	const camera = ensureCamera(game);
 	return {
-		...ctx,
-		contentLayer: new Container(),
-		worldLayer: new Container(),
-		spotlightLayer: new Container(),
-		windowLayer: new Container(),
-		contentMask: new Graphics(),
-		app: { stage: new Container() },
-		registry: createRenderRegistry(),
-		camera: ensureCamera(ctx),
-		...rest,
+		game,
+		render: {
+			app: { stage: new Container(), renderer: { render: () => {} } },
+			assets: makeGameAssets(),
+			layers: {
+				content: new Container(),
+				world: new Container(),
+				spotlight: new Container(),
+				window: new Container(),
+				mask: new Graphics(),
+			},
+			registry: createRenderRegistry(),
+			camera,
+			effects: {
+				play: () => false,
+				playAt: () => false,
+				stop: () => {},
+				stopAll: () => {},
+				isPlaying: () => false,
+				update: () => {},
+				dispose: () => {},
+			},
+			...renderOverrides,
+		},
 	};
 }
 

@@ -8,8 +8,8 @@ export const createAnimalRenderSystem = (
 	rng: () => number = Math.random,
 ) =>
 	createAnimatedSpriteLayer(ctx, rng, {
-		entities: ctx.world.with("animal", "position", "scale", "walker"),
-		texturesFor: (entity) => ctx.assets.animals[entity.animal],
+		entities: ctx.game.world.with("animal", "position", "scale", "walker"),
+		texturesFor: (entity) => ctx.render.assets.animals[entity.animal],
 		speedFor: () => ANIMAL_ANIMATION_SPEED,
 		flip: -1,
 		scaleFor: (entity) => spriteScaleOf(entity),

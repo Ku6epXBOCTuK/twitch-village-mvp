@@ -28,7 +28,7 @@ export function createAnimatedSpriteLayer<E extends AnimatedEntity>(
 	options: AnimatedSpritesOptions<E>,
 ): System {
 	const { entities, texturesFor, speedFor, flip, scaleFor, labelFor } = options;
-	const { sprites, labels } = ctx.registry;
+	const { sprites, labels } = ctx.render.registry;
 	const appliedDirection = new Map<E, 1 | -1>();
 	const appliedClip = new Map<E, Texture[]>();
 	const animations = new Map<E, AnimationState>();
@@ -53,8 +53,8 @@ export function createAnimatedSpriteLayer<E extends AnimatedEntity>(
 			labels.set(entity, label);
 		}
 
-		ctx.worldLayer.addChild(sprite);
-		if (label) ctx.worldLayer.addChild(label);
+		ctx.render.layers.world.addChild(sprite);
+		if (label) ctx.render.layers.world.addChild(label);
 	});
 
 	const unsubscribeRemoved = entities.onEntityRemoved.subscribe((entity) => {

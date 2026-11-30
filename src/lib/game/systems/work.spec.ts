@@ -12,7 +12,7 @@ import {
 	WORK_DURATION,
 	WORK_FETCH_WATER_DURATION,
 } from "../config.js";
-import { makeEntity, makeGameContext, makeGameLevel } from "../testing.js";
+import { makeEntity, makeGameRuntime, makeGameLevel } from "../testing.js";
 import type { Entity, Position, WorkKind } from "../types.js";
 import { JOB_RECIPES } from "../work/recipes.js";
 import { createWorkSystem } from "./work.js";
@@ -55,7 +55,7 @@ function arrive(entity: Entity, target: Position) {
 describe("work system", () => {
 	it("keeps walking until the viewer reaches the quarry point", () => {
 		const entity = workerEntity("mine");
-		const system = createWorkSystem(makeGameContext([entity]));
+		const system = createWorkSystem(makeGameRuntime([entity]));
 
 		system(0.016);
 
@@ -65,7 +65,7 @@ describe("work system", () => {
 
 	it("starts the phase at the target and stops the walk", () => {
 		const entity = workerEntity("plant");
-		const system = createWorkSystem(makeGameContext([entity]));
+		const system = createWorkSystem(makeGameRuntime([entity]));
 		system(0.016);
 		arrive(entity, BED_POINTS[0]);
 
@@ -79,7 +79,7 @@ describe("work system", () => {
 
 	it("continues on a neighbouring quarry point after the phase is finished", () => {
 		const entity = workerEntity("mine");
-		const system = createWorkSystem(makeGameContext([entity]));
+		const system = createWorkSystem(makeGameRuntime([entity]));
 		system(0.016);
 		arrive(entity, QUARRY_POINTS[0]);
 		system(0.016);
@@ -102,7 +102,7 @@ describe("work system", () => {
 				lastSeen: 0,
 			},
 		});
-		const system = createWorkSystem(makeGameContext([first, second]));
+		const system = createWorkSystem(makeGameRuntime([first, second]));
 
 		system(0.016);
 
@@ -120,7 +120,7 @@ describe("work system", () => {
 				lastSeen: 0,
 			},
 		});
-		const system = createWorkSystem(makeGameContext([miner, planter]));
+		const system = createWorkSystem(makeGameRuntime([miner, planter]));
 
 		system(0.016);
 
@@ -130,7 +130,7 @@ describe("work system", () => {
 
 	it("fetches water before watering the same point and moves on", () => {
 		const entity = workerEntity("plant");
-		const system = createWorkSystem(makeGameContext([entity]));
+		const system = createWorkSystem(makeGameRuntime([entity]));
 		system(0.016);
 		arrive(entity, BED_POINTS[0]);
 		system(0.016);
@@ -168,7 +168,7 @@ describe("work system", () => {
 		const firstTree = { x: 1150, y: 700 };
 		const secondTree = { x: 1250, y: 740 };
 		const entity = workerEntity("chop", { position: { x: 1050, y: 700 } });
-		const ctx = makeGameContext([entity], {
+		const ctx = makeGameRuntime([entity], {
 			level: makeGameLevel([
 				{ ...firstTree, kind: "small", frame: 0, scale: 1 },
 				{ ...secondTree, kind: "small", frame: 0, scale: 1 },
@@ -213,7 +213,7 @@ describe("work system", () => {
 		const entity = workerEntity("chop", {
 			position: { x: tree.x - 8, y: tree.y },
 		});
-		const ctx = makeGameContext([entity], {
+		const ctx = makeGameRuntime([entity], {
 			level: makeGameLevel([{ ...tree, kind: "small", frame: 0, scale: 1 }]),
 		});
 
@@ -231,7 +231,7 @@ describe("work system", () => {
 		const entity = workerEntity("chop", {
 			position: { x: tree.x + 8, y: tree.y },
 		});
-		const ctx = makeGameContext([entity], {
+		const ctx = makeGameRuntime([entity], {
 			level: makeGameLevel([{ ...tree, kind: "small", frame: 0, scale: 1 }]),
 		});
 
@@ -257,7 +257,7 @@ describe("work system", () => {
 		};
 		try {
 			const entity = workerEntity(customKind);
-			const system = createWorkSystem(makeGameContext([entity]));
+			const system = createWorkSystem(makeGameRuntime([entity]));
 			system(0.016);
 			arrive(entity, BED_POINTS[0]);
 
@@ -285,7 +285,7 @@ describe("work system", () => {
 				y: QUARRY_POINTS[0].y,
 			},
 		});
-		const system = createWorkSystem(makeGameContext([entity]));
+		const system = createWorkSystem(makeGameRuntime([entity]));
 		system(0.016);
 		system(0.016);
 

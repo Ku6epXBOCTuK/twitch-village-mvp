@@ -3,14 +3,14 @@ import { autotile, TILE_SIZE } from "../tiles/index.js";
 import type { RenderSystemFactory, System } from "./types.js";
 
 export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
-	const grid = ctx.level.terrain;
+	const grid = ctx.game.level.terrain;
 	const tiles = autotile(grid);
 
 	const tileLayer = new Container();
 	for (let y = 0; y < grid.height; y++) {
 		for (let x = 0; x < grid.width; x++) {
 			const tile = tiles[y * grid.width + x];
-			const sprite = new Sprite(ctx.assets.tiles[tile.tile]);
+			const sprite = new Sprite(ctx.render.assets.tiles[tile.tile]);
 			sprite.position.set(x * TILE_SIZE, y * TILE_SIZE);
 			tileLayer.addChild(sprite);
 		}
@@ -22,7 +22,7 @@ export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
 		resolution: 1,
 	});
 	texture.source.scaleMode = "nearest";
-	ctx.app.renderer.render({
+	ctx.render.app.renderer.render({
 		container: tileLayer,
 		target: texture,
 		clear: true,
@@ -31,15 +31,15 @@ export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
 	tileLayer.destroy({ children: true });
 
 	const bakedMap = new Sprite(texture);
-	ctx.worldLayer.addChildAt(bakedMap, 0);
+	ctx.render.layers.world.addChildAt(bakedMap, 0);
 
 	const forestLayer = new Container();
 	forestLayer.sortableChildren = false;
-	for (const tree of ctx.level.forest) {
+	for (const tree of ctx.game.level.forest) {
 		const texture =
 			tree.kind === "large"
-				? ctx.assets.trees.large
-				: ctx.assets.trees.small[tree.frame];
+				? ctx.render.assets.trees.large
+				: ctx.render.assets.trees.small[tree.frame];
 		const sprite = new Sprite(texture);
 		sprite.anchor.set(0.5, 1);
 		sprite.position.set(tree.x, tree.y);
@@ -49,7 +49,7 @@ export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
 		forestLayer.addChild(sprite);
 	}
 	forestLayer.sortChildren();
-	ctx.worldLayer.addChildAt(forestLayer, 1);
+	ctx.render.layers.world.addChildAt(forestLayer, 1);
 
 	const system: System = () => {};
 

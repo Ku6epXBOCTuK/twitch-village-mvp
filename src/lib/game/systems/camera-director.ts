@@ -1,4 +1,5 @@
 import { logger } from "#lib/logger.js";
+import type { GameRuntime } from "../context.js";
 import { ensureDirector } from "../interest/director.js";
 import {
 	clusterInterests,
@@ -7,12 +8,12 @@ import {
 } from "../interest/model.js";
 import type { SystemFactory } from "./types.js";
 
-export const createCameraDirectorSystem: SystemFactory = (ctx) => {
+export const createCameraDirectorSystem: SystemFactory<GameRuntime> = (ctx) => {
 	const cfg = ctx.settings.camera;
 
 	return () => {
 		const entity = ensureDirector(ctx);
-		const now = ctx.seconds();
+		const now = ctx.clock.nowSec();
 		const views: InterestView[] = [];
 		for (const candidate of ctx.world.with("interest", "position", "scale")) {
 			views.push({

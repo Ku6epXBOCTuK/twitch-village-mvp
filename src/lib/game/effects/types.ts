@@ -1,16 +1,29 @@
 import type { Container } from "pixi.js";
+import type { World } from "miniplex";
 import type { FxParams } from "../fx/types.js";
-import type { EffectContext } from "../render-context.js";
-import type { CameraState, EffectTarget, Position } from "../types.js";
+import type { RenderRegistry } from "../render-context.js";
+import type { Viewport } from "../runtime/ports.js";
+import type { CameraState, EffectTarget, Entity, Position } from "../types.js";
+
+export interface EffectReadPorts {
+	readonly world: World<Entity>;
+	readonly viewport: Viewport;
+	readonly camera: CameraState;
+	readonly registry: RenderRegistry;
+}
+
+export interface EffectCommands {
+	requestFocus(target: EffectTarget): void;
+}
 
 export interface EffectRuntime {
-	ctx: EffectContext;
-	camera: CameraState;
-	layer: Container;
-	target: EffectTarget;
-	params?: FxParams;
-	channels: Map<string, number>;
-	resources: Map<string, Container>;
+	readonly read: EffectReadPorts;
+	readonly commands: EffectCommands;
+	readonly layer: Container;
+	readonly target: EffectTarget;
+	readonly params?: FxParams;
+	readonly channels: Map<string, number>;
+	readonly resources: Map<string, Container>;
 }
 
 export interface EffectAction {

@@ -1,7 +1,7 @@
 import type { World } from "miniplex";
 import { randomAnimalKind } from "./animals.js";
 import { VIEWER_LIMIT } from "./config.js";
-import type { GameContext } from "./context.js";
+import type { GameRuntime } from "./context.js";
 import { reactToViewer } from "./interest/signals.js";
 import { captureProfile } from "./profiles.js";
 import { spawnAnimal as createAnimal, spawnViewer } from "./spawn.js";
@@ -27,7 +27,7 @@ export interface GameCore {
 }
 
 export function createGameCore(
-	ctx: GameContext,
+	ctx: GameRuntime,
 	systems: readonly System[],
 ): GameCore {
 	const assignJob = (userId: string, kind: WorkKind) => {
@@ -55,10 +55,10 @@ export function createGameCore(
 		},
 
 		spawnAnimal: (kind?: AnimalKind) =>
-			createAnimal(ctx, kind ?? randomAnimalKind(ctx.rng)),
+			createAnimal(ctx, kind ?? randomAnimalKind(ctx.rng.next)),
 
 		joinViewer: (identity: ViewerIdentity, options?: { bot?: boolean }) => {
-			const now = ctx.now();
+			const now = ctx.clock.nowMs();
 			const existing = findViewer(ctx.world, identity.userId);
 			if (existing) {
 				existing.viewer.user = identity.user;
@@ -100,7 +100,7 @@ export function createGameCore(
 
 		react: (userId) => {
 			const entity = findViewer(ctx.world, userId);
-			if (entity) reactToViewer(ctx.world, entity, ctx.seconds());
+			if (entity) reactToViewer(ctx.world, entity, ctx.clock.nowSec());
 		},
 
 		removeBots: () => {

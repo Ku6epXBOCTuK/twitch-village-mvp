@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { createGameContext } from "./context.js";
+import { createGameRuntime } from "./context.js";
 import { defaultSettings } from "./settings.js";
 import { makeGameLevel } from "./testing.js";
 
-describe("createGameContext", () => {
+describe("createGameRuntime", () => {
 	it("keeps the injected level instead of creating terrain", () => {
 		const level = makeGameLevel();
-		const ctx = createGameContext({
+		const ctx = createGameRuntime({
 			screen: { width: 800, height: 600 },
 			profiles: { upsert: () => {}, get: () => undefined },
 			level,
@@ -19,7 +19,7 @@ describe("createGameContext", () => {
 
 	it("merges partial settings with the defaults", () => {
 		const overrides = { viewerScale: 3, camera: { slot: 9 } };
-		const ctx = createGameContext({
+		const ctx = createGameRuntime({
 			screen: { width: 800, height: 600 },
 			settings: overrides,
 			profiles: { upsert: () => {}, get: () => undefined },

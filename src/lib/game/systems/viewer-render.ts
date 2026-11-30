@@ -14,7 +14,7 @@ export const createViewerRenderSystem = (
 	ctx: RenderContext,
 	rng: () => number = Math.random,
 ) => {
-	const walkTextures = ctx.assets.player.walkRight;
+	const walkTextures = ctx.render.assets.player.walkRight;
 
 	BitmapFont.install({
 		name: VIEWER_LABEL_FONT,
@@ -27,14 +27,14 @@ export const createViewerRenderSystem = (
 	});
 
 	return createAnimatedSpriteLayer(ctx, rng, {
-		entities: ctx.world.with("viewer", "position", "scale", "walker"),
+		entities: ctx.game.world.with("viewer", "position", "scale", "walker"),
 		texturesFor: (entity) => {
 			const action =
 				entity.worker?.state === "working" ? entity.worker.action : undefined;
 			if (!action) return walkTextures;
 			return action === "idle"
-				? ctx.assets.player.idleFront
-				: ctx.assets.playerActions[action];
+				? ctx.render.assets.player.idleFront
+				: ctx.render.assets.playerActions[action];
 		},
 		speedFor: (textures) =>
 			textures === walkTextures

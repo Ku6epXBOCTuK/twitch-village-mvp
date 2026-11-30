@@ -1,5 +1,5 @@
 import type { World } from "miniplex";
-import type { GameContext } from "../context.js";
+import type { GameRuntime } from "../context.js";
 import type { Director, DirectorEntity, Entity } from "../types.js";
 
 export function createDirectorState(now: number): Director {
@@ -11,11 +11,11 @@ export function findDirector(world: World<Entity>): DirectorEntity | undefined {
 	return undefined;
 }
 
-export function ensureDirector(ctx: GameContext): DirectorEntity {
+export function ensureDirector(ctx: GameRuntime): DirectorEntity {
 	const existing = findDirector(ctx.world);
 	if (existing) return existing;
 
 	return ctx.world.add({
-		director: createDirectorState(ctx.seconds()),
+		director: createDirectorState(ctx.clock.nowSec()),
 	});
 }

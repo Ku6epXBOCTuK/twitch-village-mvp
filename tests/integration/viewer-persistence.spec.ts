@@ -7,7 +7,7 @@ import {
 } from "#lib/features/persistence/port.js";
 import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
 import { VIEWER_TIMEOUT_MS } from "#lib/game/config.js";
-import { createGameContext } from "#lib/game/context.js";
+import { createGameRuntime } from "#lib/game/context.js";
 import { createGameCore } from "#lib/game/core.js";
 import { createProfileSync } from "#lib/game/profile-sync.js";
 import { spawnStoredViewers } from "#lib/game/profiles.js";
@@ -60,11 +60,11 @@ function createGame(
 		},
 	});
 	let now = 1_000_000;
-	const ctx = createGameContext({
+	const ctx = createGameRuntime({
 		screen: { width: 800, height: 600 },
 		profiles: viewerStore,
 		level: makeGameLevel(),
-		now: () => now,
+		nowMs: () => now,
 		rng: () => 0.5,
 		measureText: () => ({ width: 10, height: 10 }),
 	});

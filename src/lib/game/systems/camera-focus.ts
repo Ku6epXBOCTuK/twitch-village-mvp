@@ -14,17 +14,17 @@ import {
 	FOCUS_ZOOM,
 } from "../config.js";
 import { findDirector } from "../interest/director.js";
-import type { EffectContext } from "../render-context.js";
+import type { RenderContext } from "../render-context.js";
 import type { EffectTarget } from "../types.js";
 import { mapScale } from "../viewport.js";
 import type { SystemFactory } from "./types.js";
 
 function enterFocusPhase(
-	ctx: EffectContext,
+	ctx: RenderContext,
 	phase: number,
 	target: EffectTarget,
 ): void {
-	const state = ctx.camera.camera;
+	const state = ctx.render.camera.camera;
 	switch (phase) {
 		case 0:
 			cameraPanTo(state, target, FOCUS_PHASES[0]);
@@ -33,7 +33,7 @@ function enterFocusPhase(
 			cameraZoomTo(state, FOCUS_ZOOM, FOCUS_PHASES[1]);
 			break;
 		case 3:
-			cameraZoomTo(state, mapScale(ctx.screen), FOCUS_PHASES[3]);
+			cameraZoomTo(state, mapScale(ctx.game.viewport.screen), FOCUS_PHASES[3]);
 			break;
 		case 4:
 			cameraPanHome(state, FOCUS_PHASES[4]);
@@ -41,11 +41,11 @@ function enterFocusPhase(
 	}
 }
 
-export const createCameraFocusSystem: SystemFactory<EffectContext> = (ctx) => {
+export const createCameraFocusSystem: SystemFactory<RenderContext> = (ctx) => {
 	return (dt) => {
-		const state = ctx.camera.camera;
-		const requests = [...ctx.world.with("focusRequest")];
-		for (const request of requests) ctx.world.remove(request);
+		const state = ctx.render.camera.camera;
+		const requests = [...ctx.game.world.with("focusRequest")];
+		for (const request of requests) ctx.game.world.remove(request);
 
 		const request = requests.at(-1);
 		if (request) {
@@ -64,8 +64,8 @@ export const createCameraFocusSystem: SystemFactory<EffectContext> = (ctx) => {
 		}
 
 		if (state.focus) {
-			if (!ctx.world.entities.includes(state.focus.target)) {
-				cameraReset(state, ctx.screen);
+			if (!ctx.game.world.entities.includes(state.focus.target)) {
+				cameraReset(state, ctx.game.viewport.screen);
 			} else {
 				const focus = state.focus;
 				focus.elapsed += dt;
@@ -83,11 +83,11 @@ export const createCameraFocusSystem: SystemFactory<EffectContext> = (ctx) => {
 			return;
 		}
 
-		const director = findDirector(ctx.world);
+		const director = findDirector(ctx.game.world);
 		const generation = director?.director.generation ?? -1;
 		const target = director?.director.focusEntity;
 		const followed =
-			target && ctx.world.entities.includes(target) ? target : undefined;
+			target && ctx.game.world.entities.includes(target) ? target : undefined;
 		if (
 			state.tracked &&
 			state.tracked.generation === generation &&
@@ -97,7 +97,7 @@ export const createCameraFocusSystem: SystemFactory<EffectContext> = (ctx) => {
 		}
 
 		if (!followed) {
-			cameraReset(state, ctx.screen);
+			cameraReset(state, ctx.game.viewport.screen);
 			state.tracked = { target: undefined, generation };
 			return;
 		}
@@ -111,7 +111,7 @@ export const createCameraFocusSystem: SystemFactory<EffectContext> = (ctx) => {
 		cameraPanTo(state, followed, CAMERA_DRIFT_PAN);
 		cameraZoomTo(
 			state,
-			mapScale(ctx.screen) * CAMERA_DRIFT_ZOOM,
+			mapScale(ctx.game.viewport.screen) * CAMERA_DRIFT_ZOOM,
 			CAMERA_DRIFT_ZOOM_TIME,
 		);
 	};

@@ -5,7 +5,7 @@ import {
 	WATER_SOURCE_POSITION,
 	WORK_POINT_GROUPS,
 } from "../config.js";
-import type { GameContext } from "../context.js";
+import type { GameRuntime } from "../context.js";
 import { physicalSizeOf } from "../geometry.js";
 import type {
 	Entity,
@@ -20,7 +20,7 @@ import { visibleBounds } from "../viewport.js";
 type ScaledEntity = With<Entity, "scale">;
 
 function pointTarget(
-	ctx: GameContext,
+	ctx: GameRuntime,
 	entity: Entity,
 	worker: Worker,
 	kind: WorkPointKind,
@@ -57,13 +57,13 @@ function pointTarget(
 }
 
 function treeTarget(
-	ctx: GameContext,
+	ctx: GameRuntime,
 	entity: ScaledEntity,
 	worker: Worker,
 ): WorkTarget | undefined {
 	if (worker.targetRef?.kind === "tree") return worker.targetRef;
 
-	const bounds = visibleBounds(ctx.layout.content);
+	const bounds = visibleBounds(ctx.viewport.layout.content);
 	const margin = physicalSizeOf(entity).height / 2;
 	let nearest: Position | undefined;
 	let best = Infinity;
@@ -106,7 +106,7 @@ function treeTarget(
 }
 
 export function resolveWorkTarget(
-	ctx: GameContext,
+	ctx: GameRuntime,
 	entity: ScaledEntity,
 	worker: Worker,
 	phase: WorkPhase,

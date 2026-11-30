@@ -1,12 +1,13 @@
 import { logger } from "#lib/logger.js";
+import type { GameRuntime } from "../context.js";
 import { currentWorkInterest } from "../interest/signals.js";
 import type { SystemFactory } from "./types.js";
 
-export const createInterestSystem: SystemFactory = (ctx) => {
+export const createInterestSystem: SystemFactory<GameRuntime> = (ctx) => {
 	const chatTau = ctx.settings.camera.chatTau;
 
 	return (dt) => {
-		const now = ctx.seconds();
+		const now = ctx.clock.nowSec();
 		const decay = Math.exp(-Math.max(0, dt) / chatTau);
 
 		for (const entity of ctx.world.with("worker")) {

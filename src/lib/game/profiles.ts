@@ -5,21 +5,21 @@ import {
 } from "#lib/domain/viewer-record.js";
 import { logger } from "#lib/logger.js";
 import { VIEWER_TIMEOUT_MS } from "./config.js";
-import type { GameContext } from "./context.js";
+import type { GameRuntime } from "./context.js";
 import { spawnViewer } from "./spawn.js";
 import { applyViewerState } from "./viewer-state.js";
 import { findViewer } from "./viewers.js";
 
-export function captureProfile(ctx: GameContext, viewer: ViewerProfile): void {
+export function captureProfile(ctx: GameRuntime, viewer: ViewerProfile): void {
 	if (viewer.bot) return;
-	ctx.profiles.upsert([{ ...viewer, updatedAt: ctx.now() }]);
+	ctx.profiles.upsert([{ ...viewer, updatedAt: ctx.clock.nowMs() }]);
 }
 
 export function spawnStoredViewers(
-	ctx: GameContext,
+	ctx: GameRuntime,
 	records: readonly ViewerRecord[],
 ): void {
-	const now = ctx.now();
+	const now = ctx.clock.nowMs();
 	for (const profile of records) {
 		if (findViewer(ctx.world, profile.userId)) continue;
 
