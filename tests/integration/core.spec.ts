@@ -10,7 +10,10 @@ import {
 	WORK_FETCH_WATER_DURATION,
 	WORK_WALK_SPEED,
 } from "#lib/game/config.js";
-import { createGameRuntime } from "#lib/game/context.js";
+import {
+	createGameRuntime,
+	createViewportController,
+} from "#lib/game/context.js";
 import { createGameCore } from "#lib/game/core.js";
 import { campfireEffect } from "#lib/game/effects/catalog.js";
 import { fxModules } from "#lib/game/fx/catalog.js";
@@ -34,7 +37,7 @@ function makeLevel() {
 
 function makeCore() {
 	const ctx = createGameRuntime({
-		screen: { width: 800, height: 600 },
+		viewport: createViewportController({ width: 800, height: 600 }).view,
 		profiles: { upsert: () => {}, get: () => undefined },
 		level: makeLevel(),
 		rng: () => 0.5,
@@ -220,13 +223,14 @@ describe("ambient effects", () => {
 			renderer: { render() {} },
 		};
 		const assets = makeGameAssets();
+		const viewport = createViewportController(app.screen);
 		const ctx = createGameRuntime({
-			screen: app.screen,
+			viewport: viewport.view,
 			profiles: { upsert: () => {}, get: () => undefined },
 			level: makeLevel(),
 			measureText: () => ({ width: 0, height: 0 }),
 		});
-		const renderCtx = createRenderContext(ctx, { app, assets });
+		const renderCtx = createRenderContext(ctx, { app, assets }, viewport);
 		const renderer = createGameRenderer(renderCtx);
 		const core = createGameCore(ctx, createLogicSystems(ctx));
 

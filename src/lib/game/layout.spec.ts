@@ -1,23 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
 	BACKGROUND_STRIP_HEIGHT,
 	DESIGN_HEIGHT,
 	DESIGN_WIDTH,
 } from "./config.js";
-import {
-	createLayout,
-	setWidgetMode,
-	syncScreen,
-	toggleWidgetMode,
-	toWindow,
-} from "./layout.js";
+import { deriveLayout, toWindow } from "./layout.js";
+import { createViewportController } from "./runtime/viewport-controller.js";
 
 const design = { width: DESIGN_WIDTH, height: DESIGN_HEIGHT };
 const center = { x: DESIGN_WIDTH / 2, y: DESIGN_HEIGHT / 2 };
 
-describe("widget layout", () => {
+describe("deriveLayout", () => {
 	it("active mode fills the whole window", () => {
-		const layout = createLayout(design, "active");
+		const layout = deriveLayout(design, "active");
 		expect(layout.content).toEqual({
 			x: 0,
 			y: 0,
@@ -30,7 +25,7 @@ describe("widget layout", () => {
 	});
 
 	it("background mode draws a bottom strip for the design size", () => {
-		const layout = createLayout(design, "background");
+		const layout = deriveLayout(design, "background");
 		expect(layout.content).toEqual({
 			x: 0,
 			y: DESIGN_HEIGHT - BACKGROUND_STRIP_HEIGHT,
@@ -52,7 +47,7 @@ describe("widget layout", () => {
 			width: DESIGN_WIDTH * (4 / 3),
 			height: DESIGN_HEIGHT * (4 / 3),
 		};
-		const layout = createLayout(screen, "background");
+		const layout = deriveLayout(screen, "background");
 		const scale = screen.width / DESIGN_WIDTH;
 		expect(layout.scale).toBeCloseTo(scale);
 		expect(layout.content.height).toBe(
@@ -61,33 +56,63 @@ describe("widget layout", () => {
 		expect(layout.content.y).toBe(screen.height - layout.content.height);
 	});
 
-	it("recomputes on resize without losing mode", () => {
-		const layout = createLayout(design, "background");
+	it("converts world-screen points to window space", () => {
+		const active = deriveLayout(design, "active");
+		expect(toWindow(active, center)).toEqual(center);
+		const background = deriveLayout(design, "background");
+		expect(toWindow(background, center)).toEqual({
+			x: center.x,
+			y: center.y + (DESIGN_HEIGHT - BACKGROUND_STRIP_HEIGHT / 2 - center.y),
+		});
+	});
+});
+
+describe("ViewportController", () => {
+	it("syncs screen without losing mode and notifies subscribers", () => {
+		const controller = createViewportController(design, "background");
+		const listener = vi.fn();
+		controller.subscribe(listener);
+
 		const resized = {
 			width: DESIGN_WIDTH * (2 / 3),
 			height: DESIGN_HEIGHT * (2 / 3),
 		};
-		syncScreen(layout, resized);
-		expect(layout.mode).toBe("background");
-		expect(layout.content.width).toBe(resized.width);
-		expect(layout.content.height).toBe(
+		controller.syncScreen(resized);
+
+		expect(listener).toHaveBeenCalledTimes(1);
+		expect(controller.view.screen).toEqual(resized);
+		expect(controller.view.layout.mode).toBe("background");
+		expect(controller.view.layout.content.width).toBe(resized.width);
+		expect(controller.view.layout.content.height).toBe(
 			Math.round(BACKGROUND_STRIP_HEIGHT * (resized.width / DESIGN_WIDTH)),
 		);
-		expect(layout.content.y).toBe(resized.height - layout.content.height);
+		expect(controller.view.layout.content.y).toBe(
+			resized.height - controller.view.layout.content.height,
+		);
 	});
 
-	it("toggles mode and converts world-screen points to window space", () => {
-		const layout = createLayout(design, "active");
-		expect(toWindow(layout, center)).toEqual(center);
-		toggleWidgetMode(layout);
-		expect(layout.mode).toBe("background");
-		const at = toWindow(layout, center);
-		expect(at).toEqual({
-			x: center.x,
-			y: center.y + (DESIGN_HEIGHT - BACKGROUND_STRIP_HEIGHT / 2 - center.y),
-		});
-		setWidgetMode(layout, "active");
-		const point = { x: 1, y: 2 };
-		expect(toWindow(layout, point)).toEqual(point);
+	it("toggles and sets mode through the controller API", () => {
+		const controller = createViewportController(design, "active");
+		expect(controller.view.layout.mode).toBe("active");
+
+		controller.toggleMode();
+		expect(controller.view.layout.mode).toBe("background");
+
+		controller.setMode("active");
+		expect(controller.view.layout.mode).toBe("active");
+	});
+
+	it("skips no-op updates and supports unsubscribe", () => {
+		const controller = createViewportController(design, "active");
+		const listener = vi.fn();
+		const unsubscribe = controller.subscribe(listener);
+
+		controller.syncScreen(design);
+		controller.setMode("active");
+		expect(listener).not.toHaveBeenCalled();
+
+		unsubscribe();
+		controller.setMode("background");
+		expect(listener).not.toHaveBeenCalled();
 	});
 });

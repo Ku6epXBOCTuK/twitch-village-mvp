@@ -3,15 +3,18 @@ import type { GameAssets } from "./assets.js";
 import { ensureCamera } from "./camera.js";
 import {
 	createGameRuntime,
+	createViewportController,
 	type GameRuntime,
 	type GameRuntimeOptions,
+	type ViewportController,
 } from "./context.js";
+import type { WidgetMode } from "./layout.js";
 import type { GameLevel } from "./level.js";
 import { createRenderRegistry, type RenderContext } from "./render-context.js";
 import type { GameSettingsOverrides } from "./settings.js";
 import type { ForestTree } from "./tiles/forest.js";
 import { createRng, generateMap } from "./tiles/index.js";
-import type { BodyEntity, Entity } from "./types.js";
+import type { BodyEntity, Entity, Size } from "./types.js";
 
 export function makeEntity(overrides: Partial<Entity> = {}): BodyEntity {
 	return {
@@ -27,12 +30,30 @@ export function makeGameLevel(forest: readonly ForestTree[] = []): GameLevel {
 	return { terrain: generateMap(16, 16, createRng(1)), forest };
 }
 
+export function makeViewportController(
+	screen: Size = { width: 800, height: 600 },
+	mode: WidgetMode = "active",
+): ViewportController {
+	return createViewportController(screen, mode);
+}
+
+type GameRuntimeTestOverrides = Partial<
+	Omit<GameRuntimeOptions, "viewport">
+> & {
+	viewport?: GameRuntimeOptions["viewport"];
+	screen?: Size;
+	mode?: WidgetMode;
+};
+
 export function makeGameRuntime(
 	entities: Entity[] = [],
-	overrides: Partial<GameRuntimeOptions> = {},
+	{ screen, mode, viewport, ...overrides }: GameRuntimeTestOverrides = {},
 ): GameRuntime {
+	const resolvedViewport =
+		viewport ??
+		createViewportController(screen ?? { width: 800, height: 600 }, mode).view;
 	const game = createGameRuntime({
-		screen: { width: 800, height: 600 },
+		viewport: resolvedViewport,
 		profiles: { upsert: () => {}, get: () => undefined },
 		level: makeGameLevel(),
 		nowMs: () => 0,
@@ -49,8 +70,9 @@ type RenderContextOverrides = Partial<
 > & {
 	game?: GameRuntime;
 	settings?: GameSettingsOverrides;
-	layout?: GameRuntimeOptions["layout"];
-	screen?: GameRuntimeOptions["screen"];
+	viewport?: GameRuntimeOptions["viewport"];
+	screen?: Size;
+	mode?: WidgetMode;
 };
 
 export function makeRenderContext(
@@ -58,8 +80,9 @@ export function makeRenderContext(
 	{
 		game: providedGame,
 		settings,
-		layout,
+		viewport,
 		screen,
+		mode,
 		...renderOverrides
 	}: RenderContextOverrides = {},
 ): RenderContext {
@@ -67,8 +90,9 @@ export function makeRenderContext(
 		providedGame ??
 		makeGameRuntime(entities, {
 			settings,
-			...(layout ? { layout } : {}),
+			...(viewport ? { viewport } : {}),
 			...(screen ? { screen } : {}),
+			...(mode ? { mode } : {}),
 		});
 	const camera = ensureCamera(game);
 	return {

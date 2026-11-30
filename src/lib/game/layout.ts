@@ -8,86 +8,72 @@ import type { Position, Size } from "./types.js";
 export type WidgetMode = "active" | "background";
 
 export interface ViewportRect {
-	x: number;
-	y: number;
-	width: number;
-	height: number;
+	readonly x: number;
+	readonly y: number;
+	readonly width: number;
+	readonly height: number;
 }
 
-export interface WidgetLayout {
-	mode: WidgetMode;
-	screen: Size;
-	content: ViewportRect;
-	readonly design: Size;
-	scale: number;
-	offset: Position;
-	windowCenter: Position;
-	contentCenter: Position;
+export interface LayoutView {
+	readonly mode: WidgetMode;
+	readonly content: Readonly<ViewportRect>;
+	readonly design: Readonly<Size>;
+	readonly scale: number;
+	readonly offset: Readonly<Position>;
+	readonly windowCenter: Readonly<Position>;
+	readonly contentCenter: Readonly<Position>;
 }
 
-export function createLayout(
+export const DEFAULT_DESIGN: Readonly<Size> = {
+	width: DESIGN_WIDTH,
+	height: DESIGN_HEIGHT,
+};
+
+export function deriveLayout(
 	screen: Size,
 	mode: WidgetMode = "active",
-	design: Size = { width: DESIGN_WIDTH, height: DESIGN_HEIGHT },
-): WidgetLayout {
-	const layout: WidgetLayout = {
-		mode,
-		screen: { width: screen.width, height: screen.height },
-		content: { x: 0, y: 0, width: 0, height: 0 },
-		design: { ...design },
-		scale: 1,
-		offset: { x: 0, y: 0 },
-		windowCenter: { x: 0, y: 0 },
-		contentCenter: { x: 0, y: 0 },
-	};
-	applyLayout(layout);
-	return layout;
-}
-
-function applyLayout(layout: WidgetLayout): void {
-	const screenWidth = Math.max(1, layout.screen.width);
-	const screenHeight = Math.max(1, layout.screen.height);
-	layout.scale = Math.min(
-		screenWidth / layout.design.width,
-		screenHeight / layout.design.height,
+	design: Readonly<Size> = DEFAULT_DESIGN,
+): LayoutView {
+	const screenWidth = Math.max(1, screen.width);
+	const screenHeight = Math.max(1, screen.height);
+	const scale = Math.min(
+		screenWidth / design.width,
+		screenHeight / design.height,
 	);
-	if (layout.mode === "background") {
-		const stripHeight = Math.round(BACKGROUND_STRIP_HEIGHT * layout.scale);
-		layout.content = {
-			x: 0,
-			y: screenHeight - stripHeight,
-			width: screenWidth,
-			height: stripHeight,
-		};
-	} else {
-		layout.content = { x: 0, y: 0, width: screenWidth, height: screenHeight };
-	}
-	layout.windowCenter = { x: screenWidth / 2, y: screenHeight / 2 };
-	layout.contentCenter = {
-		x: layout.content.x + layout.content.width / 2,
-		y: layout.content.y + layout.content.height / 2,
+	const content: ViewportRect =
+		mode === "background"
+			? (() => {
+					const stripHeight = Math.round(BACKGROUND_STRIP_HEIGHT * scale);
+					return {
+						x: 0,
+						y: screenHeight - stripHeight,
+						width: screenWidth,
+						height: stripHeight,
+					};
+				})()
+			: { x: 0, y: 0, width: screenWidth, height: screenHeight };
+	const windowCenter: Position = { x: screenWidth / 2, y: screenHeight / 2 };
+	const contentCenter: Position = {
+		x: content.x + content.width / 2,
+		y: content.y + content.height / 2,
 	};
-	layout.offset = {
-		x: layout.contentCenter.x - layout.windowCenter.x,
-		y: layout.contentCenter.y - layout.windowCenter.y,
+	return {
+		mode,
+		content,
+		design: { width: design.width, height: design.height },
+		scale,
+		offset: {
+			x: contentCenter.x - windowCenter.x,
+			y: contentCenter.y - windowCenter.y,
+		},
+		windowCenter,
+		contentCenter,
 	};
 }
 
-export function syncScreen(layout: WidgetLayout, screen: Size): void {
-	layout.screen.width = screen.width;
-	layout.screen.height = screen.height;
-	applyLayout(layout);
-}
-
-export function setWidgetMode(layout: WidgetLayout, mode: WidgetMode): void {
-	layout.mode = mode;
-	applyLayout(layout);
-}
-
-export function toggleWidgetMode(layout: WidgetLayout): void {
-	setWidgetMode(layout, layout.mode === "background" ? "active" : "background");
-}
-
-export function toWindow(layout: WidgetLayout, point: Position): Position {
+export function toWindow(
+	layout: Readonly<LayoutView>,
+	point: Position,
+): Position {
 	return { x: point.x + layout.offset.x, y: point.y + layout.offset.y };
 }

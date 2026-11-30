@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createGameRuntime } from "./context.js";
+import { createGameRuntime, createViewportController } from "./context.js";
 import { defaultSettings } from "./settings.js";
 import { makeGameLevel } from "./testing.js";
 
@@ -7,7 +7,7 @@ describe("createGameRuntime", () => {
 	it("keeps the injected level instead of creating terrain", () => {
 		const level = makeGameLevel();
 		const ctx = createGameRuntime({
-			screen: { width: 800, height: 600 },
+			viewport: createViewportController({ width: 800, height: 600 }).view,
 			profiles: { upsert: () => {}, get: () => undefined },
 			level,
 			measureText: () => ({ width: 0, height: 0 }),
@@ -20,7 +20,7 @@ describe("createGameRuntime", () => {
 	it("merges partial settings with the defaults", () => {
 		const overrides = { viewerScale: 3, camera: { slot: 9 } };
 		const ctx = createGameRuntime({
-			screen: { width: 800, height: 600 },
+			viewport: createViewportController({ width: 800, height: 600 }).view,
 			settings: overrides,
 			profiles: { upsert: () => {}, get: () => undefined },
 			level: makeGameLevel(),

@@ -66,7 +66,7 @@ export function createSpotlightSystem(ctx: RenderContext): System {
 		const center = layout.windowCenter;
 		const texture = source.texture;
 		const baseHeight = texture.height || VIEWER_LABEL_FONT_SIZE;
-		const scale = spotlightDisplayHeight(layout) / baseHeight;
+		const scale = spotlightDisplayHeight(ctx.game.viewport) / baseHeight;
 		const sourceScale = Math.abs(source.scale.y) || 1;
 		const direction = source.scale.x < 0 ? -1 : 1;
 

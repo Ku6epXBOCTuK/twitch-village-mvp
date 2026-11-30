@@ -91,7 +91,7 @@ export function shadeBackground(
 				const at = focusPoint(runtime);
 				let radius: number;
 				if (isSpotlighted(runtime)) {
-					radius = spotlightHoleRadius(viewport.layout);
+					radius = spotlightHoleRadius(viewport);
 				} else {
 					radius = Math.max(
 						48,

@@ -1,5 +1,4 @@
 import { World } from "miniplex";
-import { createLayout, type WidgetLayout } from "../layout.js";
 import type { GameLevel } from "../level.js";
 import { type GameSettingsOverrides, resolveSettings } from "../settings.js";
 import type { Entity, Size } from "../types.js";
@@ -13,8 +12,7 @@ import type {
 } from "./ports.js";
 
 export interface GameRuntimeOptions {
-	screen: Size;
-	layout?: WidgetLayout;
+	viewport: Viewport;
 	settings?: GameSettingsOverrides;
 	profiles: ProfileStore;
 	level: GameLevel;
@@ -35,10 +33,6 @@ function createRng(next: () => number): Rng {
 	return { next };
 }
 
-function createViewport(screen: Size, layout: WidgetLayout): Viewport {
-	return { screen, layout };
-}
-
 function createTextMeasure(
 	measure: (text: string, fontSize: number) => Size,
 ): TextMeasure {
@@ -48,14 +42,12 @@ function createTextMeasure(
 export function createGameRuntime(options: GameRuntimeOptions): GameRuntime {
 	const nowMs = options.nowMs ?? Date.now;
 	const nowSec = options.nowSec ?? (() => nowMs() / 1000);
-	const screen = options.screen;
-	const layout = options.layout ?? createLayout(screen);
 
 	return {
 		world: new World<Entity>(),
 		clock: createClock(nowMs, nowSec),
 		rng: createRng(options.rng ?? Math.random),
-		viewport: createViewport(screen, layout),
+		viewport: options.viewport,
 		settings: resolveSettings(options.settings),
 		profiles: options.profiles,
 		level: options.level,

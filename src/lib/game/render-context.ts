@@ -10,6 +10,8 @@ import { ensureCamera } from "./camera.js";
 import type { GameRuntime } from "./context.js";
 import { createEffectRunner } from "./effects/runner.js";
 import type { EffectRunner } from "./effects/types.js";
+import type { Viewport } from "./runtime/ports.js";
+import type { ViewportController } from "./runtime/viewport-controller.js";
 import type { CameraEntity, Entity } from "./types.js";
 
 export interface RenderApp {
@@ -53,20 +55,23 @@ export function createRenderRegistry(): RenderRegistry {
 	return { sprites: new WeakMap(), labels: new WeakMap() };
 }
 
-export function syncLayoutLayers(ctx: RenderContext): void {
-	const { layout } = ctx.game.viewport;
+function syncLayoutLayers(layers: RenderLayers, viewport: Viewport): void {
+	const { layout } = viewport;
 	const content = layout.content;
-	ctx.render.layers.content.x = layout.offset.x;
-	ctx.render.layers.content.y = layout.offset.y;
-	ctx.render.layers.mask.clear();
-	ctx.render.layers.mask
+	layers.content.x = layout.offset.x;
+	layers.content.y = layout.offset.y;
+	layers.mask.clear();
+	layers.mask
 		.rect(content.x, content.y, content.width, content.height)
 		.fill(0xffffff);
 }
 
+const viewportSubscriptions = new WeakMap<RenderContext, () => void>();
+
 export function createRenderContext(
 	game: GameRuntime,
 	renderPort: GameRenderPort,
+	viewport?: ViewportController,
 ): RenderContext {
 	const mask = new Graphics();
 	const content = new Container();
@@ -93,11 +98,19 @@ export function createRenderContext(
 		},
 	};
 	ctx.render.effects = createEffectRunner(ctx);
-	syncLayoutLayers(ctx);
+	syncLayoutLayers(layers, game.viewport);
+	if (viewport) {
+		viewportSubscriptions.set(
+			ctx,
+			viewport.subscribe((view) => syncLayoutLayers(layers, view)),
+		);
+	}
 	return ctx;
 }
 
 export function disposeRenderLayers(ctx: RenderContext): void {
+	viewportSubscriptions.get(ctx)?.();
+	viewportSubscriptions.delete(ctx);
 	const { layers } = ctx.render;
 	layers.content.mask = null;
 	for (const layer of [layers.world, layers.spotlight, layers.window]) {

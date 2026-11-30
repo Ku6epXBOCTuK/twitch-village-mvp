@@ -1,3 +1,7 @@
+export {
+	createGameRuntime,
+	type GameRuntimeOptions,
+} from "./runtime/game-runtime.js";
 export type {
 	Clock,
 	GameRuntime,
@@ -7,6 +11,6 @@ export type {
 	Viewport,
 } from "./runtime/ports.js";
 export {
-	createGameRuntime,
-	type GameRuntimeOptions,
-} from "./runtime/game-runtime.js";
+	createViewportController,
+	type ViewportController,
+} from "./runtime/viewport-controller.js";

@@ -1,8 +1,7 @@
 import { AnimatedSprite, BitmapFont, BitmapText, Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import { VIEWER_LABEL_FONT_SIZE } from "../config.js";
-import { createLayout } from "../layout.js";
-import { makeRenderContext, makeEntity } from "../testing.js";
+import { makeEntity, makeRenderContext } from "../testing.js";
 import { createSpotlightSystem } from "./spotlight.js";
 import { VIEWER_LABEL_FONT } from "./viewer-render.js";
 
@@ -18,7 +17,8 @@ describe("spotlight system", () => {
 			chars: [["\u0020", "\u007e"], ["\u0400", "\u04ff"], " "],
 		});
 		const ctx = makeRenderContext([], {
-			layout: createLayout({ width: 1920, height: 1080 }, "background"),
+			screen: { width: 1920, height: 1080 },
+			mode: "background",
 		});
 		const identity = {
 			userId: "1",

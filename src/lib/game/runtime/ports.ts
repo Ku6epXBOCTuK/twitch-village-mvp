@@ -1,6 +1,6 @@
 import type { World } from "miniplex";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
-import type { WidgetLayout } from "../layout.js";
+import type { LayoutView } from "../layout.js";
 import type { GameLevel } from "../level.js";
 import type { GameSettings } from "../settings.js";
 import type { Entity, Size } from "../types.js";
@@ -15,8 +15,8 @@ export interface Rng {
 }
 
 export interface Viewport {
-	readonly screen: Size;
-	readonly layout: WidgetLayout;
+	readonly screen: Readonly<Size>;
+	readonly layout: Readonly<LayoutView>;
 }
 
 export interface ProfileStore {
