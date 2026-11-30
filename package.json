@@ -14,7 +14,7 @@
 		"dev": "vite dev --mode dev",
 		"dev:logs": "cross-env VITE_LOG_LEVEL=debug vite dev --mode dev",
 		"build": "vite build",
-		"start": "cross-env ORIGIN=http://localhost:3000 node build-node",
+		"start": "cross-env PORT=45123 node build-node",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",

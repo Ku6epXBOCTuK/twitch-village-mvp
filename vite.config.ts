@@ -25,11 +25,14 @@ function checkAssets(): Plugin {
 	};
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
 	plugins: [
 		checkAssets(),
 		sveltekit({
 			adapter: adapterNode({ out: "build-node" }),
+			...(mode === "production"
+				? { paths: { origin: process.env.ORIGIN ?? "http://localhost:45123" } }
+				: {}),
 			compilerOptions: {
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes("node_modules") ? undefined : true,
@@ -57,4 +60,4 @@ export default defineConfig({
 			},
 		],
 	},
-});
+}));

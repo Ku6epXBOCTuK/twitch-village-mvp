@@ -59,18 +59,20 @@ pnpm dev       # http://localhost:5173
 
 ```sh
 pnpm build
-pnpm start     # http://localhost:3000
+pnpm start     # http://localhost:45123
 ```
 
 Переменные окружения (см. `.env.example`): `SQLITE_PATH` (по умолчанию
-`data/app.db`), `PORT`, `ORIGIN`, `LOG_LEVEL`.
+`data/app.db`), `PORT`, `LOG_LEVEL`. `ORIGIN` читается на этапе `pnpm build` (по
+умолчанию `http://localhost:45123`) и задаёт адрес, под которым SvelteKit
+разрешает remote-запросы. `pnpm start` этот параметр не читает.
 
 ## OBS
 
-Добавь Browser Source с адресом `http://localhost:3000/`. Канал задан константой
-`TWITCH_CHANNEL` в `src/lib/game/config.ts`. Фон страницы прозрачный; размеры
-окна задаются в OBS. Масштаб персонажей можно задать параметром `viewer_scale`
-(0.5–6), например `http://localhost:3000/?viewer_scale=3`.
+Добавь Browser Source с адресом `http://localhost:45123/`. Канал задан
+константой `TWITCH_CHANNEL` в `src/lib/game/config.ts`. Фон страницы прозрачный;
+размеры окна задаются в OBS. Масштаб персонажей можно задать параметром
+`viewer_scale` (0.5–6), например `http://localhost:45123/?viewer_scale=3`.
 
 ## Проверки
 
