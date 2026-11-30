@@ -5,6 +5,7 @@ export const DONOR_LOGINS = new Set<string>([
 	"alexnkdev",
 	"nickname8billions",
 	"Senyaak",
+	"SpizyPie",
 ]);
 
 export function isDonorLogin(login: string): boolean {
