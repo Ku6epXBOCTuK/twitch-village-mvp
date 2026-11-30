@@ -19,10 +19,10 @@ import { createRenderContext } from "#lib/game/render-context.js";
 import { createGameRenderer } from "#lib/game/renderer.js";
 import { createLogicSystems } from "#lib/game/systems/index.js";
 import { makeGameAssets } from "#lib/game/testing.js";
-import { JOB_RECIPES } from "#lib/game/work/recipes.js";
 import { createDefaultTerrain } from "#lib/game/tiles/index.js";
 import type { Entity } from "#lib/game/types.js";
 import { visibleBounds } from "#lib/game/viewport.js";
+import { JOB_RECIPES } from "#lib/game/work/recipes.js";
 
 function makeLevel() {
 	const view = visibleBounds({ width: 800, height: 600 });
@@ -35,7 +35,7 @@ function makeLevel() {
 function makeCore() {
 	const ctx = createGameContext({
 		screen: { width: 800, height: 600 },
-		profiles: { upsert: () => {} },
+		profiles: { upsert: () => {}, get: () => undefined },
 		level: makeLevel(),
 		rng: () => 0.5,
 		measureText: () => ({ width: 0, height: 0 }),
@@ -222,7 +222,7 @@ describe("ambient effects", () => {
 		const assets = makeGameAssets();
 		const ctx = createGameContext({
 			screen: app.screen,
-			profiles: { upsert: () => {} },
+			profiles: { upsert: () => {}, get: () => undefined },
 			level: makeLevel(),
 			measureText: () => ({ width: 0, height: 0 }),
 		});

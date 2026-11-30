@@ -1,12 +1,15 @@
 import { okAsync, type ResultAsync } from "neverthrow";
-import { profileContentKey } from "#lib/domain/viewer.js";
-import type { ViewerRecord } from "#lib/domain/viewer-record.js";
+import {
+	type ViewerRecord,
+	viewerRecordContentKey,
+} from "#lib/domain/viewer-record.js";
 import type { StorageError, StoragePort } from "./port.js";
 
 const KEY = "viewers";
 
 export class ViewerStore {
 	private loading: ResultAsync<ViewerRecord[], StorageError> | null = null;
+	private readonly stored = new Map<string, ViewerRecord>();
 	private readonly pending = new Map<string, ViewerRecord>();
 
 	constructor(private readonly storage: StoragePort<ViewerRecord[]>) {}
@@ -18,17 +21,31 @@ export class ViewerStore {
 		return this.loading;
 	}
 
+	get(userId: string): ViewerRecord | undefined {
+		const pending = this.pending.get(userId);
+		const stored = this.stored.get(userId);
+		if (!pending) return stored;
+		if (!pending.state && stored?.state)
+			return { ...pending, state: stored.state };
+		return pending;
+	}
+
 	upsert(records: readonly ViewerRecord[]): void {
 		for (const record of records) {
+			const existing = this.get(record.userId);
+			const next =
+				record.state === undefined && existing?.state
+					? { ...record, state: existing.state }
+					: record;
 			const current = this.pending.get(record.userId);
 			if (
 				current &&
-				current.updatedAt >= record.updatedAt &&
-				profileContentKey(current) === profileContentKey(record)
+				current.updatedAt >= next.updatedAt &&
+				viewerRecordContentKey(current) === viewerRecordContentKey(next)
 			) {
 				continue;
 			}
-			this.pending.set(record.userId, record);
+			this.pending.set(record.userId, next);
 		}
 	}
 
@@ -51,6 +68,16 @@ export class ViewerStore {
 	}
 
 	private fetch(): ResultAsync<ViewerRecord[], StorageError> {
-		return this.storage.load(KEY);
+		return this.storage.load(KEY).map((records) => {
+			this.stored.clear();
+			for (const record of records) this.stored.set(record.userId, record);
+			for (const [userId, pending] of this.pending) {
+				const stored = this.stored.get(userId);
+				if (!pending.state && stored?.state) {
+					this.pending.set(userId, { ...pending, state: stored.state });
+				}
+			}
+			return records;
+		});
 	}
 }

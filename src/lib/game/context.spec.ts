@@ -8,7 +8,7 @@ describe("createGameContext", () => {
 		const level = makeGameLevel();
 		const ctx = createGameContext({
 			screen: { width: 800, height: 600 },
-			profiles: { upsert: () => {} },
+			profiles: { upsert: () => {}, get: () => undefined },
 			level,
 			measureText: () => ({ width: 0, height: 0 }),
 		});
@@ -22,7 +22,7 @@ describe("createGameContext", () => {
 		const ctx = createGameContext({
 			screen: { width: 800, height: 600 },
 			settings: overrides,
-			profiles: { upsert: () => {} },
+			profiles: { upsert: () => {}, get: () => undefined },
 			level: makeGameLevel(),
 			measureText: () => ({ width: 0, height: 0 }),
 		});

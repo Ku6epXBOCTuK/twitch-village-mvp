@@ -123,4 +123,17 @@ describe("SqliteViewersRepo", () => {
 		expect(repo.load()).toEqual([]);
 		expect(repo.get("invalid")).toBeNull();
 	});
+
+	it("round-trips viewer state", () => {
+		const { repo } = openRepo();
+		const record: ViewerRecord = {
+			...profile(),
+			state: { version: 1, job: "mine" },
+			updatedAt: NOW,
+		};
+
+		repo.upsert([record]);
+
+		expect(repo.get("u1")).toEqual(record);
+	});
 });

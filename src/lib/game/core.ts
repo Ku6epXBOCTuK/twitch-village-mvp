@@ -1,14 +1,15 @@
 import type { World } from "miniplex";
 import { randomAnimalKind } from "./animals.js";
-import { VIEWER_LIMIT, WORK_WALK_SPEED } from "./config.js";
+import { VIEWER_LIMIT } from "./config.js";
 import type { GameContext } from "./context.js";
 import { reactToViewer } from "./interest/signals.js";
 import { captureProfile } from "./profiles.js";
 import { spawnAnimal as createAnimal, spawnViewer } from "./spawn.js";
 import type { System } from "./systems/types.js";
 import type { AnimalKind, Entity, ViewerIdentity, WorkKind } from "./types.js";
+import { applyStoredViewerState, captureViewerState } from "./viewer-state.js";
 import { findViewer } from "./viewers.js";
-import { JOB_RECIPES } from "./work/recipes.js";
+import { assignWorker, cancelWorker } from "./work/assign.js";
 
 export interface GameCore {
 	readonly world: World<Entity>;
@@ -31,34 +32,16 @@ export function createGameCore(
 ): GameCore {
 	const assignJob = (userId: string, kind: WorkKind) => {
 		const entity = findViewer(ctx.world, userId);
-		if (!entity?.position || !entity.walker) return;
-		const speed = entity.worker?.speed ?? entity.walker.speed;
-		entity.walker.speed = WORK_WALK_SPEED;
-		entity.walker.target = undefined;
-		ctx.world.update(entity, "worker", {
-			kind,
-			action: JOB_RECIPES[kind].phases[0].action,
-			phaseIndex: 0,
-			state: "walking",
-			target: undefined,
-			targetRef: undefined,
-			pointIndex: 0,
-			carrying: {},
-			subroutine: undefined,
-			timer: 0,
-			speed,
-		});
+		if (!entity) return;
+		assignWorker(ctx, entity, kind);
+		captureViewerState(ctx, entity);
 	};
 
 	const cancelJob = (userId: string) => {
 		const entity = findViewer(ctx.world, userId);
-		if (!entity?.worker) return;
-		const speed = entity.worker.speed;
-		if (entity.walker) {
-			entity.walker.speed = speed;
-			entity.walker.target = undefined;
-		}
-		ctx.world.removeComponent(entity, "worker");
+		if (!entity) return;
+		cancelWorker(ctx, entity);
+		captureViewerState(ctx, entity);
 	};
 
 	return {
@@ -81,6 +64,7 @@ export function createGameCore(
 				existing.viewer.user = identity.user;
 				existing.viewer.login = identity.login;
 				existing.viewer.lastSeen = now;
+				applyStoredViewerState(ctx, existing, identity.userId);
 				captureProfile(ctx, existing.viewer);
 				return;
 			}
@@ -103,7 +87,8 @@ export function createGameCore(
 				lastSeen: now,
 				bot: options?.bot ?? false,
 			};
-			spawnViewer(ctx, viewer);
+			const entity = spawnViewer(ctx, viewer);
+			applyStoredViewerState(ctx, entity, identity.userId);
 			captureProfile(ctx, viewer);
 		},
 

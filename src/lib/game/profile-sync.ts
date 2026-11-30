@@ -14,6 +14,8 @@ export interface ProfileStore {
 export interface ProfileSyncDeps {
 	store: ProfileStore;
 	spawn: (records: readonly ViewerRecord[]) => void;
+	onLoaded?: (records: readonly ViewerRecord[]) => void;
+	snapshot?: () => void;
 	signal?: AbortSignal;
 }
 
@@ -27,6 +29,7 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 	let running = false;
 	let rerun = false;
 	let pending = false;
+	let loaded = false;
 	let disposed = false;
 	let retryIndex = 0;
 	let retryIn = 0;
@@ -40,6 +43,7 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 		retryIndex += 1;
 		pending = false;
 		rerun = false;
+		loaded = false;
 	};
 
 	const run = async (): Promise<void> => {
@@ -50,16 +54,18 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 		}
 		running = true;
 		try {
-			const loaded = await deps.store.load();
+			const result = await deps.store.load();
 			if (stopped()) return;
 
-			if (loaded.isErr()) {
-				logger.error("[profiles] failed to load profiles", loaded.error.cause);
+			if (result.isErr()) {
+				logger.error("[profiles] failed to load profiles", result.error.cause);
 				scheduleRetry();
 			} else {
 				retryIndex = 0;
 				retryIn = 0;
-				deps.spawn(loaded.value);
+				deps.spawn(result.value);
+				loaded = true;
+				deps.onLoaded?.(result.value);
 
 				if (deps.store.hasPending()) {
 					const saved = await deps.store.flush();
@@ -104,6 +110,7 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 
 		tick(dt) {
 			if (stopped()) return;
+			if (loaded) deps.snapshot?.();
 			if (deps.store.hasPending()) pending = true;
 
 			if (retryIn > 0) {

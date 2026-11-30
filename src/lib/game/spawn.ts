@@ -13,7 +13,13 @@ import {
 	walkExtent,
 } from "./geometry.js";
 import { createInventory } from "./inventory.js";
-import type { BodyEntity, Entity, Viewer, Walker } from "./types.js";
+import type {
+	BodyEntity,
+	Entity,
+	Viewer,
+	ViewerEntity,
+	Walker,
+} from "./types.js";
 import { visibleBounds } from "./viewport.js";
 
 function randomWalkStart(ctx: GameContext, extent: number) {
@@ -55,11 +61,14 @@ function spawnWalker(
 	});
 }
 
-export function spawnViewer(ctx: GameContext, viewer: Viewer): BodyEntity {
+export function spawnViewer(
+	ctx: GameContext,
+	viewer: Viewer,
+): BodyEntity & ViewerEntity {
 	return spawnWalker(ctx, viewerBody(ctx.settings.viewerScale), {
 		viewer,
 		inventory: createInventory(),
-	});
+	}) as BodyEntity & ViewerEntity;
 }
 
 export function spawnAnimal(ctx: GameContext, animal: AnimalKind): BodyEntity {

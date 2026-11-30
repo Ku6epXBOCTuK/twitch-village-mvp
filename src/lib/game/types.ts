@@ -1,5 +1,6 @@
 import type { With } from "miniplex";
 import type { ViewerProfile as Viewer } from "#lib/domain/viewer.js";
+import type { WorkKind } from "#lib/domain/viewer-state.js";
 import type { AnimalKind } from "./animals.js";
 import type { Inventory } from "./inventory.js";
 import type { PlayerAction } from "./player.js";
@@ -9,6 +10,7 @@ export type {
 	ViewerIdentity,
 	ViewerProfile as Viewer,
 } from "#lib/domain/viewer.js";
+export type { WorkKind } from "#lib/domain/viewer-state.js";
 export type { AnimalKind } from "./animals.js";
 export type { FxParams } from "./fx/types.js";
 
@@ -30,7 +32,6 @@ export interface Walker {
 	target?: Position;
 }
 
-export type WorkKind = "mine" | "plant" | "chop";
 export type WorkTargetKind = "bed" | "quarry" | "tree" | "water" | "campfire";
 export type WorkPointKind = "bed" | "quarry";
 export type WorkResource = "water" | "log";

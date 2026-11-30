@@ -37,7 +37,7 @@ export function makeGameContext(
 ): GameContext {
 	const ctx = createGameContext({
 		screen: { width: 800, height: 600 },
-		profiles: { upsert: () => {} },
+		profiles: { upsert: () => {}, get: () => undefined },
 		level: makeGameLevel(),
 		now: () => 0,
 		rng: () => 0.5,

@@ -11,6 +11,7 @@ import type { Entity, Size } from "./types.js";
 
 export interface ProfileWriter {
 	upsert(records: readonly ViewerRecord[]): void;
+	get(userId: string): ViewerRecord | undefined;
 }
 
 export interface GameContextOptions {

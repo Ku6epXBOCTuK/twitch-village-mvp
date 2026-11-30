@@ -28,6 +28,7 @@ import type { GameSettings } from "./settings.js";
 import { createLogicSystems } from "./systems/index.js";
 import { createDefaultTerrain } from "./tiles/index.js";
 import type { Size } from "./types.js";
+import { restoreViewerStates, snapshotViewerStates } from "./viewer-state.js";
 import { visibleBounds } from "./viewport.js";
 
 const MAX_FRAME_MS = 50;
@@ -171,6 +172,8 @@ export async function createGameSession(
 		const sync = createProfileSync({
 			store: viewerStore,
 			spawn: (records) => spawnStoredViewers(ctx, records),
+			onLoaded: (records) => restoreViewerStates(ctx, records),
+			snapshot: () => snapshotViewerStates(ctx),
 			signal,
 		});
 		profileSync = sync;

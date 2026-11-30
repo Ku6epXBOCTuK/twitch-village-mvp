@@ -93,6 +93,30 @@ describe("ViewerStore", () => {
 		expect(store.hasPending()).toBe(false);
 	});
 
+	it("keeps stored state when a profile update has no state", async () => {
+		const withState: ViewerRecord = {
+			...record,
+			state: { version: 1, job: "chop" },
+		};
+		const save = vi.fn(() => okAsync(undefined));
+		const store = new ViewerStore({
+			load: () => okAsync([withState]),
+			save,
+		});
+
+		await store.load();
+		store.upsert([{ ...record, user: "alice2", updatedAt: 2 }]);
+		await store.flush();
+
+		expect(save).toHaveBeenCalledWith("viewers", [
+			expect.objectContaining({
+				userId: "u1",
+				user: "alice2",
+				state: { version: 1, job: "chop" },
+			}),
+		]);
+	});
+
 	it("keeps pending records after a failed flush", async () => {
 		const save = vi
 			.fn()

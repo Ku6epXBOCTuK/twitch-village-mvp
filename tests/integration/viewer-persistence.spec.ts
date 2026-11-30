@@ -13,6 +13,10 @@ import { createProfileSync } from "#lib/game/profile-sync.js";
 import { spawnStoredViewers } from "#lib/game/profiles.js";
 import { createLogicSystems } from "#lib/game/systems/index.js";
 import { makeGameLevel } from "#lib/game/testing.js";
+import {
+	restoreViewerStates,
+	snapshotViewerStates,
+} from "#lib/game/viewer-state.js";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -68,6 +72,8 @@ function createGame(
 	const sync = createProfileSync({
 		store: viewerStore,
 		spawn: (records) => spawnStoredViewers(ctx, records),
+		onLoaded: (records) => restoreViewerStates(ctx, records),
+		snapshot: () => snapshotViewerStates(ctx),
 	});
 	sync.start();
 
@@ -197,6 +203,90 @@ test("a failed save keeps the pending change and writes it after recovery", asyn
 	expect(saved).toHaveLength(2);
 	expect(saved.at(-1)).toEqual([
 		expect.objectContaining({ userId: "u1", user: "alice" }),
+	]);
+	game.dispose();
+	sync.dispose();
+});
+
+test("an assigned job is persisted and restored after restart", async () => {
+	const { game, sync, saved } = createGame();
+
+	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
+	game.assignJob("u1", "chop");
+	sync.tick(0.1);
+	await flush();
+
+	expect(saved.at(-1)).toEqual([
+		expect.objectContaining({
+			userId: "u1",
+			state: { version: 1, job: "chop" },
+		}),
+	]);
+
+	game.dispose();
+	sync.dispose();
+
+	const loaded = saved.at(-1) ?? [];
+	const restarted = createGame({ load: Promise.resolve(loaded) });
+	await flush();
+
+	const [entity] = [...restarted.game.world.with("viewer", "worker")];
+	expect(entity.viewer.userId).toBe("u1");
+	expect(entity.worker.kind).toBe("chop");
+	restarted.game.dispose();
+	restarted.sync.dispose();
+});
+
+test("cancelling a job removes it from persisted state", async () => {
+	const { game, sync, saved } = createGame();
+
+	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
+	game.assignJob("u1", "mine");
+	sync.tick(0.1);
+	await flush();
+
+	game.cancelJob("u1");
+	sync.tick(0.1);
+	await flush();
+
+	expect(saved.at(-1)).toEqual([
+		expect.objectContaining({
+			userId: "u1",
+			state: { version: 1 },
+		}),
+	]);
+	game.dispose();
+	sync.dispose();
+});
+
+test("a chat message during initial load does not override a stored job", async () => {
+	let release: (value: ViewerRecord[]) => void = () => {};
+	const load = new Promise<ViewerRecord[]>((resolve) => {
+		release = resolve;
+	});
+	const stored = storedViewer({
+		lastSeen: 1_000_000 - VIEWER_TIMEOUT_MS * 2,
+		state: { version: 1, job: "plant" },
+	});
+	const { game, sync, saved } = createGame({ load });
+
+	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
+	sync.tick(0.1);
+	await flush();
+	expect(saved).toHaveLength(0);
+
+	release([stored]);
+	await flush();
+	sync.tick(0.1);
+	await flush();
+
+	const [entity] = [...game.world.with("viewer", "worker")];
+	expect(entity.worker.kind).toBe("plant");
+	expect(saved).not.toContainEqual([
+		expect.objectContaining({
+			userId: "u1",
+			state: { version: 1 },
+		}),
 	]);
 	game.dispose();
 	sync.dispose();

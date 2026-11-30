@@ -7,6 +7,7 @@ import { logger } from "#lib/logger.js";
 import { VIEWER_TIMEOUT_MS } from "./config.js";
 import type { GameContext } from "./context.js";
 import { spawnViewer } from "./spawn.js";
+import { applyViewerState } from "./viewer-state.js";
 import { findViewer } from "./viewers.js";
 
 export function captureProfile(ctx: GameContext, viewer: ViewerProfile): void {
@@ -23,7 +24,8 @@ export function spawnStoredViewers(
 		if (findViewer(ctx.world, profile.userId)) continue;
 
 		if (now - profile.lastSeen < VIEWER_TIMEOUT_MS) {
-			spawnViewer(ctx, toViewerProfile(profile));
+			const entity = spawnViewer(ctx, toViewerProfile(profile));
+			applyViewerState(ctx, entity, profile);
 		} else {
 			logger.info(
 				`[viewers] keep ${profile.user} (${profile.userId}) off-screen, idle ${Math.round((now - profile.lastSeen) / 3_600_000)}h`,

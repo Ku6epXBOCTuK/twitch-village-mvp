@@ -1,8 +1,18 @@
 import * as v from "valibot";
-import { type ViewerProfile, viewerProfileSchema } from "./viewer.js";
+import {
+	profileContentKey,
+	type ViewerProfile,
+	viewerProfileSchema,
+} from "./viewer.js";
+import {
+	type ViewerState,
+	viewerStateContentKey,
+	viewerStateSchema,
+} from "./viewer-state.js";
 
 export const viewerRecordSchema = v.object({
 	...viewerProfileSchema.entries,
+	state: v.optional(viewerStateSchema),
 	updatedAt: v.number(),
 });
 
@@ -12,10 +22,19 @@ export const viewerRecordInputSchema = v.strictObject(
 
 export type ViewerRecord = v.InferOutput<typeof viewerRecordSchema>;
 
+export type { ViewerState };
+
 export function toViewerProfile(
 	value: ViewerProfile | ViewerRecord,
 ): ViewerProfile {
 	return v.parse(viewerProfileSchema, value);
+}
+
+export function viewerRecordContentKey(record: ViewerRecord): string {
+	return JSON.stringify([
+		profileContentKey(record),
+		record.state ? viewerStateContentKey(record.state) : null,
+	]);
 }
 
 export function shouldReplace(
@@ -38,10 +57,15 @@ export function upsertViewerRecords(
 	return [...records.values()];
 }
 
+export function parseViewerRecord(raw: unknown): ViewerRecord | null {
+	const result = v.safeParse(viewerRecordSchema, raw);
+	return result.success ? result.output : null;
+}
+
 export function parseViewerRecords(raw: unknown): ViewerRecord[] {
 	if (!Array.isArray(raw)) return [];
 	return raw.flatMap((entry) => {
-		const result = v.safeParse(viewerRecordSchema, entry);
-		return result.success ? [result.output] : [];
+		const record = parseViewerRecord(entry);
+		return record ? [record] : [];
 	});
 }

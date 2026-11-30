@@ -15,6 +15,7 @@ import {
 	toViewerProfile,
 	upsertViewerRecords,
 	type ViewerRecord,
+	viewerRecordContentKey,
 	viewerRecordInputSchema,
 } from "./viewer-record.js";
 
@@ -56,6 +57,16 @@ describe("viewer contract", () => {
 		expect(toViewerProfile(record)).toEqual(profile);
 	});
 
+	it("keeps viewer state in the record content key", () => {
+		const withJob: ViewerRecord = {
+			...record,
+			state: { version: 1, job: "chop" },
+		};
+		expect(viewerRecordContentKey(record)).not.toBe(
+			viewerRecordContentKey(withJob),
+		);
+	});
+
 	it("projects a chat message onto the identity", () => {
 		const message = { ...profile, channel: "c1", text: "hi", isMod: false };
 
@@ -93,6 +104,20 @@ describe("viewer contract", () => {
 
 	it("drops invalid records when decoding storage", () => {
 		expect(parseViewerRecords([record, { userId: "bad" }])).toEqual([record]);
+	});
+
+	it("accepts a record with viewer state", () => {
+		const withState: ViewerRecord = {
+			...record,
+			state: { version: 1, job: "mine" },
+		};
+		expect(parseViewerRecords([withState])).toEqual([withState]);
+	});
+
+	it("drops a record with invalid viewer state", () => {
+		expect(
+			parseViewerRecords([{ ...record, state: { version: 1, job: "fly" } }]),
+		).toEqual([]);
 	});
 
 	it("rejects a malformed profile from storage", () => {

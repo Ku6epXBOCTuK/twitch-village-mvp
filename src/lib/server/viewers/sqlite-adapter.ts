@@ -1,8 +1,9 @@
 import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
-import { parseViewerProfile } from "#lib/domain/viewer.js";
+import * as v from "valibot";
 import {
-	toViewerProfile,
+	parseViewerRecord,
 	type ViewerRecord,
+	viewerRecordSchema,
 } from "#lib/domain/viewer-record.js";
 import type { ViewersRepo } from "#lib/domain/viewers-repo.js";
 import { logger } from "#lib/logger.js";
@@ -13,8 +14,8 @@ type Row = Record<string, SQLOutputValue>;
 
 function decode(row: Row): ViewerRecord | null {
 	try {
-		const profile = parseViewerProfile(JSON.parse(String(row.data)) as unknown);
-		return profile ? { ...profile, updatedAt: Number(row.updated_at) } : null;
+		const record = parseViewerRecord(JSON.parse(String(row.data)) as unknown);
+		return record ? { ...record, updatedAt: Number(row.updated_at) } : null;
 	} catch {
 		return null;
 	}
@@ -22,7 +23,7 @@ function decode(row: Row): ViewerRecord | null {
 
 function decodeData(raw: string) {
 	try {
-		return parseViewerProfile(JSON.parse(raw) as unknown);
+		return parseViewerRecord(JSON.parse(raw) as unknown);
 	} catch {
 		return null;
 	}
@@ -101,12 +102,12 @@ export class SqliteViewersRepo implements ViewersRepo {
 		this.db.exec("BEGIN");
 		try {
 			for (const record of records) {
-				const profile = toViewerProfile(record);
+				const stored = v.parse(viewerRecordSchema, record);
 				insert.run(
 					this.channel,
-					profile.userId,
-					JSON.stringify(profile),
-					record.updatedAt,
+					stored.userId,
+					JSON.stringify(stored),
+					stored.updatedAt,
 				);
 			}
 			this.db.exec("COMMIT");
