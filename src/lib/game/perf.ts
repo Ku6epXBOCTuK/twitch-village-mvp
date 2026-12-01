@@ -1,10 +1,18 @@
 import type { World } from "miniplex";
 import { logger } from "#lib/logger.js";
-import type { SessionApp } from "./session.js";
-import type { Entity } from "./types.js";
+import type { Entity, Size } from "./types.js";
+
+interface PerfHost {
+	screen: Size;
+	ticker: {
+		add(listener: () => void): void;
+		remove(listener: () => void): void;
+	};
+	renderer: unknown;
+}
 
 export function startPerfProbe(
-	app: SessionApp,
+	app: PerfHost,
 	world: World<Entity>,
 ): () => void {
 	if (!import.meta.env.DEV) return () => {};

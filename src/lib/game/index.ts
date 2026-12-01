@@ -30,6 +30,7 @@ export {
 	type GameSession,
 	type GameSessionDeps,
 	type SessionApp,
-} from "./session.js";
+	type SessionPlatform,
+} from "./session/index.js";
 export type { System, SystemFactory, SystemGroup } from "./systems/types.js";
 export type { Entity, Position, Size, Viewer } from "./types.js";

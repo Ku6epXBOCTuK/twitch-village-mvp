@@ -6,7 +6,7 @@ import {
 	createGameSession,
 	type GameSessionDeps,
 	type SessionApp,
-} from "#lib/game/session.js";
+} from "#lib/game/session/index.js";
 import { defaultSettings } from "#lib/game/settings.js";
 import { makeGameAssets } from "#lib/game/testing.js";
 
@@ -41,7 +41,14 @@ function makeDeps(overrides: Partial<GameSessionDeps> = {}): GameSessionDeps {
 describe("game session", () => {
 	test("aborting during asset loading leaves no app or chat", async () => {
 		let release: (assets: GameAssets) => void = () => {};
-		const createApp = vi.fn(async () => fakeApp().app);
+		const destroy = vi.fn();
+		const createApp = vi.fn(async () => ({
+			stage: new Container(),
+			renderer: { render() {} },
+			screen: { width: 800, height: 600 },
+			ticker: { add() {}, remove() {} },
+			destroy,
+		}));
 		const connectChat = vi.fn(() => ({ [Symbol.dispose]() {} }));
 		const controller = new AbortController();
 		const pending = createGameSession(
@@ -60,8 +67,10 @@ describe("game session", () => {
 		release(makeGameAssets());
 
 		await expect(pending).rejects.toThrow(DOMException);
-		expect(createApp).not.toHaveBeenCalled();
 		expect(connectChat).not.toHaveBeenCalled();
+		if (createApp.mock.calls.length > 0) {
+			expect(destroy).toHaveBeenCalledTimes(1);
+		}
 	});
 
 	test("aborting during app creation destroys the app", async () => {
@@ -106,6 +115,58 @@ describe("game session", () => {
 		session[Symbol.dispose]();
 
 		expect(chatDispose).toHaveBeenCalledTimes(1);
+		expect(destroy).toHaveBeenCalledTimes(1);
+	});
+
+	test("mid-init failure disposes registered platform resources and app", async () => {
+		const { app, destroy } = fakeApp();
+		const removeResize = vi.fn();
+		const stopPerfProbe = vi.fn();
+
+		await expect(
+			createGameSession(
+				makeDeps({
+					createApp: async () => app,
+					platform: {
+						readScreen: () => ({ width: 800, height: 600 }),
+						onResize: () => removeResize,
+						startPerfProbe: () => stopPerfProbe,
+					},
+					connectChat: () => {
+						throw new Error("chat failed");
+					},
+				}),
+			),
+		).rejects.toThrow("chat failed");
+
+		expect(removeResize).toHaveBeenCalledTimes(1);
+		expect(stopPerfProbe).toHaveBeenCalledTimes(1);
+		expect(destroy).toHaveBeenCalledTimes(1);
+	});
+
+	test("asset load failure destroys app created by parallel bootstrap", async () => {
+		let rejectAssets: (error: unknown) => void = () => {};
+		let resolveApp: (app: SessionApp) => void = () => {};
+		const { app, destroy } = fakeApp();
+		const pending = createGameSession(
+			makeDeps({
+				loadAssets: () =>
+					new Promise<GameAssets>((_, reject) => {
+						rejectAssets = reject;
+					}),
+				createApp: () =>
+					new Promise<SessionApp>((resolve) => {
+						resolveApp = resolve;
+					}),
+			}),
+		);
+
+		rejectAssets(new Error("assets failed"));
+		resolveApp(app);
+
+		await expect(pending).rejects.toThrow("assets failed");
+		await Promise.resolve();
+		await Promise.resolve();
 		expect(destroy).toHaveBeenCalledTimes(1);
 	});
 });

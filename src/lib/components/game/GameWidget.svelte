@@ -7,7 +7,7 @@
 		createGameSession,
 		createPixiApp,
 		type GameSession,
-	} from "#lib/game/session.js";
+	} from "#lib/game/session/index.js";
 	import { parseSettings } from "#lib/game/settings.js";
 	import { logger } from "#lib/logger.js";
 	import { page } from "$app/state";
@@ -44,35 +44,37 @@
 		};
 	});
 
-	function pixiOverlayReady(canvas: HTMLCanvasElement) {
-		void createGameSession(
-			{
-				canvas,
-				channel,
-				settings,
-				mode,
-				profileStorage: new RemoteStorageAdapter(),
-				createApp: createPixiApp,
-				loadAssets,
-				connectChat: (commands) => {
-					const stop = startChatFlow(() => commands, channel);
-					return { [Symbol.dispose]: stop };
+	async function mountSession(canvas: HTMLCanvasElement) {
+		try {
+			const created = await createGameSession(
+				{
+					canvas,
+					channel,
+					settings,
+					mode,
+					profileStorage: new RemoteStorageAdapter(),
+					createApp: createPixiApp,
+					loadAssets,
+					connectChat: (commands) => {
+						const stop = startChatFlow(() => commands, channel);
+						return { [Symbol.dispose]: stop };
+					},
 				},
-			},
-			lifecycle.signal,
-		).then(
-			(created) => {
-				if (lifecycle.signal.aborted) {
-					created[Symbol.dispose]();
-					return;
-				}
-				session = created;
-			},
-			(error: unknown) => {
-				if (lifecycle.signal.aborted) return;
-				logger.error("[game] failed to start", error);
-			},
-		);
+				lifecycle.signal,
+			);
+			if (lifecycle.signal.aborted) {
+				created[Symbol.dispose]();
+				return;
+			}
+			session = created;
+		} catch (error) {
+			if (lifecycle.signal.aborted) return;
+			logger.error("[game] failed to start", error);
+		}
+	}
+
+	function pixiOverlayReady(canvas: HTMLCanvasElement) {
+		void mountSession(canvas);
 	}
 </script>
 
