@@ -1,12 +1,12 @@
 import { Container } from "pixi.js";
-import type { FxParams } from "../fx/types.js";
-import { anchorEntity } from "../geometry.js";
-import type { RenderContext } from "../render-context.js";
-import type { EffectTarget, Entity } from "../types.js";
+import type { FxParams } from "./fx/types.js";
+import { anchorEntity } from "../sim/geometry.js";
+import type { EffectTarget, Entity } from "../sim/types.js";
 import type {
 	EffectAction,
 	EffectDefinition,
 	EffectRunner,
+	EffectRunnerDeps,
 	EffectRuntime,
 } from "./types.js";
 
@@ -23,7 +23,7 @@ interface ActiveEffect {
 	runtime: EffectRuntime;
 }
 
-export function createEffectRunner(ctx: RenderContext): EffectRunner {
+export function createEffectRunner(deps: EffectRunnerDeps): EffectRunner {
 	const active = new Map<EffectDefinition, ActiveEffect>();
 
 	const phaseOf = (effect: ActiveEffect) => effect.phases[effect.phaseIndex];
@@ -61,14 +61,14 @@ export function createEffectRunner(ctx: RenderContext): EffectRunner {
 		parent.addChild(layer);
 		const runtime: EffectRuntime = {
 			read: {
-				world: ctx.game.world,
-				viewport: ctx.game.viewport,
-				camera: ctx.render.camera.camera,
-				registry: ctx.render.registry,
+				world: deps.world,
+				viewport: deps.viewport,
+				camera: deps.camera,
+				registry: deps.registry,
 			},
 			commands: {
 				requestFocus(focusTarget) {
-					ctx.game.world.add({ focusRequest: { target: focusTarget } });
+					deps.world.add({ focusRequest: { target: focusTarget } });
 				},
 			},
 			layer,
@@ -100,7 +100,7 @@ export function createEffectRunner(ctx: RenderContext): EffectRunner {
 	return {
 		play(definition, target) {
 			if (!definition.phases.length || active.has(definition)) return false;
-			return start(definition, target, target, ctx.render.layers.window);
+			return start(definition, target, target, deps.layers.window);
 		},
 
 		playAt(definition, position, params) {
@@ -109,7 +109,7 @@ export function createEffectRunner(ctx: RenderContext): EffectRunner {
 				definition,
 				anchorEntity(position),
 				undefined,
-				ctx.render.layers.world,
+				deps.layers.world,
 				params,
 			);
 		},
@@ -129,10 +129,7 @@ export function createEffectRunner(ctx: RenderContext): EffectRunner {
 
 		update(dt) {
 			for (const [definition, effect] of active) {
-				if (
-					effect.tracked &&
-					!ctx.game.world.entities.includes(effect.tracked)
-				) {
+				if (effect.tracked && !deps.world.entities.includes(effect.tracked)) {
 					cancel(effect);
 					active.delete(definition);
 					continue;

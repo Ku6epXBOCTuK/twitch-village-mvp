@@ -7,6 +7,7 @@ import {
 } from "#lib/features/persistence/port.js";
 import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
 import { VIEWER_TIMEOUT_MS } from "#lib/game/config.js";
+import { defaultSettings } from "#lib/game/settings.js";
 import {
 	createGameRuntime,
 	createViewportController,
@@ -65,6 +66,7 @@ function createGame(
 	let now = 1_000_000;
 	const ctx = createGameRuntime({
 		viewport: createViewportController({ width: 800, height: 600 }).view,
+		settings: defaultSettings(),
 		profiles: viewerStore,
 		level: makeGameLevel(),
 		nowMs: () => now,

@@ -1,1 +1,1 @@
-export type ResourceId = "wood";
+export * from "./sim/resources.js";

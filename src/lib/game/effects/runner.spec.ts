@@ -1,14 +1,27 @@
 import type { AnimatedSprite, Container, Sprite } from "pixi.js";
 import { describe, expect, it, vi } from "vitest";
-import type { RenderContext } from "../render-context.js";
+import type { RenderContext } from "../render/render-context.js";
 import { makeRenderContext, makeEntity } from "../testing.js";
-import type { Entity } from "../types.js";
+import type { Entity } from "../sim/types.js";
 import { campfireEffect } from "./catalog.js";
 import { createEffectRunner } from "./runner.js";
 import type { EffectDefinition } from "./types.js";
 
 function context(entities: Entity[]): RenderContext {
 	return makeRenderContext(entities);
+}
+
+function deps(ctx: RenderContext) {
+	return {
+		world: ctx.game.world,
+		viewport: ctx.game.viewport,
+		camera: ctx.render.camera.camera,
+		registry: ctx.render.registry,
+		layers: {
+			window: ctx.render.layers.window,
+			world: ctx.render.layers.world,
+		},
+	};
 }
 
 function register() {
@@ -34,7 +47,7 @@ describe("effect runner", () => {
 		const { definition, enter, update, exit } = register();
 		const target = makeEntity({ position: { x: 0, y: 0 } });
 		const ctx = context([target]);
-		const runner = createEffectRunner(ctx);
+		const runner = createEffectRunner(deps(ctx));
 
 		expect(runner.play(definition, target)).toBe(true);
 		expect(runner.play(definition, target)).toBe(false);
@@ -60,7 +73,7 @@ describe("effect runner", () => {
 		};
 		const target = makeEntity({ position: { x: 0, y: 0 } });
 		const ctx = context([target]);
-		const runner = createEffectRunner(ctx);
+		const runner = createEffectRunner(deps(ctx));
 		runner.play(definition, target);
 
 		ctx.game.world.clear();
@@ -72,14 +85,14 @@ describe("effect runner", () => {
 	});
 
 	it("ignores an effect with no phases", () => {
-		const runner = createEffectRunner(context([]));
+		const runner = createEffectRunner(deps(context([])));
 		expect(runner.play({ phases: [] }, makeEntity())).toBe(false);
 		runner.dispose();
 	});
 
 	it("animates an ambient effect at a world position until stopped", () => {
 		const ctx = context([]);
-		const runner = createEffectRunner(ctx);
+		const runner = createEffectRunner(deps(ctx));
 
 		expect(runner.playAt(campfireEffect, { x: 0, y: 0 })).toBe(true);
 		expect(runner.playAt(campfireEffect, { x: 0, y: 0 })).toBe(false);
@@ -102,7 +115,7 @@ describe("effect runner", () => {
 
 	it("keeps an ambient effect when its world is cleared", () => {
 		const ctx = context([]);
-		const runner = createEffectRunner(ctx);
+		const runner = createEffectRunner(deps(ctx));
 		runner.playAt(campfireEffect, { x: 0, y: 0 });
 		ctx.game.world.clear();
 		runner.update(0.1);
@@ -114,8 +127,8 @@ describe("effect runner", () => {
 	it("isolates action state between two runners playing the same definition", () => {
 		const firstCtx = context([]);
 		const secondCtx = context([]);
-		const first = createEffectRunner(firstCtx);
-		const second = createEffectRunner(secondCtx);
+		const first = createEffectRunner(deps(firstCtx));
+		const second = createEffectRunner(deps(secondCtx));
 
 		first.playAt(campfireEffect, { x: 0, y: 0 });
 		second.playAt(campfireEffect, { x: 0, y: 0 });
@@ -139,7 +152,7 @@ describe("effect runner", () => {
 		const definition: EffectDefinition = {
 			phases: [{ duration: 0.5, actions: [] }],
 		};
-		const runner = createEffectRunner(ctx);
+		const runner = createEffectRunner(deps(ctx));
 		const before = { ...ctx.render.camera.camera.center };
 
 		runner.play(definition, target);

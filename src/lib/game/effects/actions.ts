@@ -1,16 +1,16 @@
 import { Graphics } from "pixi.js";
-import { cameraToScreen } from "../camera.js";
+import { cameraToScreen } from "../sim/camera.js";
 import {
 	createBakedFxSprite,
 	createFxSprite,
 	type FxSprite,
-} from "../fx/bridge.js";
-import { type FxId, fxModules } from "../fx/catalog.js";
-import { physicalSizeOf } from "../geometry.js";
-import { toWindow } from "../layout.js";
-import { spotlightHoleRadius } from "../spotlight.js";
-import type { Position } from "../types.js";
-import { type Tween, tweenNumber } from "./tween.js";
+} from "./fx/bridge.js";
+import { type FxId, fxModules } from "./fx/catalog.js";
+import { physicalSizeOf } from "../sim/geometry.js";
+import { toWindow } from "../sim/layout.js";
+import { spotlightHoleRadius } from "../sim/spotlight.js";
+import type { Position } from "../sim/types.js";
+import { type Tween, tweenNumber } from "../runtime/tween.js";
 import type { EffectActionFactory, EffectRuntime } from "./types.js";
 
 const SHADE_CHANNEL = "shade.alpha";

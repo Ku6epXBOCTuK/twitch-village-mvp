@@ -3,8 +3,8 @@ import {
 	deriveLayout,
 	type LayoutView,
 	type WidgetMode,
-} from "../layout.js";
-import type { Size } from "../types.js";
+} from "./layout.js";
+import type { Size } from "../sim/types.js";
 import type { Viewport } from "./ports.js";
 
 export interface ViewportController {

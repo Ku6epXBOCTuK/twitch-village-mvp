@@ -1,8 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { type FxId, fxModules } from "../fx/catalog.js";
+import { type FxId, fxModules } from "./fx/catalog.js";
 import { makeRenderContext, makeEntity } from "../testing.js";
 import { gameEffects } from "./catalog.js";
 import { createEffectRunner } from "./runner.js";
+import type { RenderContext } from "../render/render-context.js";
+
+function deps(ctx: RenderContext) {
+	return {
+		world: ctx.game.world,
+		viewport: ctx.game.viewport,
+		camera: ctx.render.camera.camera,
+		registry: ctx.render.registry,
+		layers: {
+			window: ctx.render.layers.window,
+			world: ctx.render.layers.world,
+		},
+	};
+}
 
 describe("game effect catalog", () => {
 	it("uses only pixelfx ids registered in the fx catalog", () => {
@@ -23,7 +37,7 @@ describe("game effect catalog", () => {
 	it("plays every registered definition", () => {
 		const target = makeEntity({ position: { x: 100, y: 100 } });
 		const ctx = makeRenderContext([target]);
-		const runner = createEffectRunner(ctx);
+		const runner = createEffectRunner(deps(ctx));
 
 		for (const definition of Object.values(gameEffects)) {
 			expect(runner.play(definition, target)).toBe(true);

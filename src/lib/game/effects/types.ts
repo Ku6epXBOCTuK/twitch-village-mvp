@@ -1,9 +1,14 @@
 import type { Container } from "pixi.js";
 import type { World } from "miniplex";
-import type { FxParams } from "../fx/types.js";
-import type { RenderRegistry } from "../render-context.js";
+import type { FxParams } from "./fx/types.js";
+import type { RenderRegistry } from "../render/registry.js";
 import type { Viewport } from "../runtime/ports.js";
-import type { CameraState, EffectTarget, Entity, Position } from "../types.js";
+import type {
+	CameraState,
+	EffectTarget,
+	Entity,
+	Position,
+} from "../sim/types.js";
 
 export interface EffectReadPorts {
 	readonly world: World<Entity>;
@@ -41,6 +46,17 @@ export interface EffectPhase {
 
 export interface EffectDefinition {
 	readonly phases: readonly EffectPhase[];
+}
+
+export interface EffectRunnerDeps {
+	readonly world: World<Entity>;
+	readonly viewport: Viewport;
+	readonly camera: CameraState;
+	readonly registry: RenderRegistry;
+	readonly layers: {
+		readonly window: Container;
+		readonly world: Container;
+	};
 }
 
 export interface EffectRunner {

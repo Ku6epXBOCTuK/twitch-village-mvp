@@ -1,6 +1,6 @@
 import { type BitmapText, Circle, Container, type Graphics } from "pixi.js";
 import { describe, expect, it } from "vitest";
-import { cameraToScreen } from "../camera.js";
+import { cameraToScreen } from "../sim/camera.js";
 import { makeRenderContext, makeEntity } from "../testing.js";
 import { shadeBackground } from "./actions.js";
 import type { EffectRuntime } from "./types.js";

@@ -1,9 +1,9 @@
 import type { World } from "miniplex";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
-import type { LayoutView } from "../layout.js";
-import type { GameLevel } from "../level.js";
-import type { GameSettings } from "../settings.js";
-import type { Entity, Size } from "../types.js";
+import type { LayoutView } from "../sim/layout.js";
+import type { GameLevel } from "../sim/level.js";
+import type { GameSettings } from "../sim/settings.js";
+import type { Entity, Size } from "../sim/types.js";
 
 export interface Clock {
 	nowMs(): number;

@@ -2,7 +2,7 @@ import {
 	EFFECT_ZOOM_DURATION,
 	FOCUS_PHASES,
 	FOCUS_SHADE_ALPHA,
-} from "../config.js";
+} from "../sim/config.js";
 import { playPixelfx, requestFocus, shadeBackground } from "./actions.js";
 import type { EffectDefinition } from "./types.js";
 

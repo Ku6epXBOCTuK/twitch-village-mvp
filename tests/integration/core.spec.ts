@@ -18,6 +18,7 @@ import { createGameCore } from "#lib/game/core.js";
 import { campfireEffect } from "#lib/game/effects/catalog.js";
 import { fxModules } from "#lib/game/fx/catalog.js";
 import { createLevel } from "#lib/game/level.js";
+import { defaultSettings } from "#lib/game/settings.js";
 import { createRenderContext } from "#lib/game/render-context.js";
 import { createGameRenderer } from "#lib/game/renderer.js";
 import { createLogicSystems } from "#lib/game/systems/index.js";
@@ -38,6 +39,7 @@ function makeLevel() {
 function makeCore() {
 	const ctx = createGameRuntime({
 		viewport: createViewportController({ width: 800, height: 600 }).view,
+		settings: defaultSettings(),
 		profiles: { upsert: () => {}, get: () => undefined },
 		level: makeLevel(),
 		rng: () => 0.5,
@@ -226,6 +228,7 @@ describe("ambient effects", () => {
 		const viewport = createViewportController(app.screen);
 		const ctx = createGameRuntime({
 			viewport: viewport.view,
+			settings: defaultSettings(),
 			profiles: { upsert: () => {}, get: () => undefined },
 			level: makeLevel(),
 			measureText: () => ({ width: 0, height: 0 }),

@@ -1,7 +1,7 @@
 import { World } from "miniplex";
-import type { GameLevel } from "../level.js";
-import { type GameSettingsOverrides, resolveSettings } from "../settings.js";
-import type { Entity, Size } from "../types.js";
+import type { GameLevel } from "../sim/level.js";
+import type { GameSettings } from "../sim/settings.js";
+import type { Entity, Size } from "../sim/types.js";
 import type {
 	Clock,
 	GameRuntime,
@@ -13,7 +13,7 @@ import type {
 
 export interface GameRuntimeOptions {
 	viewport: Viewport;
-	settings?: GameSettingsOverrides;
+	settings: Readonly<GameSettings>;
 	profiles: ViewerProfileStore;
 	level: GameLevel;
 	nowMs?: () => number;
@@ -48,7 +48,7 @@ export function createGameRuntime(options: GameRuntimeOptions): GameRuntime {
 		clock: createClock(nowMs, nowSec),
 		rng: createRng(options.rng ?? Math.random),
 		viewport: options.viewport,
-		settings: resolveSettings(options.settings),
+		settings: options.settings,
 		profiles: options.profiles,
 		level: options.level,
 		text: createTextMeasure(options.measureText),

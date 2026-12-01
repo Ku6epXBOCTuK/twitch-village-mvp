@@ -1,4 +1,4 @@
-export type { GameAssets } from "./assets.js";
+export type { GameAssets } from "./render/assets.js";
 export {
 	type ClockPort,
 	type CorePort,
@@ -13,8 +13,8 @@ export {
 	type TextPort,
 	type ViewportPort,
 	type WorldPort,
-} from "./context.js";
-export { createGameCore, type GameCore } from "./core.js";
+} from "./runtime/context.js";
+export { createGameCore, type GameCore } from "./sim/core.js";
 export {
 	createRenderContext,
 	type RenderApp,
@@ -22,8 +22,8 @@ export {
 	type RenderLayers,
 	type RenderRegistry,
 	type RenderRuntime,
-} from "./render-context.js";
-export { createGameRenderer, type GameRenderer } from "./renderer.js";
+} from "./render/render-context.js";
+export { createGameRenderer, type GameRenderer } from "./render/renderer.js";
 export {
 	createGameSession,
 	createPixiApp,
@@ -31,6 +31,10 @@ export {
 	type GameSessionDeps,
 	type SessionApp,
 	type SessionPlatform,
-} from "./session/index.js";
-export type { System, SystemFactory, SystemGroup } from "./systems/types.js";
-export type { Entity, Position, Size, Viewer } from "./types.js";
+} from "./bootstrap/session/index.js";
+export type {
+	System,
+	SystemFactory,
+	SystemGroup,
+} from "./sim/systems/types.js";
+export type { Entity, Position, Size, Viewer } from "./sim/types.js";

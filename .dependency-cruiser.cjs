@@ -1,0 +1,137 @@
+const SPEC = "\\.(spec|test)\\.ts$";
+
+module.exports = {
+	forbidden: [
+		{
+			name: "no-circular-game",
+			severity: "error",
+			from: { path: "^src/lib/game" },
+			to: { circular: true },
+		},
+		{
+			name: "sim-no-pixi",
+			severity: "error",
+			from: { path: "^src/lib/game/sim", pathNot: SPEC },
+			to: { path: "^node_modules/pixi\\.js" },
+		},
+		{
+			name: "sim-no-render-effects-bootstrap",
+			severity: "error",
+			from: { path: "^src/lib/game/sim", pathNot: SPEC },
+			to: { path: "^src/lib/game/(render|effects|bootstrap)" },
+		},
+		{
+			name: "sim-no-chat-server-persistence",
+			severity: "error",
+			from: { path: "^src/lib/game/sim", pathNot: SPEC },
+			to: { path: "^src/lib/(chat|server|features/persistence)" },
+		},
+		{
+			name: "runtime-no-upper-layers",
+			severity: "error",
+			from: { path: "^src/lib/game/runtime", pathNot: SPEC },
+			to: {
+				path: "^src/lib/game/(sim|render|effects|bootstrap)",
+				dependencyTypesNot: ["type-only"],
+			},
+		},
+		{
+			name: "runtime-no-pixi-chat-server-persistence",
+			severity: "error",
+			from: { path: "^src/lib/game/runtime", pathNot: SPEC },
+			to: {
+				path: [
+					"^node_modules/pixi\\.js",
+					"^src/lib/(chat|server|features/persistence)",
+				],
+			},
+		},
+		{
+			name: "render-no-chat-server-persistence",
+			severity: "error",
+			from: { path: "^src/lib/game/render", pathNot: SPEC },
+			to: { path: "^src/lib/(chat|server|features/persistence)" },
+		},
+		{
+			name: "render-no-bootstrap",
+			severity: "error",
+			from: { path: "^src/lib/game/render", pathNot: SPEC },
+			to: { path: "^src/lib/game/bootstrap" },
+		},
+		{
+			name: "effects-no-chat-server-persistence",
+			severity: "error",
+			from: { path: "^src/lib/game/effects", pathNot: SPEC },
+			to: { path: "^src/lib/(chat|server|features/persistence)" },
+		},
+		{
+			name: "effects-no-bootstrap",
+			severity: "error",
+			from: { path: "^src/lib/game/effects", pathNot: SPEC },
+			to: { path: "^src/lib/game/bootstrap" },
+		},
+		{
+			name: "effects-no-render-context",
+			severity: "error",
+			comment:
+				"Effects must depend on narrow ports/contracts, not the full render context.",
+			from: { path: "^src/lib/game/effects", pathNot: SPEC },
+			to: { path: "^src/lib/game/render/render-context\\.ts$" },
+		},
+		{
+			name: "server-shared-domain-only",
+			severity: "error",
+			from: { path: "^src/lib/server" },
+			to: { path: "^src/lib/(features|game|chat|components)" },
+		},
+		{
+			name: "remote-thin-adapter",
+			severity: "error",
+			from: { path: "\\.remote\\.ts$" },
+			to: { path: "^src/lib/(game|components)" },
+		},
+		{
+			name: "chat-no-game",
+			severity: "error",
+			from: { path: "^src/lib/chat" },
+			to: { path: "^src/lib/game" },
+		},
+		{
+			name: "assets-manifest-pure",
+			severity: "error",
+			from: { path: "^src/lib/assets/manifest\\.ts$" },
+			to: { path: "^(?!src/lib/assets/manifest\\.ts$).*" },
+		},
+		{
+			name: "spec-no-game-core-session-barrel",
+			severity: "error",
+			comment:
+				"Booting the whole game session/core belongs in tests/integration; test systems directly.",
+			from: {
+				path: "\\.(spec|test)\\.ts$",
+				pathNot: "^tests/",
+			},
+			to: {
+				path: [
+					"^src/lib/game/sim/core\\.ts$",
+					"^src/lib/game/bootstrap/session/(index|create-session)\\.ts$",
+					"^src/lib/game/index\\.ts$",
+				],
+			},
+		},
+	],
+	options: {
+		doNotFollow: {
+			path: "node_modules",
+		},
+		tsPreCompilationDeps: true,
+		tsConfig: {
+			fileName: "tsconfig.json",
+		},
+		reporterOptions: {
+			text: {
+				highlightFocused: true,
+			},
+		},
+	},
+};

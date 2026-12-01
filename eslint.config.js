@@ -39,49 +39,10 @@ export default defineConfig(
 		},
 	},
 	{
-		files: ["src/lib/server/**/*.ts"],
-		rules: {
-			"no-restricted-imports": [
-				"error",
-				{
-					patterns: [
-						{
-							group: [
-								"#lib/features/*",
-								"#lib/game/*",
-								"#lib/chat/*",
-								"#lib/components/*",
-							],
-							message:
-								"Server code must depend on the shared domain contract only.",
-						},
-					],
-				},
-			],
-		},
-	},
-	{
-		files: ["src/lib/features/**/*.remote.ts"],
-		rules: {
-			"no-restricted-imports": [
-				"error",
-				{
-					patterns: [
-						{
-							group: ["#lib/game/*", "#lib/components/*"],
-							message:
-								"Remote functions must stay thin adapters over the server domain.",
-						},
-					],
-				},
-			],
-		},
-	},
-	{
 		files: ["src/lib/game/**/*.ts"],
 		ignores: [
-			"src/lib/game/settings.ts",
-			"src/lib/game/spawn.ts",
+			"src/lib/game/sim/settings.ts",
+			"src/lib/game/sim/spawn.ts",
 			"**/*.spec.ts",
 		],
 		rules: {
@@ -110,70 +71,6 @@ export default defineConfig(
 					message: "Asset paths must come from the manifest.",
 				},
 			],
-		},
-	},
-	{
-		files: ["src/lib/assets/manifest.ts"],
-		rules: {
-			"no-restricted-imports": [
-				"error",
-				{
-					patterns: [
-						{
-							group: ["**"],
-							message:
-								"The asset manifest is pure data and must not import modules.",
-						},
-					],
-				},
-			],
-		},
-	},
-	{
-		files: ["src/lib/chat/**/*.ts"],
-		rules: {
-			"no-restricted-imports": [
-				"error",
-				{
-					patterns: [
-						{
-							group: ["#lib/game/*"],
-							message:
-								"Chat depends on the ViewerCommands port, not on the game layer.",
-						},
-					],
-				},
-			],
-		},
-	},
-	{
-		files: ["**/*.spec.ts", "**/*.test.ts"],
-		rules: {
-			"no-restricted-imports": [
-				"error",
-				{
-					patterns: [
-						{
-							group: ["**/core.js", "**/core", "**/session.js"],
-							message:
-								"Booting the whole game session belongs in tests/integration; test the system directly instead.",
-						},
-					],
-					paths: [
-						{
-							name: "#lib/game",
-							message:
-								"Booting the whole game core belongs in tests/integration; test the system directly instead.",
-						},
-					],
-				},
-			],
-		},
-	},
-	{
-		files: ["tests/**/*.spec.ts", "tests/**/*.test.ts"],
-		rules: {
-			"no-restricted-imports": "off",
 		},
 	},
 );

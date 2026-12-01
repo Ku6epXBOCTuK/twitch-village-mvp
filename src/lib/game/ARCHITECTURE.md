@@ -1,0 +1,35 @@
+# Game architecture
+
+`src/lib/game` is split into physical layers. The dependency graph is enforced
+by `dependency-cruiser` (`pnpm run lint:arch`, included in
+`pnpm run post-check`).
+
+## Layers
+
+| Layer        | Responsibility                                                                                                             | May depend on                                                                       | Must not depend on                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `runtime/`   | Shared ports and runtime infrastructure (`GameRuntime`, viewport controller, clock/rng/text ports, easing).                | `#lib/domain/*`, std/lib packages                                                   | `sim/`, `render/`, `effects/`, `bootstrap/`, `pixi.js`, chat/server/persistence |
+| `sim/`       | Simulation/domain: world state, ECS logic, rules, data, logic systems.                                                     | `runtime/`, `#lib/domain/*`, std/lib packages                                       | `render/`, `effects/`, `bootstrap/`, `pixi.js`, chat/server/persistence         |
+| `render/`    | Pixi rendering: renderer, render context, assets, render systems, visual perf/testing helpers.                             | `runtime/`, `sim/`, `effects/` contracts/runner, `pixi.js`                          | `bootstrap/`, chat/server/persistence                                           |
+| `effects/`   | Visual effect definitions, runner, actions, fx bridge.                                                                     | `runtime/`, `sim/`, `pixi.js`, pixelfx, narrow render contracts (`render/registry`) | `bootstrap/`, chat/server/persistence, full `render/render-context`             |
+| `bootstrap/` | Composition root/session wiring. The only game layer allowed to wire chat, persistence, Pixi app, sim and render together. | All game layers, chat/persistence ports, `pixi.js`                                  | `#lib/server/*` by default                                                      |
+
+## Rules
+
+- Add new game code to a layer by responsibility, not to `src/lib/game/` root.
+  Root keeps only stable barrels/docs.
+- Simulation code reads/writes game state through ports and ECS data; it does
+  not import Pixi or render modules.
+- Render code may read simulation state/types, but it must not import chat,
+  server, or persistence.
+- Effects expose narrow ports. Do not pass `RenderContext` into effects; pass
+  `EffectRunnerDeps`/contracts.
+- Cross-layer contracts belong in narrow files (`runtime/ports`,
+  `effects/types`, `render/registry`) instead of importing whole owners.
+
+## Checks
+
+```sh
+pnpm run lint:arch
+pnpm run post-check
+```
