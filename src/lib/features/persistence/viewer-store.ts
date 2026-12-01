@@ -3,11 +3,11 @@ import {
 	type ViewerRecord,
 	viewerRecordContentKey,
 } from "#lib/domain/viewer-record.js";
-import type { StorageError, StoragePort } from "./port.js";
+import type { ProfileSyncStore, StorageError, StoragePort } from "./port.js";
 
 const KEY = "viewers";
 
-export class ViewerStore {
+export class ViewerStore implements ProfileSyncStore {
 	private loading: ResultAsync<ViewerRecord[], StorageError> | null = null;
 	private readonly stored = new Map<string, ViewerRecord>();
 	private readonly pending = new Map<string, ViewerRecord>();

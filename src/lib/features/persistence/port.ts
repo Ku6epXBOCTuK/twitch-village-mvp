@@ -1,4 +1,5 @@
 import type { ResultAsync } from "neverthrow";
+import type { ViewerRecord } from "#lib/domain/viewer-record.js";
 
 export interface StorageError {
 	operation: "load" | "save";
@@ -15,3 +16,9 @@ export interface StoragePort<T = unknown> {
 }
 
 export type StorageTransport<T = unknown> = (channel: string) => StoragePort<T>;
+
+export interface ProfileSyncStore {
+	load(): ResultAsync<ViewerRecord[], StorageError>;
+	flush(): ResultAsync<void, StorageError>;
+	hasPending(): boolean;
+}

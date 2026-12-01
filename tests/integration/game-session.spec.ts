@@ -27,10 +27,10 @@ function makeDeps(overrides: Partial<GameSessionDeps> = {}): GameSessionDeps {
 		canvas: {} as HTMLCanvasElement,
 		channel: "channel",
 		settings: defaultSettings(),
-		transport: () => ({
+		profileStorage: {
 			load: () => okAsync([]),
 			save: () => okAsync(undefined),
-		}),
+		},
 		createApp: async () => fakeApp().app,
 		loadAssets: async () => makeGameAssets(),
 		connectChat: () => ({ [Symbol.dispose]() {} }),

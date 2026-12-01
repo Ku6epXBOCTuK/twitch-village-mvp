@@ -5,9 +5,9 @@ export {
 export type {
 	Clock,
 	GameRuntime,
-	ProfileStore,
 	Rng,
 	TextMeasure,
+	ViewerProfileStore,
 	Viewport,
 } from "./runtime/ports.js";
 export {

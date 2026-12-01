@@ -5,16 +5,16 @@ import type { Entity, Size } from "../types.js";
 import type {
 	Clock,
 	GameRuntime,
-	ProfileStore,
 	Rng,
 	TextMeasure,
+	ViewerProfileStore,
 	Viewport,
 } from "./ports.js";
 
 export interface GameRuntimeOptions {
 	viewport: Viewport;
 	settings?: GameSettingsOverrides;
-	profiles: ProfileStore;
+	profiles: ViewerProfileStore;
 	level: GameLevel;
 	nowMs?: () => number;
 	nowSec?: () => number;

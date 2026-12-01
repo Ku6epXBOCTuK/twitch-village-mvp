@@ -1,18 +1,11 @@
-import type { ResultAsync } from "neverthrow";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
-import type { StorageError } from "#lib/features/persistence/port.js";
+import type { ProfileSyncStore } from "#lib/features/persistence/port.js";
 import { logger } from "#lib/logger.js";
 
 const RETRY_DELAYS_MS = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000] as const;
 
-export interface ProfileStore {
-	load(): ResultAsync<ViewerRecord[], StorageError>;
-	flush(): ResultAsync<void, StorageError>;
-	hasPending(): boolean;
-}
-
 export interface ProfileSyncDeps {
-	store: ProfileStore;
+	store: ProfileSyncStore;
 	spawn: (records: readonly ViewerRecord[]) => void;
 	onLoaded?: (records: readonly ViewerRecord[]) => void;
 	snapshot?: () => void;

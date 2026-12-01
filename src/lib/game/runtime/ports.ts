@@ -19,7 +19,7 @@ export interface Viewport {
 	readonly layout: Readonly<LayoutView>;
 }
 
-export interface ProfileStore {
+export interface ViewerProfileStore {
 	upsert(records: readonly ViewerRecord[]): void;
 	get(userId: string): ViewerRecord | undefined;
 }
@@ -34,7 +34,7 @@ export interface GameRuntime {
 	readonly rng: Rng;
 	readonly viewport: Viewport;
 	readonly settings: Readonly<GameSettings>;
-	readonly profiles: ProfileStore;
+	readonly profiles: ViewerProfileStore;
 	readonly level: Readonly<GameLevel>;
 	readonly text: TextMeasure;
 }

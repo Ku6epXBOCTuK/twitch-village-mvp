@@ -51,7 +51,7 @@
 				channel,
 				settings,
 				mode,
-				transport: () => new RemoteStorageAdapter(),
+				profileStorage: new RemoteStorageAdapter(),
 				createApp: createPixiApp,
 				loadAssets,
 				connectChat: (commands) => {

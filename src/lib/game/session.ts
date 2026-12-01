@@ -3,7 +3,7 @@ import type { ViewerCommands } from "#lib/chat/commands.js";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
 import {
 	createViewerStore,
-	type StorageTransport,
+	type StoragePort,
 } from "#lib/features/persistence/index.js";
 import type { GameAssets } from "./assets.js";
 import { ANIMAL_COUNT, CAMPFIRE_POSITION, MAP_BORDER_PX } from "./config.js";
@@ -41,7 +41,7 @@ export interface GameSessionDeps {
 	channel: string;
 	settings: GameSettings;
 	mode?: WidgetMode;
-	transport: StorageTransport<ViewerRecord[]>;
+	profileStorage: StoragePort<ViewerRecord[]>;
 	createApp: (canvas: HTMLCanvasElement) => Promise<SessionApp>;
 	loadAssets: () => Promise<GameAssets>;
 	connectChat: (commands: ViewerCommands) => Disposable;
@@ -127,7 +127,7 @@ export async function createGameSession(
 			readWindowSize(),
 			deps.mode ?? "background",
 		);
-		const viewerStore = createViewerStore(deps.channel, deps.transport);
+		const viewerStore = createViewerStore(deps.profileStorage);
 		const level = createLevel(createDefaultTerrain(), {
 			x: MAP_BORDER_PX,
 			y: MAP_BORDER_PX,
