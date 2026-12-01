@@ -82,6 +82,8 @@ export const CAMPFIRE_POSITION = {
 	y: MAP_HEIGHT_PX / 2,
 };
 
+export const SPAWN_RADIUS = 160;
+
 export const EFFECT_PAN_DURATION = 0.5;
 export const EFFECT_ZOOM_DURATION = 0.5;
 export const CAMERA_DRIFT_PAN = 0.8;

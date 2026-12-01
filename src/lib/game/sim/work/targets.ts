@@ -6,11 +6,7 @@ import {
 	WORK_POINT_GROUPS,
 } from "../config.js";
 import { physicalSizeOf } from "../geometry.js";
-import type {
-	LevelPort,
-	ViewportPort,
-	WorldPort,
-} from "../../runtime/ports.js";
+import type { LevelPort, WorldPort } from "../../runtime/ports.js";
 import type {
 	Entity,
 	Position,
@@ -19,10 +15,9 @@ import type {
 	WorkPointKind,
 	WorkTarget,
 } from "../types.js";
-import { visibleBounds } from "../viewport.js";
 
 type ScaledEntity = With<Entity, "scale">;
-type WorkTargetPort = WorldPort & ViewportPort & LevelPort;
+type WorkTargetPort = WorldPort & LevelPort;
 
 function pointTarget(
 	ctx: WorldPort,
@@ -62,25 +57,16 @@ function pointTarget(
 }
 
 function treeTarget(
-	ctx: ViewportPort & LevelPort,
+	ctx: LevelPort,
 	entity: ScaledEntity,
 	worker: Worker,
 ): WorkTarget | undefined {
 	if (worker.targetRef?.kind === "tree") return worker.targetRef;
 
-	const bounds = visibleBounds(ctx.viewport.layout.content);
 	const margin = physicalSizeOf(entity).height / 2;
 	let nearest: Position | undefined;
 	let best = Infinity;
 	for (const tree of ctx.level.forest) {
-		if (
-			tree.x < bounds.minX + margin ||
-			tree.x > bounds.maxX - margin ||
-			tree.y < bounds.minY + margin ||
-			tree.y > bounds.maxY - margin
-		) {
-			continue;
-		}
 		if (
 			worker.lastTree &&
 			tree.x === worker.lastTree.x &&

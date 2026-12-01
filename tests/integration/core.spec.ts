@@ -26,17 +26,12 @@ import type { Entity } from "#lib/game/sim/types.js";
 import { createViewerCommandService } from "#lib/game/sim/viewer-commands.js";
 import { createViewerRoster } from "#lib/game/sim/viewer-roster.js";
 import { createViewerStateController } from "#lib/game/sim/viewer-state.js";
-import { visibleBounds } from "#lib/game/sim/viewport.js";
 import { JOB_RECIPES } from "#lib/game/sim/work/recipes.js";
 import { createLogicSystems } from "#lib/game/systems/index.js";
 import { makeGameAssets } from "#lib/game/testing.js";
 
 function makeLevel() {
-	const view = visibleBounds({ width: 800, height: 600 });
-	return createLevel(createDefaultTerrain(), {
-		x: view.minX,
-		y: view.minY,
-	});
+	return createLevel(createDefaultTerrain(), { x: 0, y: 0 });
 }
 
 function makeCore() {

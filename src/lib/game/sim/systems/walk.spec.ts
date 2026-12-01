@@ -9,7 +9,6 @@ import {
 import { spawnAnimal } from "../spawn.js";
 import { makeEntity, makeGameRuntime } from "../../testing.js";
 import type { Entity } from "../types.js";
-import { visibleBounds } from "../viewport.js";
 import { createWalkSystem } from "./walk.js";
 
 function walkerEntity(overrides: Partial<Entity> = {}): Entity {
@@ -91,10 +90,7 @@ describe("walk system", () => {
 	});
 
 	it("keeps a viewer inside the map and turns at the edge", () => {
-		const maxX =
-			visibleBounds({ width: 800, height: 600 }).maxX -
-			VIEWER_WIDTH / 2 -
-			WALK_EDGE_MARGIN;
+		const maxX = MAP_WIDTH_PX - VIEWER_WIDTH / 2 - WALK_EDGE_MARGIN;
 		const entity = walkerEntity({
 			position: { x: maxX - 1, y: MAP_HEIGHT_PX / 2 },
 			walker: {
@@ -116,10 +112,7 @@ describe("walk system", () => {
 	it("keeps an animal inside the map using its own size", () => {
 		const ctx = makeGameRuntime([], { settings: { viewerScale: 3 } });
 		const animal = spawnAnimal(ctx, "chicken");
-		const maxX =
-			visibleBounds(ctx.viewport.screen).maxX -
-			ANIMAL_FRAME_SIZE / 2 -
-			WALK_EDGE_MARGIN;
+		const maxX = MAP_WIDTH_PX - ANIMAL_FRAME_SIZE / 2 - WALK_EDGE_MARGIN;
 		animal.position = { x: maxX - 1, y: MAP_HEIGHT_PX / 2 };
 		animal.walker = { direction: 1, heading: 0, speed: 60, timer: 10 };
 

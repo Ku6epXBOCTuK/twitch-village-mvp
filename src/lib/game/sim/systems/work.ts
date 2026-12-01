@@ -1,11 +1,7 @@
 import type { With } from "miniplex";
 import { WORK_ARRIVE_DISTANCE, WORK_POINT_GROUPS } from "../config.js";
 import { addItem } from "../inventory.js";
-import type {
-	LevelPort,
-	ViewportPort,
-	WorldPort,
-} from "../../runtime/ports.js";
+import type { LevelPort, WorldPort } from "../../runtime/ports.js";
 import type {
 	Entity,
 	JobRecipe,
@@ -65,7 +61,7 @@ function advance(worker: Worker, recipe: JobRecipe) {
 	}
 }
 
-type WorkSystemPort = WorldPort & ViewportPort & LevelPort;
+type WorkSystemPort = WorldPort & LevelPort;
 
 function beginPhase(
 	ctx: WorkSystemPort,

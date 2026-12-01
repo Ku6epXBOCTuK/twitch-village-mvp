@@ -1,5 +1,9 @@
 import type { AnimalKind } from "./animals.js";
 import {
+	CAMPFIRE_POSITION,
+	MAP_HEIGHT_PX,
+	MAP_WIDTH_PX,
+	SPAWN_RADIUS,
 	WALK_EDGE_MARGIN,
 	WALK_MAX_SPEED,
 	WALK_MAX_TURN_TIME,
@@ -12,12 +16,7 @@ import {
 	walkExtent,
 } from "./geometry.js";
 import { createInventory } from "./inventory.js";
-import type {
-	RngPort,
-	SettingsPort,
-	ViewportPort,
-	WorldPort,
-} from "../runtime/ports.js";
+import type { RngPort, SettingsPort, WorldPort } from "../runtime/ports.js";
 import type {
 	BodyEntity,
 	Entity,
@@ -25,19 +24,22 @@ import type {
 	ViewerEntity,
 	Walker,
 } from "./types.js";
-import { visibleBounds } from "./viewport.js";
 
-type SpawnPort = WorldPort & RngPort & ViewportPort & SettingsPort;
+type SpawnPort = WorldPort & RngPort & SettingsPort;
 
 function randomWalkStart(ctx: SpawnPort, extent: number) {
-	const bounds = visibleBounds(ctx.viewport.layout.content);
-	const minX = bounds.minX + extent / 2 + WALK_EDGE_MARGIN;
-	const minY = bounds.minY + extent / 2 + WALK_EDGE_MARGIN;
-	return {
-		x: minX + ctx.rng.next() * Math.max(1, bounds.maxX - minX * 2),
-		y: minY + ctx.rng.next() * Math.max(1, bounds.maxY - minY * 2),
-		heading: ctx.rng.next() * Math.PI * 2,
-	};
+	const angle = ctx.rng.next() * Math.PI * 2;
+	const radius = SPAWN_RADIUS * Math.sqrt(ctx.rng.next());
+	const margin = extent / 2 + WALK_EDGE_MARGIN;
+	const x = Math.min(
+		Math.max(CAMPFIRE_POSITION.x + Math.cos(angle) * radius, margin),
+		MAP_WIDTH_PX - margin,
+	);
+	const y = Math.min(
+		Math.max(CAMPFIRE_POSITION.y + Math.sin(angle) * radius, margin),
+		MAP_HEIGHT_PX - margin,
+	);
+	return { x, y, heading: ctx.rng.next() * Math.PI * 2 };
 }
 
 function makeWalker(ctx: SpawnPort, heading: number): Walker {
