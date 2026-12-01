@@ -83,6 +83,10 @@ export const CAMPFIRE_POSITION = {
 };
 
 export const SPAWN_RADIUS = 160;
+export const CAMPFIRE_WANDER_INNER_RADIUS = 240;
+export const CAMPFIRE_WANDER_OUTER_RADIUS = 960;
+export const CAMPFIRE_WANDER_FREE_RADIUS = 480;
+export const CAMPFIRE_WANDER_RETURN_RADIUS = 120;
 
 export const EFFECT_PAN_DURATION = 0.5;
 export const EFFECT_ZOOM_DURATION = 0.5;

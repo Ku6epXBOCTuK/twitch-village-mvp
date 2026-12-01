@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { makeEntity, makeGameRuntime } from "../../testing.js";
 import { ANIMAL_FRAME_SIZE } from "../animals.js";
 import {
+	CAMPFIRE_POSITION,
 	MAP_HEIGHT_PX,
 	MAP_WIDTH_PX,
 	VIEWER_WIDTH,
 	WALK_EDGE_MARGIN,
 } from "../config.js";
 import { spawnAnimal } from "../spawn.js";
-import { makeEntity, makeGameRuntime } from "../../testing.js";
 import type { Entity } from "../types.js";
 import { createWalkSystem } from "./walk.js";
 
@@ -119,5 +120,51 @@ describe("walk system", () => {
 		createWalkSystem(ctx)(1);
 
 		expect(animal.position.x).toBeCloseTo(maxX);
+	});
+
+	it("heads toward campfire when far away on turn", () => {
+		const entity = walkerEntity({
+			position: { x: CAMPFIRE_POSITION.x + 1200, y: CAMPFIRE_POSITION.y },
+			walker: {
+				direction: 1,
+				heading: 0,
+				speed: 60,
+				timer: 0,
+			},
+		});
+		const system = createWalkSystem(makeGameRuntime([entity]));
+		const beforeDist = Math.hypot(
+			(entity.position?.x ?? 0) - CAMPFIRE_POSITION.x,
+			(entity.position?.y ?? 0) - CAMPFIRE_POSITION.y,
+		);
+
+		system(0.1);
+
+		const afterDist = Math.hypot(
+			(entity.position?.x ?? 0) - CAMPFIRE_POSITION.x,
+			(entity.position?.y ?? 0) - CAMPFIRE_POSITION.y,
+		);
+		expect(afterDist).toBeLessThan(beforeDist);
+	});
+
+	it("can wander away from campfire when near it on turn", () => {
+		const entity = walkerEntity({
+			position: { x: CAMPFIRE_POSITION.x, y: CAMPFIRE_POSITION.y },
+			walker: {
+				direction: 1,
+				heading: 0,
+				speed: 60,
+				timer: 0,
+			},
+		});
+		const system = createWalkSystem(makeGameRuntime([entity]));
+
+		system(0.1);
+
+		const afterDist = Math.hypot(
+			(entity.position?.x ?? 0) - CAMPFIRE_POSITION.x,
+			(entity.position?.y ?? 0) - CAMPFIRE_POSITION.y,
+		);
+		expect(afterDist).toBeGreaterThan(0);
 	});
 });
