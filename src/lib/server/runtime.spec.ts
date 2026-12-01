@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ServerConfig } from "./config.js";
-import { closeServerContext, getServerContext } from "./runtime.js";
+import { closeServerContext, initServerContext } from "./runtime.js";
 
 const dir = mkdtempSync(join(tmpdir(), "twivil-runtime-"));
 const first: ServerConfig = { dbPath: join(dir, "first.db"), channel: "c1" };
@@ -31,42 +31,43 @@ afterAll(() => {
 
 describe("server runtime", () => {
 	it("keeps one context across module re-imports", async () => {
-		const context = getServerContext(first);
+		const context = initServerContext(first);
 
 		vi.resetModules();
-		const { getServerContext: reloaded } = await import("./runtime.js");
+		const { initServerContext: reloaded } = await import("./runtime.js");
 
 		expect(reloaded(first)).toBe(context);
 		expect(close).not.toHaveBeenCalled();
 	});
 
 	it("closes the connection once and recreates the context", () => {
-		const context = getServerContext(first);
+		const context = initServerContext(first);
 
 		closeServerContext();
 		closeServerContext();
 
 		expect(close).toHaveBeenCalledTimes(1);
-		expect(getServerContext(first)).not.toBe(context);
+		expect(initServerContext(first)).not.toBe(context);
 	});
 
-	it("replaces the context when the database path changes", () => {
-		const context = getServerContext(first);
+	it("returns the existing context for the same config", () => {
+		const context = initServerContext(first);
 
-		const replaced = getServerContext(secondPath);
-
-		expect(replaced).not.toBe(context);
-		expect(close).toHaveBeenCalledTimes(1);
-		expect(getServerContext(secondPath)).toBe(replaced);
+		expect(initServerContext(first)).toBe(context);
+		expect(close).not.toHaveBeenCalled();
 	});
 
-	it("replaces the context when the channel changes", () => {
-		const context = getServerContext(first);
+	it("rejects reinitialization with a different database path", () => {
+		initServerContext(first);
 
-		const replaced = getServerContext(secondChannel);
+		expect(() => initServerContext(secondPath)).toThrow(/different config/i);
+		expect(close).not.toHaveBeenCalled();
+	});
 
-		expect(replaced).not.toBe(context);
-		expect(close).toHaveBeenCalledTimes(1);
-		expect(getServerContext(secondChannel)).toBe(replaced);
+	it("rejects reinitialization with a different channel", () => {
+		initServerContext(first);
+
+		expect(() => initServerContext(secondChannel)).toThrow(/different config/i);
+		expect(close).not.toHaveBeenCalled();
 	});
 });

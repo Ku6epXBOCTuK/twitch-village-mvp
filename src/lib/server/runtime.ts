@@ -1,4 +1,4 @@
-import { loadServerConfig, type ServerConfig } from "./config.js";
+import type { ServerConfig } from "./config.js";
 import { createServerContext, type ServerContext } from "./context.js";
 
 const KEY = Symbol.for("twitch-village-mvp/server-context");
@@ -17,17 +17,18 @@ function getHolder(): ServerHolder {
 	return holder;
 }
 
-function sameConfig(a: ServerConfig | undefined, b: ServerConfig): boolean {
-	return a?.dbPath === b.dbPath && a?.channel === b.channel;
+function sameConfig(a: ServerConfig, b: ServerConfig): boolean {
+	return a.dbPath === b.dbPath && a.channel === b.channel;
 }
 
-export function getServerContext(config = loadServerConfig()): ServerContext {
+export function initServerContext(config: ServerConfig): ServerContext {
 	const holder = getHolder();
-	if (holder.context && sameConfig(holder.config, config)) {
-		return holder.context;
+	if (holder.context && holder.config) {
+		if (sameConfig(holder.config, config)) return holder.context;
+		throw new Error(
+			"Server context is already initialized with a different config. Close it before reinitializing.",
+		);
 	}
-
-	holder.context?.[Symbol.dispose]();
 	holder.context = createServerContext(config);
 	holder.config = config;
 	return holder.context;

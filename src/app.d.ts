@@ -5,6 +5,7 @@ declare global {
 	namespace App {
 		interface Locals {
 			viewersRepo: ViewersRepo;
+			channel: string;
 		}
 	}
 }

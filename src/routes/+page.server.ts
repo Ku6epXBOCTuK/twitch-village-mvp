@@ -1,5 +1,3 @@
-import { getServerContext } from "#lib/server/runtime.js";
-
-export const load = () => ({
-	channel: getServerContext().config.channel,
+export const load = ({ locals }) => ({
+	channel: locals.channel,
 });

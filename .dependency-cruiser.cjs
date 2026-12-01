@@ -95,6 +95,20 @@ module.exports = {
 			to: { path: "^src/lib/(features|game|chat|components)" },
 		},
 		{
+			name: "server-runtime-only-composition-root",
+			severity: "error",
+			comment:
+				"Server process runtime is owned by hooks.server.ts; request and route code must use App.Locals.",
+			from: {
+				path: "^src/",
+				pathNot: [
+					"^src/hooks\\.server\\.ts$",
+					"^src/lib/server/runtime\\.spec\\.ts$",
+				],
+			},
+			to: { path: "^src/lib/server/runtime\\.ts$" },
+		},
+		{
 			name: "remote-thin-adapter",
 			severity: "error",
 			from: { path: "\\.remote\\.ts$" },
