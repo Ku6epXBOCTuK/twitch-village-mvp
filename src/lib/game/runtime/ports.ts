@@ -47,3 +47,11 @@ export type ProfilePort = Pick<GameRuntime, "profiles">;
 export type SettingsPort = Pick<GameRuntime, "settings">;
 export type LevelPort = Pick<GameRuntime, "level">;
 export type TextPort = Pick<GameRuntime, "text">;
+
+export type RenderGamePort = WorldPort & ViewportPort & LevelPort;
+export type CorePort = WorldPort &
+	ClockPort &
+	RngPort &
+	ViewportPort &
+	ProfilePort &
+	SettingsPort;

@@ -1,9 +1,9 @@
 import type { World } from "miniplex";
 import { randomAnimalKind } from "./animals.js";
 import { VIEWER_LIMIT } from "./config.js";
-import type { GameRuntime } from "./context.js";
 import { reactToViewer } from "./interest/signals.js";
 import { captureProfile } from "./profiles.js";
+import type { CorePort } from "./runtime/ports.js";
 import { spawnAnimal as createAnimal, spawnViewer } from "./spawn.js";
 import type { System } from "./systems/types.js";
 import type { AnimalKind, Entity, ViewerIdentity, WorkKind } from "./types.js";
@@ -27,7 +27,7 @@ export interface GameCore {
 }
 
 export function createGameCore(
-	ctx: GameRuntime,
+	ctx: CorePort,
 	logicSystems: readonly System[],
 ): GameCore {
 	const assignJob = (userId: string, kind: WorkKind) => {

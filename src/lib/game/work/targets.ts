@@ -5,8 +5,8 @@ import {
 	WATER_SOURCE_POSITION,
 	WORK_POINT_GROUPS,
 } from "../config.js";
-import type { GameRuntime } from "../context.js";
 import { physicalSizeOf } from "../geometry.js";
+import type { LevelPort, ViewportPort, WorldPort } from "../runtime/ports.js";
 import type {
 	Entity,
 	Position,
@@ -18,9 +18,10 @@ import type {
 import { visibleBounds } from "../viewport.js";
 
 type ScaledEntity = With<Entity, "scale">;
+type WorkTargetPort = WorldPort & ViewportPort & LevelPort;
 
 function pointTarget(
-	ctx: GameRuntime,
+	ctx: WorldPort,
 	entity: Entity,
 	worker: Worker,
 	kind: WorkPointKind,
@@ -57,7 +58,7 @@ function pointTarget(
 }
 
 function treeTarget(
-	ctx: GameRuntime,
+	ctx: ViewportPort & LevelPort,
 	entity: ScaledEntity,
 	worker: Worker,
 ): WorkTarget | undefined {
@@ -106,7 +107,7 @@ function treeTarget(
 }
 
 export function resolveWorkTarget(
-	ctx: GameRuntime,
+	ctx: WorkTargetPort,
 	entity: ScaledEntity,
 	worker: Worker,
 	phase: WorkPhase,

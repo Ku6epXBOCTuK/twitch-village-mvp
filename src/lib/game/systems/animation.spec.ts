@@ -153,15 +153,13 @@ describe("render animation", () => {
 
 	it("does not scale animal sprites with viewer_scale", () => {
 		const textures = makeTextures(4);
-		const ctx = createRenderContext(
-			makeGameRuntime([], { settings: { viewerScale: 3 } }),
-			{
-				app: { stage: new Container(), renderer: { render() {} } },
-				assets: makeGameAssets({ textures }),
-			},
-		);
+		const game = makeGameRuntime([], { settings: { viewerScale: 3 } });
+		const ctx = createRenderContext(game, {
+			app: { stage: new Container(), renderer: { render() {} } },
+			assets: makeGameAssets({ textures }),
+		});
 		const system = createAnimalRenderSystem(ctx, () => 0.5);
-		const animal = spawnAnimal(ctx.game, "chicken");
+		const animal = spawnAnimal(game, "chicken");
 		const sprite = ctx.render.registry.sprites.get(animal) as AnimatedSprite;
 
 		expect(Math.abs(sprite.scale.x)).toBeCloseTo(ANIMAL_SCALE);

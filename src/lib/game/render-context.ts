@@ -7,10 +7,9 @@ import {
 } from "pixi.js";
 import type { GameAssets } from "./assets.js";
 import { ensureCamera } from "./camera.js";
-import type { GameRuntime } from "./context.js";
 import { createEffectRunner } from "./effects/runner.js";
 import type { EffectRunner } from "./effects/types.js";
-import type { Viewport } from "./runtime/ports.js";
+import type { RenderGamePort, Viewport } from "./runtime/ports.js";
 import type { ViewportController } from "./runtime/viewport-controller.js";
 import type { CameraEntity, Entity } from "./types.js";
 
@@ -42,7 +41,7 @@ export interface RenderRuntime {
 }
 
 export interface RenderContext {
-	game: GameRuntime;
+	game: RenderGamePort;
 	render: RenderRuntime;
 }
 
@@ -69,7 +68,7 @@ function syncLayoutLayers(layers: RenderLayers, viewport: Viewport): void {
 const viewportSubscriptions = new WeakMap<RenderContext, () => void>();
 
 export function createRenderContext(
-	game: GameRuntime,
+	game: RenderGamePort,
 	renderPort: GameRenderPort,
 	viewport?: ViewportController,
 ): RenderContext {

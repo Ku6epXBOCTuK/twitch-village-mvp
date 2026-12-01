@@ -7,9 +7,9 @@ import {
 } from "../config.js";
 import { focusViewerEffect } from "../effects/catalog.js";
 import { createEffectRunner } from "../effects/runner.js";
-import { ensureDirector } from "../interest/director.js";
+import { createDirectorState, findDirector } from "../interest/director.js";
 import type { RenderContext } from "../render-context.js";
-import { makeRenderContext, makeEntity } from "../testing.js";
+import { makeEntity, makeRenderContext } from "../testing.js";
 import type { EffectTarget } from "../types.js";
 import { createCameraSystem } from "./camera.js";
 import { createCameraFocusSystem } from "./camera-focus.js";
@@ -19,7 +19,9 @@ function directorFocus(
 	target: EffectTarget | undefined,
 	generation: number,
 ) {
-	const director = ensureDirector(ctx.game);
+	const director =
+		findDirector(ctx.game.world) ??
+		ctx.game.world.add({ director: createDirectorState(0) });
 	ctx.game.world.update(director, "director", {
 		...director.director,
 		focusEntity: target,

@@ -5,7 +5,6 @@ import {
 	WALK_MAX_TURN_TIME,
 	WALK_MIN_SPEED,
 } from "./config.js";
-import type { GameRuntime } from "./context.js";
 import {
 	animalBody,
 	type BodyShape,
@@ -13,6 +12,12 @@ import {
 	walkExtent,
 } from "./geometry.js";
 import { createInventory } from "./inventory.js";
+import type {
+	RngPort,
+	SettingsPort,
+	ViewportPort,
+	WorldPort,
+} from "./runtime/ports.js";
 import type {
 	BodyEntity,
 	Entity,
@@ -22,7 +27,9 @@ import type {
 } from "./types.js";
 import { visibleBounds } from "./viewport.js";
 
-function randomWalkStart(ctx: GameRuntime, extent: number) {
+type SpawnPort = WorldPort & RngPort & ViewportPort & SettingsPort;
+
+function randomWalkStart(ctx: SpawnPort, extent: number) {
 	const bounds = visibleBounds(ctx.viewport.layout.content);
 	const minX = bounds.minX + extent / 2 + WALK_EDGE_MARGIN;
 	const minY = bounds.minY + extent / 2 + WALK_EDGE_MARGIN;
@@ -33,7 +40,7 @@ function randomWalkStart(ctx: GameRuntime, extent: number) {
 	};
 }
 
-function makeWalker(ctx: GameRuntime, heading: number): Walker {
+function makeWalker(ctx: SpawnPort, heading: number): Walker {
 	return {
 		direction: Math.cos(heading) < 0 ? -1 : 1,
 		heading,
@@ -47,7 +54,7 @@ type BodyAspects = Partial<
 >;
 
 function spawnWalker(
-	ctx: GameRuntime,
+	ctx: SpawnPort,
 	body: BodyShape,
 	aspects: BodyAspects,
 ): BodyEntity {
@@ -62,7 +69,7 @@ function spawnWalker(
 }
 
 export function spawnViewer(
-	ctx: GameRuntime,
+	ctx: SpawnPort,
 	viewer: Viewer,
 ): BodyEntity & ViewerEntity {
 	return spawnWalker(ctx, viewerBody(ctx.settings.viewerScale), {
@@ -71,6 +78,6 @@ export function spawnViewer(
 	}) as BodyEntity & ViewerEntity;
 }
 
-export function spawnAnimal(ctx: GameRuntime, animal: AnimalKind): BodyEntity {
+export function spawnAnimal(ctx: SpawnPort, animal: AnimalKind): BodyEntity {
 	return spawnWalker(ctx, animalBody(animal), { animal });
 }

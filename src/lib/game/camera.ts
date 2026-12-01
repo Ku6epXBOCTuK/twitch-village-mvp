@@ -1,7 +1,7 @@
 import type { World } from "miniplex";
 import { MAP_HEIGHT_PX, MAP_WIDTH_PX } from "./config.js";
-import type { GameRuntime } from "./context.js";
 import { easeInOut } from "./effects/tween.js";
+import type { ViewportPort, WorldPort } from "./runtime/ports.js";
 import type {
 	CameraEntity,
 	CameraState,
@@ -25,7 +25,7 @@ export function findCamera(world: World<Entity>): CameraEntity | undefined {
 	return undefined;
 }
 
-export function ensureCamera(ctx: GameRuntime): CameraEntity {
+export function ensureCamera(ctx: WorldPort & ViewportPort): CameraEntity {
 	const existing = findCamera(ctx.world);
 	if (existing) return existing;
 

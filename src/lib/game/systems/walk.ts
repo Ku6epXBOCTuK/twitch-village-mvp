@@ -5,11 +5,13 @@ import {
 	WALK_MIN_SPEED,
 	WALK_MIN_TURN_TIME,
 } from "../config.js";
-import type { GameRuntime } from "../context.js";
+import type { RngPort, ViewportPort, WorldPort } from "../runtime/ports.js";
 import { visibleBounds } from "../viewport.js";
 import type { SystemFactory } from "./types.js";
 
-export const createWalkSystem: SystemFactory<GameRuntime> = (ctx) => {
+type WalkPort = WorldPort & ViewportPort & RngPort;
+
+export const createWalkSystem: SystemFactory<WalkPort> = (ctx) => {
 	const walkers = ctx.world.with("walker", "position", "size");
 
 	return (dt) => {

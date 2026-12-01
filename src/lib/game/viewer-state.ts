@@ -4,7 +4,7 @@ import {
 	type ViewerState,
 	viewerStateContentKey,
 } from "#lib/domain/viewer-state.js";
-import type { GameRuntime } from "./context.js";
+import type { ClockPort, ProfilePort, WorldPort } from "./runtime/ports.js";
 import type { ViewerEntity } from "./types.js";
 import { assignWorker, cancelWorker } from "./work/assign.js";
 
@@ -17,7 +17,7 @@ function stateOf(entity: ViewerEntity): ViewerState {
 }
 
 export function captureViewerState(
-	ctx: GameRuntime,
+	ctx: ClockPort & ProfilePort,
 	entity: ViewerEntity,
 ): void {
 	if (entity.viewer.bot) return;
@@ -29,7 +29,7 @@ export function captureViewerState(
 }
 
 export function applyViewerState(
-	ctx: GameRuntime,
+	ctx: WorldPort,
 	entity: ViewerEntity,
 	record: ViewerRecord,
 ): void {
@@ -44,7 +44,7 @@ export function applyViewerState(
 }
 
 export function applyStoredViewerState(
-	ctx: GameRuntime,
+	ctx: WorldPort & ProfilePort,
 	entity: ViewerEntity,
 	userId: string,
 ): void {
@@ -52,7 +52,9 @@ export function applyStoredViewerState(
 	if (record) applyViewerState(ctx, entity, record);
 }
 
-export function snapshotViewerStates(ctx: GameRuntime): void {
+export function snapshotViewerStates(
+	ctx: WorldPort & ClockPort & ProfilePort,
+): void {
 	for (const entity of ctx.world.with(
 		"viewer",
 		"position",
@@ -73,7 +75,7 @@ export function snapshotViewerStates(ctx: GameRuntime): void {
 }
 
 export function restoreViewerStates(
-	ctx: GameRuntime,
+	ctx: WorldPort,
 	records: readonly ViewerRecord[],
 ): void {
 	const byUserId = new Map(records.map((record) => [record.userId, record]));

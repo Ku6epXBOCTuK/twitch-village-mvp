@@ -1,7 +1,7 @@
 import type { With } from "miniplex";
 import { WORK_ARRIVE_DISTANCE, WORK_POINT_GROUPS } from "../config.js";
-import type { GameRuntime } from "../context.js";
 import { addItem } from "../inventory.js";
+import type { LevelPort, ViewportPort, WorldPort } from "../runtime/ports.js";
 import type {
 	Entity,
 	JobRecipe,
@@ -61,8 +61,10 @@ function advance(worker: Worker, recipe: JobRecipe) {
 	}
 }
 
+type WorkSystemPort = WorldPort & ViewportPort & LevelPort;
+
 function beginPhase(
-	ctx: GameRuntime,
+	ctx: WorkSystemPort,
 	entity: WorkingEntity,
 	worker: Worker,
 	recipe: JobRecipe,
@@ -96,7 +98,7 @@ function beginPhase(
 	}
 }
 
-export const createWorkSystem: SystemFactory<GameRuntime> = (ctx) => {
+export const createWorkSystem: SystemFactory<WorkSystemPort> = (ctx) => {
 	const workers = ctx.world.with("worker", "position", "scale", "walker");
 
 	return (dt) => {

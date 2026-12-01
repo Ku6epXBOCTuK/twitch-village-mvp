@@ -1,8 +1,18 @@
 export type { GameAssets } from "./assets.js";
 export {
+	type ClockPort,
+	type CorePort,
 	createGameRuntime,
 	type GameRuntime,
 	type GameRuntimeOptions,
+	type LevelPort,
+	type ProfilePort,
+	type RenderGamePort,
+	type RngPort,
+	type SettingsPort,
+	type TextPort,
+	type ViewportPort,
+	type WorldPort,
 } from "./context.js";
 export { createGameCore, type GameCore } from "./core.js";
 export {

@@ -1,9 +1,11 @@
 import { logger } from "#lib/logger.js";
-import type { GameRuntime } from "../context.js";
 import { currentWorkInterest } from "../interest/signals.js";
+import type { ClockPort, SettingsPort, WorldPort } from "../runtime/ports.js";
 import type { SystemFactory } from "./types.js";
 
-export const createInterestSystem: SystemFactory<GameRuntime> = (ctx) => {
+type InterestPort = WorldPort & ClockPort & SettingsPort;
+
+export const createInterestSystem: SystemFactory<InterestPort> = (ctx) => {
 	const chatTau = ctx.settings.camera.chatTau;
 
 	return (dt) => {

@@ -1,10 +1,12 @@
 import { VIEWER_LABEL_FONT_SIZE } from "../config.js";
-import type { GameRuntime } from "../context.js";
 import { physicalSizeOf } from "../geometry.js";
+import type { TextPort, WorldPort } from "../runtime/ports.js";
 import type { Entity } from "../types.js";
 import type { SystemFactory } from "./types.js";
 
-export const createMeasureSystem: SystemFactory<GameRuntime> = (ctx) => {
+type MeasurePort = WorldPort & TextPort;
+
+export const createMeasureSystem: SystemFactory<MeasurePort> = (ctx) => {
 	const viewers = ctx.world.with("viewer", "scale");
 	const measured = new WeakMap<Entity, { user: string; scale: number }>();
 

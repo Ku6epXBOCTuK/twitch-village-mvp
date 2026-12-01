@@ -1,14 +1,18 @@
 import { logger } from "#lib/logger.js";
-import type { GameRuntime } from "../context.js";
 import { ensureDirector } from "../interest/director.js";
 import {
 	clusterInterests,
 	decide,
 	type InterestView,
 } from "../interest/model.js";
+import type { ClockPort, SettingsPort, WorldPort } from "../runtime/ports.js";
 import type { SystemFactory } from "./types.js";
 
-export const createCameraDirectorSystem: SystemFactory<GameRuntime> = (ctx) => {
+type CameraDirectorPort = WorldPort & ClockPort & SettingsPort;
+
+export const createCameraDirectorSystem: SystemFactory<CameraDirectorPort> = (
+	ctx,
+) => {
 	const cfg = ctx.settings.camera;
 
 	return () => {

@@ -5,18 +5,35 @@ import {
 } from "#lib/domain/viewer-record.js";
 import { logger } from "#lib/logger.js";
 import { VIEWER_TIMEOUT_MS } from "./config.js";
-import type { GameRuntime } from "./context.js";
+import type {
+	ClockPort,
+	ProfilePort,
+	RngPort,
+	SettingsPort,
+	ViewportPort,
+	WorldPort,
+} from "./runtime/ports.js";
 import { spawnViewer } from "./spawn.js";
 import { applyViewerState } from "./viewer-state.js";
 import { findViewer } from "./viewers.js";
 
-export function captureProfile(ctx: GameRuntime, viewer: ViewerProfile): void {
+type StoredViewersPort = WorldPort &
+	ClockPort &
+	RngPort &
+	ViewportPort &
+	SettingsPort &
+	ProfilePort;
+
+export function captureProfile(
+	ctx: ClockPort & ProfilePort,
+	viewer: ViewerProfile,
+): void {
 	if (viewer.bot) return;
 	ctx.profiles.upsert([{ ...viewer, updatedAt: ctx.clock.nowMs() }]);
 }
 
 export function spawnStoredViewers(
-	ctx: GameRuntime,
+	ctx: StoredViewersPort,
 	records: readonly ViewerRecord[],
 ): void {
 	const now = ctx.clock.nowMs();

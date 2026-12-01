@@ -4,11 +4,21 @@ export {
 } from "./runtime/game-runtime.js";
 export type {
 	Clock,
+	ClockPort,
+	CorePort,
 	GameRuntime,
+	LevelPort,
+	ProfilePort,
+	RenderGamePort,
 	Rng,
+	RngPort,
+	SettingsPort,
 	TextMeasure,
+	TextPort,
 	ViewerProfileStore,
 	Viewport,
+	ViewportPort,
+	WorldPort,
 } from "./runtime/ports.js";
 export {
 	createViewportController,
