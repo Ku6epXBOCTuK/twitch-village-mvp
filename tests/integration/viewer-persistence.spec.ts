@@ -6,21 +6,21 @@ import {
 	toStorageError,
 } from "#lib/features/persistence/port.js";
 import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
-import { VIEWER_TIMEOUT_MS } from "#lib/game/config.js";
-import { defaultSettings } from "#lib/game/settings.js";
+import { VIEWER_TIMEOUT_MS } from "#lib/game/sim/config.js";
+import { defaultSettings } from "#lib/game/sim/settings.js";
 import {
 	createGameRuntime,
 	createViewportController,
-} from "#lib/game/context.js";
-import { createGameCore } from "#lib/game/core.js";
-import { createProfileSync } from "#lib/game/profile-sync.js";
-import { spawnStoredViewers } from "#lib/game/profiles.js";
+} from "#lib/game/runtime/context.js";
+import { createGameCore } from "#lib/game/sim/core.js";
+import { createProfileSync } from "#lib/game/sim/profile-sync.js";
+import { spawnStoredViewers } from "#lib/game/sim/profiles.js";
 import { createLogicSystems } from "#lib/game/systems/index.js";
 import { makeGameLevel } from "#lib/game/testing.js";
 import {
 	restoreViewerStates,
 	snapshotViewerStates,
-} from "#lib/game/viewer-state.js";
+} from "#lib/game/sim/viewer-state.js";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 

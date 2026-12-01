@@ -2,13 +2,13 @@
 	import { onMount } from "svelte";
 	import { startChatFlow } from "#lib/chat/flow.js";
 	import { RemoteStorageAdapter } from "#lib/features/persistence/remote-adapter.js";
-	import { loadAssets } from "#lib/game/assets.js";
 	import {
 		createGameSession,
 		createPixiApp,
 		type GameSession,
-	} from "#lib/game/session/index.js";
-	import { parseSettings } from "#lib/game/settings.js";
+	} from "#lib/game/bootstrap/session/index.js";
+	import { loadAssets } from "#lib/game/render/assets.js";
+	import { parseSettings } from "#lib/game/sim/settings.js";
 	import { logger } from "#lib/logger.js";
 	import { page } from "$app/state";
 	import PixiOverlay from "./PixiOverlay.svelte";

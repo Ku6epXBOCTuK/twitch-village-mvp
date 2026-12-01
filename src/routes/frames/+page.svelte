@@ -11,12 +11,12 @@
 		ANIMAL_KINDS,
 		ANIMAL_PATHS,
 		type AnimalKind,
-	} from "#lib/game/animals.js";
+	} from "#lib/game/sim/animals.js";
 	import {
 		loadAnimals,
 		loadPlayer,
 		loadPlayerActions,
-	} from "#lib/game/assets.js";
+	} from "#lib/game/render/assets.js";
 	import {
 		PLAYER_ACTION_ANIMATION_SPEED,
 		PLAYER_ACTION_CLIPS,
@@ -31,7 +31,7 @@
 		PLAYER_FRAME_SIZE,
 		PLAYER_PATH,
 		PLAYER_SHEET_ROWS,
-	} from "#lib/game/player.js";
+	} from "#lib/game/sim/player.js";
 	import type { AssetPath } from "$app/types";
 	import "../../lib/styles/debug-page.css";
 

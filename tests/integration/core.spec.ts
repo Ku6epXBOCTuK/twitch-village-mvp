@@ -1,5 +1,13 @@
 import { type AnimatedSprite, Container, Sprite } from "pixi.js";
 import { describe, expect, it } from "vitest";
+import { campfireEffect } from "#lib/game/effects/catalog.js";
+import { fxModules } from "#lib/game/effects/fx/catalog.js";
+import { createRenderContext } from "#lib/game/render/render-context.js";
+import { createGameRenderer } from "#lib/game/render/renderer.js";
+import {
+	createGameRuntime,
+	createViewportController,
+} from "#lib/game/runtime/context.js";
 import {
 	BED_POINTS,
 	CAMPFIRE_POSITION,
@@ -9,24 +17,16 @@ import {
 	WORK_DURATION,
 	WORK_FETCH_WATER_DURATION,
 	WORK_WALK_SPEED,
-} from "#lib/game/config.js";
-import {
-	createGameRuntime,
-	createViewportController,
-} from "#lib/game/context.js";
-import { createGameCore } from "#lib/game/core.js";
-import { campfireEffect } from "#lib/game/effects/catalog.js";
-import { fxModules } from "#lib/game/fx/catalog.js";
-import { createLevel } from "#lib/game/level.js";
-import { defaultSettings } from "#lib/game/settings.js";
-import { createRenderContext } from "#lib/game/render-context.js";
-import { createGameRenderer } from "#lib/game/renderer.js";
+} from "#lib/game/sim/config.js";
+import { createGameCore } from "#lib/game/sim/core.js";
+import { createLevel } from "#lib/game/sim/level.js";
+import { defaultSettings } from "#lib/game/sim/settings.js";
+import { createDefaultTerrain } from "#lib/game/sim/tiles/index.js";
+import type { Entity } from "#lib/game/sim/types.js";
+import { visibleBounds } from "#lib/game/sim/viewport.js";
+import { JOB_RECIPES } from "#lib/game/sim/work/recipes.js";
 import { createLogicSystems } from "#lib/game/systems/index.js";
 import { makeGameAssets } from "#lib/game/testing.js";
-import { createDefaultTerrain } from "#lib/game/tiles/index.js";
-import type { Entity } from "#lib/game/types.js";
-import { visibleBounds } from "#lib/game/viewport.js";
-import { JOB_RECIPES } from "#lib/game/work/recipes.js";
 
 function makeLevel() {
 	const view = visibleBounds({ width: 800, height: 600 });

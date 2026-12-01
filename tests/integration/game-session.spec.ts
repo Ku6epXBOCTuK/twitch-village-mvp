@@ -1,13 +1,13 @@
 import { okAsync } from "neverthrow";
 import { Container } from "pixi.js";
 import { describe, expect, test, vi } from "vitest";
-import type { GameAssets } from "#lib/game/assets.js";
+import type { GameAssets } from "#lib/game/render/assets.js";
 import {
 	createGameSession,
 	type GameSessionDeps,
 	type SessionApp,
-} from "#lib/game/session/index.js";
-import { defaultSettings } from "#lib/game/settings.js";
+} from "#lib/game/bootstrap/session/index.js";
+import { defaultSettings } from "#lib/game/sim/settings.js";
 import { makeGameAssets } from "#lib/game/testing.js";
 
 function fakeApp() {

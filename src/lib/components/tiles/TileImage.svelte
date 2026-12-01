@@ -5,7 +5,7 @@
 		TILE_DEFS,
 		TILE_SIZE,
 		type TileId,
-	} from "#lib/game/tiles/index.js";
+	} from "#lib/game/sim/tiles/index.js";
 	import { asset } from "$app/paths";
 
 	interface Props {

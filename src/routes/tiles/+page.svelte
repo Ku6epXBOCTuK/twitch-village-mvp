@@ -13,7 +13,7 @@
 		type TileId,
 		type TileReason,
 		tileNumber,
-	} from "#lib/game/tiles/index.js";
+	} from "#lib/game/sim/tiles/index.js";
 	import "../../lib/styles/debug-page.css";
 
 	const atlasByCell = new Map(

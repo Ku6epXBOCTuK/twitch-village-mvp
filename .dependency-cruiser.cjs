@@ -9,6 +9,16 @@ module.exports = {
 			to: { circular: true },
 		},
 		{
+			name: "no-game-root-shims",
+			severity: "error",
+			comment:
+				"Game modules must be imported from canonical layer paths or curated barrels (index.ts, testing.ts, systems/index.ts).",
+			from: { path: "^src" },
+			to: {
+				path: "^src/lib/game/(?!index\\.ts$|testing\\.ts$|sim/|render/|runtime/|effects/|bootstrap/|systems/)",
+			},
+		},
+		{
 			name: "sim-no-pixi",
 			severity: "error",
 			from: { path: "^src/lib/game/sim", pathNot: SPEC },
