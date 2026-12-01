@@ -1,8 +1,8 @@
-export {
-	createGameSession,
-	createPixiApp,
-	type GameSession,
-	type GameSessionDeps,
-	type SessionApp,
-	type SessionPlatform,
-} from "./create-session.js";
+export type {
+	GameSession,
+	GameSessionDeps,
+	SessionApp,
+	SessionPlatform,
+} from "./contracts.js";
+export { createGameSession } from "./create-session.js";
+export { createPixiApp } from "./platform.js";
