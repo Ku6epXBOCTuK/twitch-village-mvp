@@ -44,6 +44,17 @@ export function shouldReplace(
 	return !prev || next.updatedAt >= prev.updatedAt;
 }
 
+export function mergeViewerRecord(
+	prev: ViewerRecord | undefined,
+	incoming: ViewerRecord,
+): ViewerRecord {
+	if (prev && !shouldReplace(prev, incoming)) return prev;
+	if (incoming.state === undefined && prev?.state) {
+		return { ...incoming, state: prev.state };
+	}
+	return incoming;
+}
+
 export function upsertViewerRecords(
 	stored: readonly ViewerRecord[],
 	incoming: readonly ViewerRecord[],

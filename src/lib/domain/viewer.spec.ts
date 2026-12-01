@@ -10,6 +10,7 @@ import {
 	viewerProfileSchema,
 } from "./viewer.js";
 import {
+	mergeViewerRecord,
 	parseViewerRecords,
 	shouldReplace,
 	toViewerProfile,
@@ -94,6 +95,48 @@ describe("viewer contract", () => {
 				[incoming, { ...idle, updatedAt: 1 }],
 			),
 		).toEqual([incoming, idle]);
+	});
+
+	it("mergeViewerRecord keeps the previous record when incoming is older", () => {
+		expect(mergeViewerRecord(record, { ...record, updatedAt: 41 })).toBe(
+			record,
+		);
+	});
+
+	it("mergeViewerRecord preserves previous state for a profile-only update", () => {
+		const prev: ViewerRecord = {
+			...record,
+			state: { version: 1, job: "mine" },
+		};
+		const incoming: ViewerRecord = {
+			...record,
+			user: "alice2",
+			updatedAt: 43,
+		};
+
+		expect(mergeViewerRecord(prev, incoming)).toEqual({
+			...incoming,
+			state: { version: 1, job: "mine" },
+		});
+	});
+
+	it("mergeViewerRecord takes explicit incoming state", () => {
+		const prev: ViewerRecord = {
+			...record,
+			state: { version: 1, job: "mine" },
+		};
+		const incoming: ViewerRecord = {
+			...record,
+			state: { version: 1 },
+			updatedAt: 43,
+		};
+
+		expect(mergeViewerRecord(prev, incoming)).toEqual(incoming);
+	});
+
+	it("mergeViewerRecord returns incoming when there is no previous record", () => {
+		const incoming: ViewerRecord = { ...record, updatedAt: 43 };
+		expect(mergeViewerRecord(undefined, incoming)).toBe(incoming);
 	});
 
 	it("rejects unknown fields in a remote record", () => {

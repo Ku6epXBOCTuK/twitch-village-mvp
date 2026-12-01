@@ -5,37 +5,34 @@ import {
 	createViewerStore,
 	type StoragePort,
 } from "#lib/features/persistence/index.js";
-import type { GameAssets } from "../../render/assets.js";
-import {
-	ANIMAL_COUNT,
-	CAMPFIRE_POSITION,
-	MAP_BORDER_PX,
-} from "../../sim/config.js";
-import {
-	createGameRuntime,
-	createViewportController,
-} from "../../runtime/context.js";
-import { createGameCore, type GameCore } from "../../sim/core.js";
 import { campfireEffect } from "../../effects/catalog.js";
-import type { WidgetMode } from "../../sim/layout.js";
-import { createLevel } from "../../sim/level.js";
+import type { GameAssets } from "../../render/assets.js";
 import { startPerfProbe as startDefaultPerfProbe } from "../../render/perf.js";
-import { createProfileSync, type ProfileSync } from "../../sim/profile-sync.js";
-import { spawnStoredViewers } from "../../sim/profiles.js";
 import type { RenderApp } from "../../render/render-context.js";
 import { createRenderContext } from "../../render/render-context.js";
 import {
 	createGameRenderer,
 	type GameRenderer,
 } from "../../render/renderer.js";
+import {
+	createGameRuntime,
+	createViewportController,
+} from "../../runtime/context.js";
+import {
+	ANIMAL_COUNT,
+	CAMPFIRE_POSITION,
+	MAP_BORDER_PX,
+} from "../../sim/config.js";
+import { createGameCore, type GameCore } from "../../sim/core.js";
+import type { WidgetMode } from "../../sim/layout.js";
+import { createLevel } from "../../sim/level.js";
+import { createProfileSync, type ProfileSync } from "../../sim/profile-sync.js";
+import { spawnStoredViewers } from "../../sim/profiles.js";
 import type { GameSettings } from "../../sim/settings.js";
 import { createLogicSystems } from "../../sim/systems/index.js";
 import { createDefaultTerrain } from "../../sim/tiles/index.js";
 import type { Entity, Size } from "../../sim/types.js";
-import {
-	restoreViewerStates,
-	snapshotViewerStates,
-} from "../../sim/viewer-state.js";
+import { createViewerStateController } from "../../sim/viewer-state.js";
 import { createSessionScope, type SessionScope } from "./scope.js";
 
 const MAX_FRAME_MS = 50;
@@ -235,14 +232,15 @@ function composeSession(
 	const renderer = createGameRenderer(renderCtx);
 	scope.defer(() => renderer.dispose());
 
-	const core = createGameCore(ctx, createLogicSystems(ctx));
+	const viewerState = createViewerStateController();
+	const core = createGameCore(ctx, createLogicSystems(ctx), viewerState);
 	scope.defer(() => core.dispose());
 
 	const sync: ProfileSync = createProfileSync({
 		store: viewerStore,
-		spawn: (records) => spawnStoredViewers(ctx, records),
-		onLoaded: (records) => restoreViewerStates(ctx, records),
-		snapshot: () => snapshotViewerStates(ctx),
+		spawn: (records) => spawnStoredViewers(ctx, records, viewerState),
+		onLoaded: (records) => viewerState.restore(ctx, records),
+		snapshot: () => viewerState.snapshot(ctx),
 		signal,
 	});
 	scope.defer(() => sync.dispose());

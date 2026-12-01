@@ -4,7 +4,6 @@ import {
 	type ViewerRecord,
 } from "#lib/domain/viewer-record.js";
 import { logger } from "#lib/logger.js";
-import { VIEWER_TIMEOUT_MS } from "./config.js";
 import type {
 	ClockPort,
 	ProfilePort,
@@ -13,8 +12,9 @@ import type {
 	ViewportPort,
 	WorldPort,
 } from "../runtime/ports.js";
+import { VIEWER_TIMEOUT_MS } from "./config.js";
 import { spawnViewer } from "./spawn.js";
-import { applyViewerState } from "./viewer-state.js";
+import type { ViewerStateController } from "./viewer-state.js";
 import { findViewer } from "./viewers.js";
 
 type StoredViewersPort = WorldPort &
@@ -35,6 +35,7 @@ export function captureProfile(
 export function spawnStoredViewers(
 	ctx: StoredViewersPort,
 	records: readonly ViewerRecord[],
+	viewerState: ViewerStateController,
 ): void {
 	const now = ctx.clock.nowMs();
 	for (const profile of records) {
@@ -42,7 +43,7 @@ export function spawnStoredViewers(
 
 		if (now - profile.lastSeen < VIEWER_TIMEOUT_MS) {
 			const entity = spawnViewer(ctx, toViewerProfile(profile));
-			applyViewerState(ctx, entity, profile);
+			viewerState.apply(ctx, entity, profile);
 		} else {
 			logger.info(
 				`[viewers] keep ${profile.user} (${profile.userId}) off-screen, idle ${Math.round((now - profile.lastSeen) / 3_600_000)}h`,

@@ -154,4 +154,17 @@ describe("ViewerStore", () => {
 		expect(store.hasPending()).toBe(true);
 		expect(save).toHaveBeenCalledTimes(1);
 	});
+
+	it("does not downgrade a newer pending record with an older incoming one", async () => {
+		const save = vi.fn(() => okAsync(undefined));
+		const store = new ViewerStore({ load: () => okAsync([]), save });
+
+		store.upsert([{ ...record, updatedAt: 10, user: "new" }]);
+		store.upsert([{ ...record, updatedAt: 5, user: "old" }]);
+		await store.flush();
+
+		expect(save).toHaveBeenCalledWith("viewers", [
+			expect.objectContaining({ userId: "u1", user: "new", updatedAt: 10 }),
+		]);
+	});
 });

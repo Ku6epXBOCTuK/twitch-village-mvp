@@ -1,5 +1,6 @@
 import { okAsync, type ResultAsync } from "neverthrow";
 import {
+	mergeViewerRecord,
 	type ViewerRecord,
 	viewerRecordContentKey,
 } from "#lib/domain/viewer-record.js";
@@ -25,27 +26,24 @@ export class ViewerStore implements ProfileSyncStore {
 		const pending = this.pending.get(userId);
 		const stored = this.stored.get(userId);
 		if (!pending) return stored;
-		if (!pending.state && stored?.state)
-			return { ...pending, state: stored.state };
-		return pending;
+		if (!stored) return pending;
+		return mergeViewerRecord(stored, pending);
 	}
 
 	upsert(records: readonly ViewerRecord[]): void {
 		for (const record of records) {
 			const existing = this.get(record.userId);
-			const next =
-				record.state === undefined && existing?.state
-					? { ...record, state: existing.state }
-					: record;
-			const current = this.pending.get(record.userId);
+			const merged = mergeViewerRecord(existing, record);
+			if (merged === existing) continue;
+			const pending = this.pending.get(record.userId);
 			if (
-				current &&
-				current.updatedAt >= next.updatedAt &&
-				viewerRecordContentKey(current) === viewerRecordContentKey(next)
+				pending &&
+				pending.updatedAt === merged.updatedAt &&
+				viewerRecordContentKey(pending) === viewerRecordContentKey(merged)
 			) {
 				continue;
 			}
-			this.pending.set(record.userId, next);
+			this.pending.set(record.userId, merged);
 		}
 	}
 

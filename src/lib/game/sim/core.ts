@@ -1,13 +1,13 @@
 import type { World } from "miniplex";
+import type { CorePort } from "../runtime/ports.js";
 import { randomAnimalKind } from "./animals.js";
 import { VIEWER_LIMIT } from "./config.js";
 import { reactToViewer } from "./interest/signals.js";
 import { captureProfile } from "./profiles.js";
-import type { CorePort } from "../runtime/ports.js";
 import { spawnAnimal as createAnimal, spawnViewer } from "./spawn.js";
 import type { System } from "./systems/types.js";
 import type { AnimalKind, Entity, ViewerIdentity, WorkKind } from "./types.js";
-import { applyStoredViewerState, captureViewerState } from "./viewer-state.js";
+import type { ViewerStateController } from "./viewer-state.js";
 import { findViewer } from "./viewers.js";
 import { assignWorker, cancelWorker } from "./work/assign.js";
 
@@ -29,19 +29,20 @@ export interface GameCore {
 export function createGameCore(
 	ctx: CorePort,
 	logicSystems: readonly System[],
+	viewerState: ViewerStateController,
 ): GameCore {
 	const assignJob = (userId: string, kind: WorkKind) => {
 		const entity = findViewer(ctx.world, userId);
 		if (!entity) return;
 		assignWorker(ctx, entity, kind);
-		captureViewerState(ctx, entity);
+		viewerState.capture(ctx, entity);
 	};
 
 	const cancelJob = (userId: string) => {
 		const entity = findViewer(ctx.world, userId);
 		if (!entity) return;
 		cancelWorker(ctx, entity);
-		captureViewerState(ctx, entity);
+		viewerState.capture(ctx, entity);
 	};
 
 	return {
@@ -64,7 +65,7 @@ export function createGameCore(
 				existing.viewer.user = identity.user;
 				existing.viewer.login = identity.login;
 				existing.viewer.lastSeen = now;
-				applyStoredViewerState(ctx, existing, identity.userId);
+				viewerState.applyStored(ctx, existing, identity.userId);
 				captureProfile(ctx, existing.viewer);
 				return;
 			}
@@ -88,7 +89,7 @@ export function createGameCore(
 				bot: options?.bot ?? false,
 			};
 			const entity = spawnViewer(ctx, viewer);
-			applyStoredViewerState(ctx, entity, identity.userId);
+			viewerState.applyStored(ctx, entity, identity.userId);
 			captureProfile(ctx, viewer);
 		},
 
