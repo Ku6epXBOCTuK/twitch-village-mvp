@@ -13,8 +13,10 @@ import {
 import { VIEWER_TIMEOUT_MS } from "#lib/game/sim/config.js";
 import { createGameCore } from "#lib/game/sim/core.js";
 import { createProfileSync } from "#lib/game/sim/profile-sync.js";
-import { spawnStoredViewers } from "#lib/game/sim/profiles.js";
 import { defaultSettings } from "#lib/game/sim/settings.js";
+import { createViewerTimeoutSystem } from "#lib/game/sim/systems/viewer-timeout.js";
+import { createViewerCommandService } from "#lib/game/sim/viewer-commands.js";
+import { createViewerRoster } from "#lib/game/sim/viewer-roster.js";
 import { createViewerStateController } from "#lib/game/sim/viewer-state.js";
 import { createLogicSystems } from "#lib/game/systems/index.js";
 import { makeGameLevel } from "#lib/game/testing.js";
@@ -71,10 +73,17 @@ function createGame(
 		measureText: () => ({ width: 10, height: 10 }),
 	});
 	const viewerState = createViewerStateController();
-	const game = createGameCore(ctx, createLogicSystems(ctx), viewerState);
+	const roster = createViewerRoster(ctx, viewerState);
+	const commands = createViewerCommandService(ctx, viewerState);
+	const game = createGameCore(
+		ctx,
+		[...createLogicSystems(ctx), createViewerTimeoutSystem(roster)],
+		roster,
+		commands,
+	);
 	const sync = createProfileSync({
 		store: viewerStore,
-		spawn: (records) => spawnStoredViewers(ctx, records, viewerState),
+		spawn: (records) => roster.restoreStored(records),
 		onLoaded: (records) => viewerState.restore(ctx, records),
 		snapshot: () => viewerState.snapshot(ctx),
 	});

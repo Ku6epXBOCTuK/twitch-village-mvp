@@ -3,7 +3,6 @@ import { createCameraDirectorSystem } from "./camera-director.js";
 import { createInterestSystem } from "./interest.js";
 import { createMeasureSystem } from "./measure.js";
 import type { LogicSystemGroup, System } from "./types.js";
-import { createViewerTimeoutSystem } from "./viewer-timeout.js";
 import { createWalkSystem } from "./walk.js";
 import { createWorkSystem } from "./work.js";
 
@@ -17,7 +16,6 @@ export function logicGroups(): LogicSystemGroup[] {
 				createWorkSystem,
 				createInterestSystem,
 				createCameraDirectorSystem,
-				createViewerTimeoutSystem,
 			],
 		},
 	];

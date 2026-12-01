@@ -23,6 +23,8 @@ import { createLevel } from "#lib/game/sim/level.js";
 import { defaultSettings } from "#lib/game/sim/settings.js";
 import { createDefaultTerrain } from "#lib/game/sim/tiles/index.js";
 import type { Entity } from "#lib/game/sim/types.js";
+import { createViewerCommandService } from "#lib/game/sim/viewer-commands.js";
+import { createViewerRoster } from "#lib/game/sim/viewer-roster.js";
 import { createViewerStateController } from "#lib/game/sim/viewer-state.js";
 import { visibleBounds } from "#lib/game/sim/viewport.js";
 import { JOB_RECIPES } from "#lib/game/sim/work/recipes.js";
@@ -46,10 +48,12 @@ function makeCore() {
 		rng: () => 0.5,
 		measureText: () => ({ width: 0, height: 0 }),
 	});
+	const viewerState = createViewerStateController();
 	return createGameCore(
 		ctx,
 		createLogicSystems(ctx),
-		createViewerStateController(),
+		createViewerRoster(ctx, viewerState),
+		createViewerCommandService(ctx, viewerState),
 	);
 }
 
@@ -240,10 +244,12 @@ describe("ambient effects", () => {
 		});
 		const renderCtx = createRenderContext(ctx, { app, assets }, viewport);
 		const renderer = createGameRenderer(renderCtx);
+		const viewerState = createViewerStateController();
 		const core = createGameCore(
 			ctx,
 			createLogicSystems(ctx),
-			createViewerStateController(),
+			createViewerRoster(ctx, viewerState),
+			createViewerCommandService(ctx, viewerState),
 		);
 
 		renderer.spawnEffect(campfireEffect, CAMPFIRE_POSITION);

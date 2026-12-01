@@ -27,11 +27,13 @@ import { createGameCore, type GameCore } from "../../sim/core.js";
 import type { WidgetMode } from "../../sim/layout.js";
 import { createLevel } from "../../sim/level.js";
 import { createProfileSync, type ProfileSync } from "../../sim/profile-sync.js";
-import { spawnStoredViewers } from "../../sim/profiles.js";
 import type { GameSettings } from "../../sim/settings.js";
 import { createLogicSystems } from "../../sim/systems/index.js";
+import { createViewerTimeoutSystem } from "../../sim/systems/viewer-timeout.js";
 import { createDefaultTerrain } from "../../sim/tiles/index.js";
 import type { Entity, Size } from "../../sim/types.js";
+import { createViewerCommandService } from "../../sim/viewer-commands.js";
+import { createViewerRoster } from "../../sim/viewer-roster.js";
 import { createViewerStateController } from "../../sim/viewer-state.js";
 import { createSessionScope, type SessionScope } from "./scope.js";
 
@@ -233,12 +235,18 @@ function composeSession(
 	scope.defer(() => renderer.dispose());
 
 	const viewerState = createViewerStateController();
-	const core = createGameCore(ctx, createLogicSystems(ctx), viewerState);
+	const roster = createViewerRoster(ctx, viewerState);
+	const commandService = createViewerCommandService(ctx, viewerState);
+	const logicSystems = [
+		...createLogicSystems(ctx),
+		createViewerTimeoutSystem(roster),
+	];
+	const core = createGameCore(ctx, logicSystems, roster, commandService);
 	scope.defer(() => core.dispose());
 
 	const sync: ProfileSync = createProfileSync({
 		store: viewerStore,
-		spawn: (records) => spawnStoredViewers(ctx, records, viewerState),
+		spawn: (records) => roster.restoreStored(records),
 		onLoaded: (records) => viewerState.restore(ctx, records),
 		snapshot: () => viewerState.snapshot(ctx),
 		signal,
