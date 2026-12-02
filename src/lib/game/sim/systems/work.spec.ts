@@ -110,6 +110,81 @@ describe("work system", () => {
 		expect(second.worker?.target).toEqual(QUARRY_POINTS[1]);
 	});
 
+	it("gives two planters different bed points", () => {
+		const first = workerEntity("plant");
+		const second = workerEntity("plant", {
+			viewer: {
+				userId: "u2",
+				user: "bob",
+				login: "bob",
+				lastSeen: 0,
+			},
+		});
+		const system = createWorkSystem(makeGameRuntime([first, second]));
+
+		system(0.016);
+
+		expect(first.worker?.target).toEqual(BED_POINTS[0]);
+		expect(second.worker?.target).toEqual(BED_POINTS[1]);
+	});
+
+	it("gives two choppers different trees", () => {
+		const first = workerEntity("chop", { position: { x: 1050, y: 700 } });
+		const second = workerEntity("chop", {
+			viewer: {
+				userId: "u2",
+				user: "bob",
+				login: "bob",
+				lastSeen: 0,
+			},
+			position: { x: 1050, y: 700 },
+		});
+		const ctx = makeGameRuntime([first, second], {
+			level: makeGameLevel([
+				{ x: 1150, y: 700, kind: "small", frame: 0, scale: 1 },
+				{ x: 1250, y: 740, kind: "small", frame: 0, scale: 1 },
+			]),
+		});
+		const system = createWorkSystem(ctx);
+
+		system(0.016);
+
+		expect(first.worker?.targetRef?.kind).toBe("tree");
+		expect(second.worker?.targetRef?.kind).toBe("tree");
+		expect(first.worker?.targetRef?.facing).not.toEqual(
+			second.worker?.targetRef?.facing,
+		);
+	});
+
+	it("falls back deterministically when trees are exhausted", () => {
+		const tree = {
+			x: 1150,
+			y: 700,
+			kind: "small" as const,
+			frame: 0,
+			scale: 1,
+		};
+		const first = workerEntity("chop", { position: { x: 1050, y: 700 } });
+		const second = workerEntity("chop", {
+			viewer: {
+				userId: "u2",
+				user: "bob",
+				login: "bob",
+				lastSeen: 0,
+			},
+			position: { x: 1050, y: 700 },
+		});
+		const ctx = makeGameRuntime([first, second], {
+			level: makeGameLevel([tree]),
+		});
+		const system = createWorkSystem(ctx);
+
+		system(0.016);
+
+		expect(first.worker?.targetRef?.facing).toEqual({ x: tree.x, y: tree.y });
+		expect(second.worker?.targetRef?.facing).toEqual({ x: tree.x, y: tree.y });
+	});
+
 	it("keeps bed and quarry point bookkeeping separate", () => {
 		const miner = workerEntity("mine");
 		const planter = workerEntity("plant", {

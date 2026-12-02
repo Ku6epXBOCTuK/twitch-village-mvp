@@ -56,6 +56,7 @@ export interface WorkTarget {
 	position: Position;
 	facing?: Position;
 	pointIndex?: number;
+	claimId?: string;
 }
 
 export interface WorkSubroutine {
@@ -72,7 +73,7 @@ export interface Worker {
 	target?: Position;
 	targetRef?: WorkTarget;
 	pointIndex: number;
-	lastTree?: Position;
+	lastClaimId?: string;
 	carrying: Partial<Record<WorkResource, number>>;
 	subroutine?: WorkSubroutine;
 	timer: number;

@@ -1,4 +1,5 @@
 import type { With } from "miniplex";
+import type { LevelPort, WorldPort } from "../../runtime/ports.js";
 import {
 	CAMPFIRE_POSITION,
 	CHOP_STANDOFF,
@@ -6,95 +7,140 @@ import {
 	WORK_POINT_GROUPS,
 } from "../config.js";
 import { physicalSizeOf } from "../geometry.js";
-import type { LevelPort, WorldPort } from "../../runtime/ports.js";
 import type {
 	Entity,
 	Position,
 	Worker,
 	WorkPhase,
-	WorkPointKind,
 	WorkTarget,
+	WorkTargetKind,
 } from "../types.js";
 
 type ScaledEntity = With<Entity, "scale">;
 type WorkTargetPort = WorldPort & LevelPort;
 
-function pointTarget(
+interface FixedSpec {
+	kind: "fixed";
+	position: Position;
+}
+
+interface PointsSpec {
+	kind: "points";
+	points: readonly Position[];
+}
+
+interface NearestSpec {
+	kind: "nearest";
+	pick: (
+		ctx: WorkTargetPort,
+		entity: ScaledEntity,
+		worker: Worker,
+		claimed: ReadonlySet<string>,
+	) => WorkTarget | undefined;
+}
+
+type TargetSpec = FixedSpec | PointsSpec | NearestSpec;
+
+function claimedIds(
 	ctx: WorldPort,
 	entity: Entity,
-	worker: Worker,
-	kind: WorkPointKind,
-): WorkTarget {
-	if (worker.targetRef?.kind === kind) return worker.targetRef;
-
-	const points = WORK_POINT_GROUPS[kind];
-	const taken = new Set<number>();
+	kind: WorkTargetKind,
+): Set<string> {
+	const claimed = new Set<string>();
 	for (const other of ctx.world.with("worker")) {
 		if (other === entity) continue;
 		const ref = other.worker?.targetRef;
-		if (ref?.kind === kind && ref.pointIndex !== undefined) {
-			taken.add(ref.pointIndex);
+		if (ref?.kind === kind && ref.claimId) {
+			claimed.add(ref.claimId);
 		}
 	}
+	return claimed;
+}
 
+function pickPointsTarget(
+	kind: WorkTargetKind,
+	points: readonly Position[],
+	worker: Worker,
+	claimed: ReadonlySet<string>,
+): WorkTarget {
 	let index = worker.pointIndex % points.length;
 	for (let offset = 0; offset < points.length; offset++) {
 		const candidate = (index + offset) % points.length;
-		if (!taken.has(candidate)) {
+		const claimId = `${kind}:${candidate}`;
+		if (!claimed.has(claimId)) {
 			index = candidate;
 			break;
 		}
 	}
-
-	const target: WorkTarget = {
+	worker.pointIndex = index;
+	return {
 		kind,
 		position: points[index],
 		pointIndex: index,
+		claimId: `${kind}:${index}`,
 	};
-	worker.pointIndex = index;
-	worker.targetRef = target;
-	return target;
 }
 
-function treeTarget(
-	ctx: LevelPort,
+function pickTreeTarget(
+	ctx: WorkTargetPort,
 	entity: ScaledEntity,
 	worker: Worker,
+	claimed: ReadonlySet<string>,
 ): WorkTarget | undefined {
-	if (worker.targetRef?.kind === "tree") return worker.targetRef;
-
 	const margin = physicalSizeOf(entity).height / 2;
 	let nearest: Position | undefined;
+	let nearestClaimId: string | undefined;
 	let best = Infinity;
+	let fallback: { position: Position; claimId: string } | undefined;
+	let fallbackBest = Infinity;
+
 	for (const tree of ctx.level.forest) {
-		if (
-			worker.lastTree &&
-			tree.x === worker.lastTree.x &&
-			tree.y === worker.lastTree.y
-		) {
-			continue;
-		}
+		const claimId = `tree:${tree.x}:${tree.y}`;
 		const distance = Math.hypot(
 			tree.x - (entity.position?.x ?? 0),
 			tree.y - (entity.position?.y ?? 0),
 		);
+		if (worker.lastClaimId === claimId) continue;
+		if (claimed.has(claimId)) {
+			if (distance < fallbackBest) {
+				fallbackBest = distance;
+				fallback = { position: { x: tree.x, y: tree.y }, claimId };
+			}
+			continue;
+		}
 		if (distance < best) {
 			best = distance;
 			nearest = { x: tree.x, y: tree.y };
+			nearestClaimId = claimId;
 		}
 	}
-	if (!nearest) return undefined;
 
-	const side = (entity.position?.x ?? 0) < nearest.x ? -1 : 1;
-	const target: WorkTarget = {
+	const picked =
+		nearest && nearestClaimId
+			? { position: nearest, claimId: nearestClaimId }
+			: fallback;
+	if (!picked) return undefined;
+
+	const side = (entity.position?.x ?? 0) < picked.position.x ? -1 : 1;
+	worker.lastClaimId = picked.claimId;
+	return {
 		kind: "tree",
-		position: { x: nearest.x + side * CHOP_STANDOFF, y: nearest.y - margin },
-		facing: nearest,
+		position: {
+			x: picked.position.x + side * CHOP_STANDOFF,
+			y: picked.position.y - margin,
+		},
+		facing: picked.position,
+		claimId: picked.claimId,
 	};
-	worker.lastTree = nearest;
-	worker.targetRef = target;
-	return target;
 }
+
+const TARGET_SPECS: Record<WorkTargetKind, TargetSpec> = {
+	bed: { kind: "points", points: WORK_POINT_GROUPS.bed },
+	quarry: { kind: "points", points: WORK_POINT_GROUPS.quarry },
+	tree: { kind: "nearest", pick: pickTreeTarget },
+	water: { kind: "fixed", position: WATER_SOURCE_POSITION },
+	campfire: { kind: "fixed", position: CAMPFIRE_POSITION },
+};
 
 export function resolveWorkTarget(
 	ctx: WorkTargetPort,
@@ -102,16 +148,16 @@ export function resolveWorkTarget(
 	worker: Worker,
 	phase: WorkPhase,
 ): WorkTarget | undefined {
-	switch (phase.target) {
-		case "bed":
-			return pointTarget(ctx, entity, worker, "bed");
-		case "quarry":
-			return pointTarget(ctx, entity, worker, "quarry");
-		case "tree":
-			return treeTarget(ctx, entity, worker);
-		case "water":
-			return { kind: "water", position: WATER_SOURCE_POSITION };
-		case "campfire":
-			return { kind: "campfire", position: CAMPFIRE_POSITION };
+	if (worker.targetRef?.kind === phase.target) return worker.targetRef;
+	const spec = TARGET_SPECS[phase.target];
+	if (spec.kind === "fixed") {
+		return { kind: phase.target, position: spec.position };
 	}
+	const claimed = claimedIds(ctx, entity, phase.target);
+	const target =
+		spec.kind === "points"
+			? pickPointsTarget(phase.target, spec.points, worker, claimed)
+			: spec.pick(ctx, entity, worker, claimed);
+	if (target?.claimId) worker.targetRef = target;
+	return target;
 }
