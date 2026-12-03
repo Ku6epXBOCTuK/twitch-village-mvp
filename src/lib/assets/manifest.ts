@@ -10,9 +10,12 @@ export const ASSETS = {
 		sheep: "Cute_Fantasy_Free/Animals/Sheep/Sheep.png",
 	},
 	tiles: {
-		atlas: "Cute_Fantasy_Free/Tiles/Path_Tile.png",
 		grassMiddle: "Cute_Fantasy_Free/Tiles/Grass_Middle.png",
-		pathMiddle: "Cute_Fantasy_Free/Tiles/Path_Middle.png",
+		sandAtlas: "Cute_Fantasy_Free/Tiles/Path_Tile.png",
+		sandMiddle: "Cute_Fantasy_Free/Tiles/Path_Middle.png",
+		waterAtlas: "Cute_Fantasy_Free/Tiles/Water_Tile.png",
+		waterMiddle: "Cute_Fantasy_Free/Tiles/Water_Middle.png",
+		beachAtlas: "Cute_Fantasy_Free/Tiles/Beach_Tile.png",
 	},
 	trees: {
 		large: "Cute_Fantasy_Free/Outdoor decoration/Oak_Tree.png",

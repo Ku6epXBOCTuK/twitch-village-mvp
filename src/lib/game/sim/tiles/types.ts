@@ -1,36 +1,38 @@
 export const TILE_SIZE = 16;
 
-export type TerrainId = "grass" | "path";
+export type TerrainId = "grass" | "sand" | "water";
+
 export type Direction = "n" | "e" | "s" | "w";
 export type Corner = "nw" | "ne" | "se" | "sw";
-export type TileSource = "atlas" | "grassMiddle" | "pathMiddle";
 
-export type TileId =
-	| "grassMiddle"
-	| "pathMiddle"
-	| "pathEdgeN"
-	| "pathEdgeE"
-	| "pathEdgeS"
-	| "pathEdgeW"
-	| "pathCornerNW"
-	| "pathCornerNE"
-	| "pathCornerSE"
-	| "pathCornerSW"
-	| "grassCornerNW"
-	| "grassCornerNE"
-	| "grassCornerSE"
-	| "grassCornerSW"
-	| "pathDecor0"
-	| "pathDecor1"
-	| "pathDecor2";
+export type TileRole =
+	| "middle"
+	| "edgeN"
+	| "edgeE"
+	| "edgeS"
+	| "edgeW"
+	| "outerCornerNW"
+	| "outerCornerNE"
+	| "outerCornerSE"
+	| "outerCornerSW"
+	| "innerCornerNW"
+	| "innerCornerNE"
+	| "innerCornerSE"
+	| "innerCornerSW"
+	| "decor0"
+	| "decor1"
+	| "decor2";
+
+export type TileId = string;
 
 export interface TileDef {
 	id: TileId;
-	source: TileSource;
+	image: string;
 	col: number;
 	row: number;
+	sheetWidth: number;
+	sheetHeight: number;
 	label: string;
-	role: string;
 }
 
 export interface TerrainGrid {
@@ -42,14 +44,14 @@ export interface TerrainGrid {
 export type TileReason =
 	| "plain"
 	| "edge"
-	| "pathCorner"
-	| "grassCornerExternal"
-	| "grassCornerInternal"
-	| "edgeOfEnclosedGrass"
+	| "outerCorner"
+	| "innerCornerExternal"
+	| "innerCornerInternal"
+	| "edgeOfEnclosedBase"
 	| "unrepresentable";
 
 export interface TileResult {
-	tile: TileId;
+	tile: string;
 	invalid: boolean;
 	reason: TileReason;
 }

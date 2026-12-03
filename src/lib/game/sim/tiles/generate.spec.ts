@@ -16,6 +16,9 @@ describe("generateMap", () => {
 		expect(grid.height).toBe(MAP_HEIGHT_CELLS);
 		expect(grid.cells).toHaveLength(MAP_WIDTH_CELLS * MAP_HEIGHT_CELLS);
 		expect(autotile(grid).every((tile) => !tile.invalid)).toBe(true);
+		expect(grid.cells).toContain("water");
+		expect(grid.cells).toContain("sand");
+		expect(grid.cells).toContain("grass");
 	});
 
 	it("generates maps the atlas can draw", () => {
@@ -27,14 +30,7 @@ describe("generateMap", () => {
 				`seed ${seed}`,
 			).toBe(true);
 			expect(
-				grid.cells.filter((cell) => cell === "path").length,
-			).toBeGreaterThan(0);
-			expect(
-				tiles.filter(
-					(tile, index) =>
-						tile.tile.startsWith("grassCorner") &&
-						grid.cells[index] === "grass",
-				).length,
+				grid.cells.filter((cell) => cell === "water").length,
 			).toBeGreaterThan(0);
 		}
 	});

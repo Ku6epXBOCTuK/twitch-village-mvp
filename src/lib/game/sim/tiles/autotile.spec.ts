@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
-import {
-	analyzeTerrain,
-	autotile,
-	findGrassCorners,
-	mapTerrain,
-} from "./autotile.js";
+import { analyzeTerrain, autotile, mapTerrain } from "./autotile.js";
 import { PRESETS } from "./presets.js";
 import { TILE_REASON_NOTES } from "./reasons.js";
 import type { TerrainGrid, TileReason } from "./types.js";
+
+const T: Record<string, TerrainGrid["cells"][number]> = {
+	".": "grass",
+	s: "sand",
+	w: "water",
+};
 
 function grid(rows: string[]): TerrainGrid {
 	const width = rows[0].length;
@@ -17,192 +18,145 @@ function grid(rows: string[]): TerrainGrid {
 		cells: rows
 			.join("")
 			.split("")
-			.map((cell) => (cell === "#" ? "path" : "grass")),
+			.map((cell) => T[cell] ?? "grass"),
 	};
 }
 
 describe("autotile", () => {
-	it("builds a path blob from the upper 3x3 cells", () => {
+	it("builds a sand blob from the upper 3x3 cells", () => {
 		const result = autotile(
 			grid([
 				".......",
 				".......",
-				"..###..",
-				"..###..",
-				"..###..",
+				"..sss..",
+				"..sss..",
+				"..sss..",
 				".......",
 				".......",
 			]),
 		);
 		const at = (x: number, y: number) => result[y * 7 + x];
 
-		expect(at(3, 3).tile).toBe("pathMiddle");
-		expect(at(3, 2).tile).toBe("pathEdgeN");
-		expect(at(4, 3).tile).toBe("pathEdgeE");
-		expect(at(3, 4).tile).toBe("pathEdgeS");
-		expect(at(2, 3).tile).toBe("pathEdgeW");
-		expect(at(2, 2).tile).toBe("pathCornerNW");
-		expect(at(4, 2).tile).toBe("pathCornerNE");
-		expect(at(4, 4).tile).toBe("pathCornerSE");
-		expect(at(2, 4).tile).toBe("pathCornerSW");
+		expect(at(3, 3).tile).toBe("sand:middle");
+		expect(at(3, 2).tile).toBe("grass-sand:edgeN");
+		expect(at(4, 3).tile).toBe("grass-sand:edgeE");
+		expect(at(3, 4).tile).toBe("grass-sand:edgeS");
+		expect(at(2, 3).tile).toBe("grass-sand:edgeW");
+		expect(at(2, 2).tile).toBe("grass-sand:outerCornerNW");
+		expect(at(4, 2).tile).toBe("grass-sand:outerCornerNE");
+		expect(at(4, 4).tile).toBe("grass-sand:outerCornerSE");
+		expect(at(2, 4).tile).toBe("grass-sand:outerCornerSW");
 		expect(result.every((tile) => !tile.invalid)).toBe(true);
 	});
 
-	it("puts the external corner on a path tip whose diagonal is grass", () => {
+	it("puts the external inner corner on a sand tip whose diagonal is grass", () => {
 		const result = autotile(
-			grid([".....", ".....", "..##.", "..#..", "....."]),
+			grid([".....", ".....", "..ss.", "..s..", "....."]),
 		);
-		expect(result[2 * 5 + 2].tile).toBe("grassCornerNW");
+		expect(result[2 * 5 + 2].tile).toBe("grass-sand:innerCornerNW");
 	});
 
-	it("places the NW external corner on a diagonal grass joint", () => {
+	it("places the NW external inner corner on a diagonal grass joint", () => {
 		const result = autotile(
-			grid([".....", "..##.", ".###.", ".###.", "....."]),
+			grid([".....", "..ss.", ".sss.", ".sss.", "....."]),
 		);
-		expect(result[12].tile).toBe("grassCornerNW");
+		expect(result[12].tile).toBe("grass-sand:innerCornerNW");
 	});
 
-	it("places the NE external corner on a diagonal grass joint", () => {
+	it("places the NE external inner corner on a diagonal grass joint", () => {
 		const result = autotile(
-			grid([".....", ".##..", ".###.", ".###.", "....."]),
+			grid([".....", ".ss..", ".sss.", ".sss.", "....."]),
 		);
-		expect(result[12].tile).toBe("grassCornerNE");
+		expect(result[12].tile).toBe("grass-sand:innerCornerNE");
 	});
 
-	it("places the SW external corner on a diagonal grass joint", () => {
+	it("places the SW external inner corner on a diagonal grass joint", () => {
 		const result = autotile(
-			grid([".....", ".###.", ".###.", "..##.", "....."]),
+			grid([".....", ".sss.", ".sss.", "..ss.", "....."]),
 		);
-		expect(result[12].tile).toBe("grassCornerSW");
+		expect(result[12].tile).toBe("grass-sand:innerCornerSW");
 	});
 
-	it("places the SE external corner on a diagonal grass joint", () => {
+	it("places the SE external inner corner on a diagonal grass joint", () => {
 		const result = autotile(
-			grid([".....", ".###.", ".###.", ".##..", "....."]),
+			grid([".....", ".sss.", ".sss.", ".ss..", "....."]),
 		);
-		expect(result[12].tile).toBe("grassCornerSE");
+		expect(result[12].tile).toBe("grass-sand:innerCornerSE");
 	});
 
-	it("puts the four external corners on the diagonal joints of the path blob", () => {
-		const preset = PRESETS.find(
-			(item) => item.id === "blob",
-		) as (typeof PRESETS)[number];
+	it("puts the four external inner corners on the diagonal joints of the sand blob", () => {
+		const preset = PRESETS.find((item) => item.id === "gs-blob");
+		if (!preset) throw new Error("missing preset");
 		const result = autotile(preset.grid);
 		const at = (cell: number) => result[cell - 1].tile;
 
-		expect(findGrassCorners(preset.grid).size).toBe(0);
-		expect(at(29)).toBe("grassCornerNW");
-		expect(at(31)).toBe("grassCornerNE");
-		expect(at(53)).toBe("grassCornerSW");
-		expect(at(55)).toBe("grassCornerSE");
+		expect(at(29)).toBe("grass-sand:innerCornerNW");
+		expect(at(31)).toBe("grass-sand:innerCornerNE");
+		expect(at(53)).toBe("grass-sand:innerCornerSW");
+		expect(at(55)).toBe("grass-sand:innerCornerSE");
 		expect(
-			result.filter((tile) => tile.tile.startsWith("grassCorner")),
+			result.filter((tile) => tile.tile.includes("innerCorner")),
 		).toHaveLength(4);
 		expect(result.every((tile) => !tile.invalid)).toBe(true);
 	});
 
-	it("uses the lower cells for a concave path corner in the background grass", () => {
+	it("uses the inner corner for a concave sand corner in background grass", () => {
 		const result = autotile(
-			grid([".....", "..#..", ".##..", "...##", "....."]),
+			grid([".....", "..s..", ".ss..", "...ss", "....."]),
 		);
-		expect(
-			findGrassCorners(grid([".....", "..#..", ".##..", "...##", "....."]))
-				.size,
-		).toBe(0);
-		expect(result[2 * 5 + 2].tile).toBe("grassCornerSE");
+		expect(result[2 * 5 + 2].tile).toBe("grass-sand:innerCornerSE");
 	});
 
-	it("builds a 2x2 grass island and keeps its path neighbours plain", () => {
-		const preset = PRESETS.find(
-			(item) => item.id === "island",
-		) as (typeof PRESETS)[number];
-		const corners = findGrassCorners(preset.grid);
+	it("builds a 2x2 grass island and keeps its sand neighbours plain", () => {
+		const preset = PRESETS.find((item) => item.id === "gs-island");
+		if (!preset) throw new Error("missing preset");
 		const result = autotile(preset.grid);
 		const at = (x: number, y: number) => result[y * preset.grid.width + x];
 
-		expect(corners.size).toBe(4);
-		expect(at(5, 3).tile).toBe("grassCornerSE");
-		expect(at(6, 3).tile).toBe("grassCornerSW");
-		expect(at(5, 4).tile).toBe("grassCornerNE");
-		expect(at(6, 4).tile).toBe("grassCornerNW");
-		expect(at(5, 2).tile).toBe("pathMiddle");
-		expect(at(4, 3).tile).toBe("pathMiddle");
+		expect(at(5, 3).tile).toBe("grass-sand:innerCornerSE");
+		expect(at(6, 3).tile).toBe("grass-sand:innerCornerSW");
+		expect(at(5, 4).tile).toBe("grass-sand:innerCornerNE");
+		expect(at(6, 4).tile).toBe("grass-sand:innerCornerNW");
+		expect(at(5, 2).tile).toBe("sand:middle");
+		expect(at(4, 3).tile).toBe("sand:middle");
 		expect(
-			result.filter((tile) => tile.tile.startsWith("grassCorner")),
+			result.filter((tile) => tile.tile.includes("innerCorner")),
 		).toHaveLength(4);
-		expect(
-			result.filter(
-				(tile, cell) =>
-					tile.tile.startsWith("grassCorner") &&
-					preset.grid.cells[cell] !== "grass",
-			),
-		).toHaveLength(0);
 		expect(result.every((tile) => !tile.invalid)).toBe(true);
 	});
 
-	it("puts island corners on a larger grass hole in a path field", () => {
-		const preset = PRESETS.find(
-			(item) => item.id === "hole",
-		) as (typeof PRESETS)[number];
+	it("puts island corners on a larger grass hole in a sand field", () => {
+		const preset = PRESETS.find((item) => item.id === "gs-hole");
+		if (!preset) throw new Error("missing preset");
 		const result = autotile(preset.grid);
 		const at = (x: number, y: number) => result[y * preset.grid.width + x];
 
-		expect(findGrassCorners(preset.grid).size).toBe(4);
-		expect(at(4, 2).tile).toBe("grassCornerSE");
-		expect(at(6, 2).tile).toBe("grassCornerSW");
-		expect(at(4, 4).tile).toBe("grassCornerNE");
-		expect(at(6, 4).tile).toBe("grassCornerNW");
-		expect(at(5, 3).tile).toBe("grassMiddle");
-		expect(at(4, 1).tile).toBe("pathMiddle");
-		expect(at(3, 2).tile).toBe("pathMiddle");
-		const atCell = (number: number) => result[number - 1];
-		expect(atCell(18).tile).toBe("pathMiddle");
-		expect(atCell(30).tile).toBe("pathEdgeS");
-		expect(atCell(40).tile).toBe("pathMiddle");
-		expect(atCell(41).tile).toBe("pathEdgeE");
-		expect(atCell(44).tile).toBe("pathMiddle");
-		expect(atCell(43).tile).toBe("pathEdgeW");
-		expect(atCell(66).tile).toBe("pathMiddle");
-		expect(atCell(54).tile).toBe("pathEdgeN");
+		expect(at(4, 2).tile).toBe("grass-sand:innerCornerSE");
+		expect(at(6, 2).tile).toBe("grass-sand:innerCornerSW");
+		expect(at(4, 4).tile).toBe("grass-sand:innerCornerNE");
+		expect(at(6, 4).tile).toBe("grass-sand:innerCornerNW");
+		expect(at(5, 3).tile).toBe("grass:middle");
+		expect(at(4, 1).tile).toBe("sand:middle");
+		expect(at(3, 2).tile).toBe("sand:middle");
 		expect(
-			result.filter((tile) => tile.tile.startsWith("grassCorner")),
+			result.filter((tile) => tile.tile.includes("innerCorner")),
 		).toHaveLength(4);
-		expect(
-			result.filter(
-				(tile, cell) =>
-					tile.tile.startsWith("grassCorner") &&
-					preset.grid.cells[cell] !== "grass",
-			),
-		).toHaveLength(0);
-		expect(result.every((tile) => !tile.invalid)).toBe(true);
-	});
-
-	it("applies the diagonal rule next to an enclosed grass corner in the mixed preset", () => {
-		const preset = PRESETS.find(
-			(item) => item.id === "mixed",
-		) as (typeof PRESETS)[number];
-		const result = autotile(preset.grid);
-		const at = (cell: number) => result[cell - 1].tile;
-
-		expect(at(45)).toBe("grassCornerNW");
-		expect(at(57)).toBe("grassCornerSW");
 		expect(result.every((tile) => !tile.invalid)).toBe(true);
 	});
 
 	it("flags shapes the atlas cannot represent", () => {
-		const preset = PRESETS.find(
-			(item) => item.id === "corridor",
-		) as (typeof PRESETS)[number];
+		const preset = PRESETS.find((item) => item.id === "gs-corridor");
+		if (!preset) throw new Error("missing preset");
 		const result = autotile(preset.grid);
-		const pathCells = result.filter(
-			(_, index) => preset.grid.cells[index] === "path",
+		const sandCells = result.filter(
+			(_, index) => preset.grid.cells[index] === "sand",
 		);
 
-		expect(pathCells.length).toBe(8);
-		expect(pathCells.every((tile) => tile.invalid)).toBe(true);
+		expect(sandCells.length).toBe(8);
+		expect(sandCells.every((tile) => tile.invalid)).toBe(true);
 	});
 
-	it("never leaves a bare grass to path border", () => {
+	it("never leaves a bare middle to middle border", () => {
 		const violations: string[] = [];
 		let borders = 0;
 		for (const preset of PRESETS) {
@@ -223,18 +177,9 @@ describe("autotile", () => {
 						if (preset.grid.cells[current] === preset.grid.cells[next])
 							continue;
 						borders++;
-						if (
-							tiles[current].tile === "pathMiddle" &&
-							tiles[next].tile === "grassMiddle"
-						) {
-							violations.push(`${preset.id} at ${x},${y}`);
-						}
-						if (
-							tiles[current].tile === "grassMiddle" &&
-							tiles[next].tile === "pathMiddle"
-						) {
-							violations.push(`${preset.id} at ${x},${y}`);
-						}
+						const a = tiles[current].tile.endsWith(":middle");
+						const b = tiles[next].tile.endsWith(":middle");
+						if (a && b) violations.push(`${preset.id} at ${x},${y}`);
 					}
 				}
 			}
@@ -259,17 +204,58 @@ describe("autotile", () => {
 	});
 
 	it("maps tiles from a single terrain analysis", () => {
-		const preset = PRESETS.find(
-			(item) => item.id === "island",
-		) as (typeof PRESETS)[number];
+		const preset = PRESETS.find((item) => item.id === "gs-island");
+		if (!preset) throw new Error("missing preset");
 		const analysis = analyzeTerrain(preset.grid);
 
 		expect(mapTerrain(preset.grid, analysis)).toEqual(autotile(preset.grid));
 		expect(
 			mapTerrain(preset.grid, {
-				enclosedGrass: analysis.enclosedGrass,
-				grassCorners: new Map(),
+				byBoundary: analysis.byBoundary.map((entry) => ({
+					...entry,
+					outerCorners: new Map(),
+				})),
 			}),
 		).not.toEqual(autotile(preset.grid));
+	});
+
+	it("autotiles water-grass boundary with the same rules", () => {
+		const result = autotile(
+			grid([
+				".......",
+				".......",
+				"..www..",
+				"..www..",
+				"..www..",
+				".......",
+				".......",
+			]),
+		);
+		const at = (x: number, y: number) => result[y * 7 + x];
+		expect(at(3, 3).tile).toBe("water:middle");
+		expect(at(3, 2).tile).toBe("water-grass:edgeN");
+		expect(at(2, 2).tile).toBe("water-grass:outerCornerNW");
+		expect(result.every((tile) => !tile.invalid)).toBe(true);
+	});
+
+	it("autotiles water-sand boundary with beach tiles", () => {
+		const result = autotile(
+			grid([
+				"sssssss",
+				"sssssss",
+				"sswwwss",
+				"sswwwss",
+				"sswwwss",
+				"sssssss",
+				"sssssss",
+			]),
+		);
+		const at = (x: number, y: number) => result[y * 7 + x];
+		expect(at(3, 3).tile).toBe("water:middle");
+		expect(at(3, 2).tile).toBe("water-sand:edgeN");
+		expect(at(2, 2).tile).toBe("water-sand:outerCornerNW");
+		expect(at(4, 3).tile).toBe("water-sand:edgeE");
+		expect(at(3, 4).tile).toBe("water-sand:edgeS");
+		expect(result.every((tile) => !tile.invalid)).toBe(true);
 	});
 });

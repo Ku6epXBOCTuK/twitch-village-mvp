@@ -20,12 +20,7 @@ import {
 	type PlayerAction,
 	type PlayerClip,
 } from "../sim/player.js";
-import {
-	TILE_ASSETS,
-	TILE_DEFS,
-	TILE_SIZE,
-	type TileId,
-} from "../sim/tiles/index.js";
+import { ALL_TILES, TILE_SIZE, type TileId } from "../sim/tiles/index.js";
 
 const SMALL_TREE_WIDTH = 32;
 const SMALL_TREE_HEIGHT = 48;
@@ -113,13 +108,14 @@ export async function loadAnimals(): Promise<GameAssets["animals"]> {
 
 export async function loadTiles(): Promise<GameAssets["tiles"]> {
 	const sources = new Map<string, Texture>();
-	for (const [source, path] of Object.entries(TILE_ASSETS)) {
-		sources.set(source, await loadTexture(path));
+	for (const def of ALL_TILES) {
+		if (sources.has(def.image)) continue;
+		sources.set(def.image, await loadTexture(def.image as AssetPath));
 	}
 
-	const tiles = {} as GameAssets["tiles"];
-	for (const def of Object.values(TILE_DEFS)) {
-		const base = sources.get(def.source);
+	const tiles: Record<string, Texture> = {};
+	for (const def of ALL_TILES) {
+		const base = sources.get(def.image);
 		if (!base) continue;
 		tiles[def.id] = new Texture({
 			source: base.source,
@@ -131,7 +127,7 @@ export async function loadTiles(): Promise<GameAssets["tiles"]> {
 			),
 		});
 	}
-	return tiles;
+	return tiles as GameAssets["tiles"];
 }
 
 export async function loadTrees(): Promise<GameAssets["trees"]> {

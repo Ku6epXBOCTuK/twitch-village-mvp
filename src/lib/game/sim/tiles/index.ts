@@ -1,38 +1,49 @@
-export type { TileAssetPath } from "./atlas.js";
 export {
 	ALL_TILES,
-	ATLAS_CELLS,
-	GRASS_MIDDLE,
-	PATH_ATLAS,
-	PATH_MIDDLE,
-	SOURCE_SIZE,
-	sourceUrl,
-	TILE_ASSETS,
+	BOUNDARIES,
+	BOUNDARY_BY_ID,
+	type BoundaryDef,
+	EDGE_ROLE,
+	INNER_CORNER_ROLE,
+	OUTER_CORNER_ROLE,
+	TERRAIN_MIDDLES,
+	TERRAIN_PRIORITY,
 	TILE_DEFS,
 	TILE_NUMBERS,
+	atlasTilesForBoundary,
+	boundaryFor,
+	getTileDef,
+	middleTile,
+	tileFor,
 	tileNumber,
+	tilesForBoundary,
 } from "./atlas.js";
 export {
 	analyzeTerrain,
 	autotile,
 	describeMask,
-	findGrassCorners,
 	mapTerrain,
 	neighborMask,
+	type BoundaryAnalysis,
 	type TerrainAnalysis,
 } from "./autotile.js";
 export { createDefaultTerrain, createRng, generateMap } from "./generate.js";
-export { type GridPreset, PRESETS } from "./presets.js";
-export { borderMask, TILE_REASON_NOTES } from "./reasons.js";
+export {
+	MIXED_PRESETS,
+	PRESETS,
+	PRESETS_BY_BOUNDARY,
+	type GridPreset,
+} from "./presets.js";
+export { TILE_REASON_NOTES, borderMask } from "./reasons.js";
 export {
 	type Corner,
 	type Direction,
 	type TerrainGrid,
 	type TerrainId,
-	TILE_SIZE,
 	type TileDef,
 	type TileId,
 	type TileReason,
 	type TileResult,
-	type TileSource,
+	type TileRole,
+	TILE_SIZE,
 } from "./types.js";

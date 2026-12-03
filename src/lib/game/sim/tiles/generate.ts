@@ -16,48 +16,79 @@ export function createRng(seed: number): () => number {
 	};
 }
 
-interface Patch {
-	x: number;
-	y: number;
-	width: number;
-	height: number;
+const index = (grid: TerrainGrid, x: number, y: number) => y * grid.width + x;
+const inside = (grid: TerrainGrid, x: number, y: number) =>
+	x >= 0 && y >= 0 && x < grid.width && y < grid.height;
+
+function paint(grid: TerrainGrid, x: number, y: number, terrain: TerrainId) {
+	if (!inside(grid, x, y)) return;
+	grid.cells[index(grid, x, y)] = terrain;
 }
 
-const index = (grid: TerrainGrid, x: number, y: number) => y * grid.width + x;
-
-function stampRect(
+function paintSpan(
 	grid: TerrainGrid,
-	x: number,
+	cx: number,
 	y: number,
-	width: number,
-	height: number,
+	radius: number,
 	terrain: TerrainId,
 ) {
-	for (let cy = y; cy < y + height; cy++) {
-		for (let cx = x; cx < x + width; cx++) {
-			grid.cells[index(grid, cx, cy)] = terrain;
-		}
-	}
+	const minX = Math.max(0, Math.floor(cx - radius));
+	const maxX = Math.min(grid.width - 1, Math.ceil(cx + radius));
+	for (let x = minX; x <= maxX; x++) paint(grid, x, y, terrain);
 }
 
-function stampPatch(grid: TerrainGrid, patch: Patch) {
-	for (let cy = patch.y; cy < patch.y + patch.height; cy++) {
-		for (let cx = patch.x; cx < patch.x + patch.width; cx++) {
-			const corner =
-				(cx === patch.x || cx === patch.x + patch.width - 1) &&
-				(cy === patch.y || cy === patch.y + patch.height - 1);
-			if (!corner) grid.cells[index(grid, cx, cy)] = "path";
-		}
-	}
+function riverCenterX(
+	baseX: number,
+	y: number,
+	height: number,
+	amplitude: number,
+	phase: number,
+): number {
+	const t = y / Math.max(1, height - 1);
+	const wave = Math.sin(t * Math.PI * 2.2 + phase) * amplitude;
+	const drift = Math.sin(t * Math.PI * 0.7 + phase * 0.5) * amplitude * 0.45;
+	return baseX + wave + drift;
 }
 
-function overlaps(a: Patch, b: Patch): boolean {
-	return (
-		a.x - 2 < b.x + b.width &&
-		a.x + a.width + 2 > b.x &&
-		a.y - 2 < b.y + b.height &&
-		a.y + a.height + 2 > b.y
-	);
+function smoothTips(grid: TerrainGrid) {
+	const dirs = [
+		[1, 0],
+		[-1, 0],
+		[0, 1],
+		[0, -1],
+	];
+	for (let pass = 0; pass < 4; pass++) {
+		let changed = false;
+		for (let y = 0; y < grid.height; y++) {
+			for (let x = 0; x < grid.width; x++) {
+				const own = grid.cells[index(grid, x, y)];
+				const counts = new Map<TerrainId, number>();
+				for (const [dx, dy] of dirs) {
+					const nx = x + dx;
+					const ny = y + dy;
+					const t = inside(grid, nx, ny)
+						? grid.cells[index(grid, nx, ny)]
+						: "grass";
+					if (t !== own) counts.set(t, (counts.get(t) ?? 0) + 1);
+				}
+				const diffTotal = [...counts.values()].reduce((a, b) => a + b, 0);
+				if (diffTotal < 3) continue;
+				let best: TerrainId = own;
+				let bestCount = 0;
+				for (const [t, c] of counts) {
+					if (c > bestCount) {
+						best = t;
+						bestCount = c;
+					}
+				}
+				if (best !== own) {
+					grid.cells[index(grid, x, y)] = best;
+					changed = true;
+				}
+			}
+		}
+		if (!changed) break;
+	}
 }
 
 export function generateMap(
@@ -71,59 +102,23 @@ export function generateMap(
 		cells: Array.from({ length: width * height }, () => "grass"),
 	};
 
-	const patches: Patch[] = [
-		{
-			x: Math.floor(width * 0.18),
-			y: Math.floor(height * 0.16),
-			width: Math.min(36, Math.floor(width * 0.46)),
-			height: Math.min(24, Math.floor(height * 0.46)),
-		},
-	];
+	const phase = rng() * Math.PI * 2;
+	const baseX = Math.floor(width * 0.84 + rng() * width * 0.04);
+	const amplitude = Math.max(3, Math.floor(width * 0.045));
+	const waterRadius = 2.5;
+	const sandRadius = 6;
 
-	const anchors = [
-		[0.04, 0.04],
-		[0.72, 0.06],
-		[0.05, 0.66],
-		[0.72, 0.68],
-		[0.36, 0.74],
-	];
-
-	for (const [anchorX, anchorY] of anchors) {
-		const patchWidth = 8 + Math.floor(rng() * 5);
-		const patchHeight = 8 + Math.floor(rng() * 5);
-		const x = Math.max(
-			1,
-			Math.min(
-				width - patchWidth - 1,
-				Math.floor(anchorX * width + (rng() - 0.5) * 4),
-			),
-		);
-		const y = Math.max(
-			1,
-			Math.min(
-				height - patchHeight - 1,
-				Math.floor(anchorY * height + (rng() - 0.5) * 4),
-			),
-		);
-		const patch = { x, y, width: patchWidth, height: patchHeight };
-		if (patches.some((other) => overlaps(patch, other))) continue;
-		patches.push(patch);
+	for (let y = 0; y < height; y++) {
+		const cx = riverCenterX(baseX, y, height, amplitude, phase);
+		paintSpan(grid, cx, y, sandRadius, "sand");
 	}
 
-	for (const patch of patches) {
-		stampPatch(grid, patch);
-		if (patch.width >= 11 && patch.height >= 11) {
-			stampRect(grid, patch.x + 3, patch.y + 3, 3, 3, "grass");
-			stampRect(
-				grid,
-				patch.x + patch.width - 6,
-				patch.y + patch.height - 6,
-				2,
-				2,
-				"grass",
-			);
-		}
+	for (let y = 0; y < height; y++) {
+		const cx = riverCenterX(baseX, y, height, amplitude, phase);
+		paintSpan(grid, cx, y, waterRadius, "water");
 	}
+
+	smoothTips(grid);
 
 	return grid;
 }

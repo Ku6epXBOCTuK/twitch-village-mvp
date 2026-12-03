@@ -44,7 +44,7 @@ export const WORK_POINT_GROUPS: Record<WorkPointKind, Position[]> = {
 	bed: BED_POINTS,
 	quarry: QUARRY_POINTS,
 };
-export const WATER_SOURCE_POSITION: Position = { x: 1868, y: 948 };
+export const WATER_SOURCE_POSITION: Position = { x: 2368, y: 928 };
 export const WORK_FETCH_WATER_DURATION = 5;
 export const WORK_CAMPFIRE_DURATION = 10;
 export const WORK_DURATION: Record<PlayerAction, number> = {

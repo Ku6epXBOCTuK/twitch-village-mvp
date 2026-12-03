@@ -13,6 +13,8 @@ export function createLevel(terrain: TerrainGrid, origin: Position): GameLevel {
 		forest: generateForest(
 			{ width: terrain.width, height: terrain.height },
 			origin,
+			undefined,
+			terrain,
 		),
 	};
 }

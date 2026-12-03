@@ -1,6 +1,6 @@
 import type { Position, Size } from "../types.js";
 import { createRng } from "./generate.js";
-import { TILE_SIZE } from "./types.js";
+import { TILE_SIZE, type TerrainGrid } from "./types.js";
 
 export interface ForestTree {
 	x: number;
@@ -24,6 +24,7 @@ export function generateForest(
 	bounds: Size,
 	origin: Position = { x: 0, y: 0 },
 	rng: () => number = createRng(FOREST_SEED),
+	terrain?: TerrainGrid,
 ): ForestTree[] {
 	const trees: ForestTree[] = [];
 
@@ -42,6 +43,9 @@ export function generateForest(
 				cellY < 0 ||
 				cellY >= bounds.height
 			) {
+				continue;
+			}
+			if (terrain && terrain.cells[cellY * terrain.width + cellX] === "water") {
 				continue;
 			}
 

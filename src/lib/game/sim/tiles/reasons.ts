@@ -2,22 +2,26 @@ import { neighborMask } from "./autotile.js";
 import type { TerrainGrid, TileReason } from "./types.js";
 
 export const TILE_REASON_NOTES: Record<TileReason, string> = {
-	plain: "Нет границы с противоположным типом: середина дорожки или травы.",
-	edge: "Одна сторона с травой: переход внутри дорожного тайла.",
-	pathCorner: "Диагональ дорожки: верхний угол внутри дорожного тайла.",
-	grassCornerExternal: "Диагональ травы: внешний угол из нижнего пятна.",
-	grassCornerInternal:
-		"Угол травы, окружённой дорожкой: тайл из нижнего пятна.",
-	edgeOfEnclosedGrass:
-		"Одна сторона дорожки у травы внутри дорожки: переход в травяном тайле.",
-	unrepresentable:
-		"Противоположные стороны, три стороны или одиночная клетка: тайла нет.",
+	plain: "Нет границы с другим типом: середина террейна.",
+	edge: "Одна сторона с другим типом: ребро перехода.",
+	outerCorner:
+		"Две соседние стороны с внешним террейном и внутренняя диагональ: внешний угол.",
+	innerCornerExternal:
+		"Две соседние стороны с внутренним террейном и внешняя диагональ: внутренний угол.",
+	innerCornerInternal:
+		"Угол внешнего террейна, окружённого внутренним: внутренний угол на базовом тайле.",
+	edgeOfEnclosedBase:
+		"Одна сторона с внутренним террейном у базовой области внутри внутреннего: ребро на базовом тайле.",
+	unrepresentable: "Комбинация границ не поддержана текущим набором тайлов.",
 };
 
 export function borderMask(grid: TerrainGrid, cell: number): number {
-	return neighborMask(
-		grid,
-		cell,
-		grid.cells[cell] === "path" ? "grass" : "path",
-	);
+	const own = grid.cells[cell];
+	const terrains = new Set(grid.cells);
+	let mask = 0;
+	for (const terrain of terrains) {
+		if (terrain === own) continue;
+		mask |= neighborMask(grid, cell, terrain);
+	}
+	return mask;
 }
