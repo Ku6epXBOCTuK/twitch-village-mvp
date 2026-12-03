@@ -140,6 +140,7 @@ const TARGET_SPECS: Record<WorkTargetKind, TargetSpec> = {
 	tree: { kind: "nearest", pick: pickTreeTarget },
 	water: { kind: "fixed", position: WATER_SOURCE_POSITION },
 	campfire: { kind: "fixed", position: CAMPFIRE_POSITION },
+	fishing_spot: { kind: "points", points: WORK_POINT_GROUPS.fishing_spot },
 };
 
 export function resolveWorkTarget(

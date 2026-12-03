@@ -45,6 +45,7 @@ function createSessionCommands(
 		chop: (userId) => core.chop(userId),
 		plant: (userId) => core.plant(userId),
 		mine: (userId) => core.mine(userId),
+		fish: (userId) => core.fish(userId),
 		react: (userId) => core.react(userId),
 		focusViewer: (userId) => renderer.focusViewer(userId),
 	};

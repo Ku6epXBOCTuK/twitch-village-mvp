@@ -61,6 +61,18 @@ export const JOB_RECIPES: Record<WorkKind, JobRecipe> = {
 		supply: {},
 		nextTarget: "nextTree",
 	},
+	fish: {
+		phases: [
+			{
+				action: "fish",
+				target: "fishing_spot",
+				duration: WORK_DURATION.fish,
+				reward: { resource: "raw_fish", count: 1 },
+			},
+		],
+		supply: {},
+		nextTarget: "nextFishingSpot",
+	},
 };
 
 export function activePhaseOf(worker: Worker): WorkPhase | undefined {

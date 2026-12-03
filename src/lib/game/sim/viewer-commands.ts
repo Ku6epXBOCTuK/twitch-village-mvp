@@ -13,6 +13,7 @@ export interface ViewerCommandService {
 	chop(userId: string): void;
 	plant(userId: string): void;
 	mine(userId: string): void;
+	fish(userId: string): void;
 	react(userId: string): void;
 }
 
@@ -40,6 +41,7 @@ export function createViewerCommandService(
 		chop: (userId) => assignJob(userId, "chop"),
 		plant: (userId) => assignJob(userId, "plant"),
 		mine: (userId) => assignJob(userId, "mine"),
+		fish: (userId) => assignJob(userId, "fish"),
 		react(userId) {
 			const entity = findViewer(ctx.world, userId);
 			if (entity) reactToViewer(ctx.world, entity, ctx.clock.nowSec());

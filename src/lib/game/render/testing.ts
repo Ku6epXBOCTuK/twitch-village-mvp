@@ -80,6 +80,7 @@ export function makeGameAssets(
 			mine: textures,
 			farm: textures,
 			water: textures,
+			fish: textures,
 		},
 		animals: {
 			chicken: textures,
@@ -89,5 +90,6 @@ export function makeGameAssets(
 		},
 		tiles: options.tiles ?? ({} as GameAssets["tiles"]),
 		trees: { large: Texture.EMPTY, small: textures },
+		props: { bridgeWood: Texture.EMPTY },
 	};
 }

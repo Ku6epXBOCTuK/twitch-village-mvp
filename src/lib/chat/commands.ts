@@ -6,6 +6,7 @@ export interface ViewerCommands {
 	chop(userId: string): void;
 	plant(userId: string): void;
 	mine(userId: string): void;
+	fish(userId: string): void;
 	react(userId: string): void;
 	focusViewer(userId: string): void;
 }

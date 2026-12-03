@@ -28,6 +28,7 @@ export const PLAYER_ACTION_CLIPS = {
 	mine: [0, 0, 0, 1],
 	farm: [12, 12, 12, 13],
 	water: [22, 22, 22, 23],
+	fish: [22, 22, 22, 23],
 } as const;
 
 export type PlayerAction = keyof typeof PLAYER_ACTION_CLIPS;

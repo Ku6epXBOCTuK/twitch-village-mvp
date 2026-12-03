@@ -1,1 +1,1 @@
-export type ResourceId = "wood";
+export type ResourceId = "wood" | "raw_fish";

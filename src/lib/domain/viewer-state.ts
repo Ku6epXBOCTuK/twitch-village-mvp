@@ -1,6 +1,6 @@
 import * as v from "valibot";
 
-export const workKindSchema = v.picklist(["mine", "plant", "chop"]);
+export const workKindSchema = v.picklist(["mine", "plant", "chop", "fish"]);
 
 export type WorkKind = v.InferOutput<typeof workKindSchema>;
 

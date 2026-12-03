@@ -66,6 +66,11 @@ const COMMANDS: Command[] = [
 		run: (game, message) => game.mine(message.userId),
 	},
 	{
+		name: "!fish",
+		aliases: ["!рыбалка", "!рыбачить"],
+		run: (game, message) => game.fish(message.userId),
+	},
+	{
 		name: "!me",
 		aliases: ["!я"],
 		donorOnly: true,

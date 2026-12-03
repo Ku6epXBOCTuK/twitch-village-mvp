@@ -40,9 +40,12 @@ export const QUARRY_POINTS: Position[] = [
 	{ x: 1688, y: 1148 },
 	{ x: 1748, y: 1148 },
 ];
+export const FISHING_POINTS: Position[] = [{ x: 2304, y: 928 }];
+
 export const WORK_POINT_GROUPS: Record<WorkPointKind, Position[]> = {
 	bed: BED_POINTS,
 	quarry: QUARRY_POINTS,
+	fishing_spot: FISHING_POINTS,
 };
 export const WATER_SOURCE_POSITION: Position = { x: 2368, y: 928 };
 export const WORK_FETCH_WATER_DURATION = 5;
@@ -52,12 +55,14 @@ export const WORK_DURATION: Record<PlayerAction, number> = {
 	mine: 60,
 	farm: 30,
 	water: 30,
+	fish: 45,
 };
 export const WORK_INTEREST: Record<PlayerAction | "idle", number> = {
 	chop: 0.35,
 	mine: 0.5,
 	farm: 0.3,
 	water: 0.2,
+	fish: 0.35,
 	idle: 0,
 };
 export const CHOP_STANDOFF = 24;

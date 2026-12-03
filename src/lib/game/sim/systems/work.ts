@@ -1,7 +1,7 @@
 import type { With } from "miniplex";
+import type { LevelPort, WorldPort } from "../../runtime/ports.js";
 import { WORK_ARRIVE_DISTANCE, WORK_POINT_GROUPS } from "../config.js";
 import { addItem } from "../inventory.js";
-import type { LevelPort, WorldPort } from "../../runtime/ports.js";
 import type {
 	Entity,
 	JobRecipe,
@@ -16,6 +16,7 @@ import type { SystemFactory } from "./types.js";
 const nextPointKind: Partial<Record<JobRecipe["nextTarget"], WorkPointKind>> = {
 	nextBed: "bed",
 	nextQuarry: "quarry",
+	nextFishingSpot: "fishing_spot",
 };
 
 type WorkingEntity = With<Entity, "position" | "scale" | "walker">;

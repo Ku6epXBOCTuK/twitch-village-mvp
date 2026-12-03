@@ -1,4 +1,5 @@
 import { Container, RenderTexture, Sprite } from "pixi.js";
+import { FISHING_POINTS } from "../../sim/config.js";
 import { autotile, TILE_SIZE } from "../../sim/tiles/index.js";
 import type { RenderSystemFactory, System } from "./types.js";
 
@@ -51,12 +52,23 @@ export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
 	forestLayer.sortChildren();
 	ctx.render.layers.world.addChildAt(forestLayer, 1);
 
+	const fishingLayer = new Container();
+	for (const point of FISHING_POINTS) {
+		const sprite = new Sprite(ctx.render.assets.props.bridgeWood);
+		sprite.anchor.set(0.5, 1);
+		sprite.position.set(point.x, point.y);
+		sprite.roundPixels = true;
+		fishingLayer.addChild(sprite);
+	}
+	ctx.render.layers.world.addChildAt(fishingLayer, 2);
+
 	const system: System = () => {};
 
 	system.dispose = () => {
 		bakedMap.destroy();
 		texture.destroy(true);
 		forestLayer.destroy({ children: true });
+		fishingLayer.destroy({ children: true });
 	};
 
 	return system;

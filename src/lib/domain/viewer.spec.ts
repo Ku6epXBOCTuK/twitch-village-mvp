@@ -157,6 +157,14 @@ describe("viewer contract", () => {
 		expect(parseViewerRecords([withState])).toEqual([withState]);
 	});
 
+	it("accepts a record with fish job state", () => {
+		const withState: ViewerRecord = {
+			...record,
+			state: { version: 1, job: "fish" },
+		};
+		expect(parseViewerRecords([withState])).toEqual([withState]);
+	});
+
 	it("drops a record with invalid viewer state", () => {
 		expect(
 			parseViewerRecords([{ ...record, state: { version: 1, job: "fly" } }]),

@@ -21,6 +21,9 @@ export const ASSETS = {
 		large: "Cute_Fantasy_Free/Outdoor decoration/Oak_Tree.png",
 		small: "Cute_Fantasy_Free/Outdoor decoration/Oak_Tree_Small.png",
 	},
+	props: {
+		bridgeWood: "Cute_Fantasy_Free/Outdoor decoration/Bridge_Wood.png",
+	},
 } as const;
 
 type Values<T> = T extends unknown ? T[keyof T] : never;

@@ -17,6 +17,7 @@ export interface GameCore {
 	chop(userId: string): void;
 	plant(userId: string): void;
 	mine(userId: string): void;
+	fish(userId: string): void;
 	react(userId: string): void;
 	removeBots(): void;
 	dispose(): void;
@@ -46,6 +47,7 @@ export function createGameCore(
 		chop: commands.chop,
 		plant: commands.plant,
 		mine: commands.mine,
+		fish: commands.fish,
 		react: commands.react,
 
 		dispose() {

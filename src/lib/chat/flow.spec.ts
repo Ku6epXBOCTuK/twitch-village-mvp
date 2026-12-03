@@ -12,6 +12,7 @@ function makeCommands(overrides: Partial<ViewerCommands> = {}): ViewerCommands {
 		chop: vi.fn(),
 		plant: vi.fn(),
 		mine: vi.fn(),
+		fish: vi.fn(),
 		react: vi.fn(),
 		focusViewer: vi.fn(),
 		...overrides,
@@ -49,13 +50,15 @@ describe("chat flow", () => {
 		const chop = vi.fn();
 		const plant = vi.fn();
 		const mine = vi.fn();
-		const commands = makeCommands({ chop, plant, mine });
+		const fish = vi.fn();
+		const commands = makeCommands({ chop, plant, mine, fish });
 
 		handleChatMessage(commands, message("привет"), freshGate());
 
 		expect(chop).not.toHaveBeenCalled();
 		expect(plant).not.toHaveBeenCalled();
 		expect(mine).not.toHaveBeenCalled();
+		expect(fish).not.toHaveBeenCalled();
 	});
 
 	it("routes planting and mining to the sender", () => {
@@ -68,6 +71,17 @@ describe("chat flow", () => {
 
 		expect(plant).toHaveBeenCalledWith("u1");
 		expect(mine).toHaveBeenCalledWith("u1");
+	});
+
+	it("routes fishing to the sender", () => {
+		const fish = vi.fn();
+		const commands = makeCommands({ fish });
+
+		handleChatMessage(commands, message("!fish"), freshGate());
+		handleChatMessage(commands, message("!рыбалка"), freshGate());
+
+		expect(fish).toHaveBeenCalledTimes(2);
+		expect(fish).toHaveBeenCalledWith("u1");
 	});
 
 	it("routes English names and ignores letter case", () => {

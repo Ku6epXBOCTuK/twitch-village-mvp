@@ -31,8 +31,14 @@ export interface Walker {
 	target?: Position;
 }
 
-export type WorkTargetKind = "bed" | "quarry" | "tree" | "water" | "campfire";
-export type WorkPointKind = "bed" | "quarry";
+export type WorkTargetKind =
+	| "bed"
+	| "quarry"
+	| "tree"
+	| "water"
+	| "campfire"
+	| "fishing_spot";
+export type WorkPointKind = "bed" | "quarry" | "fishing_spot";
 export type WorkResource = "water" | "log";
 
 export interface WorkPhase {
@@ -48,7 +54,7 @@ export interface WorkPhase {
 export interface JobRecipe {
 	phases: WorkPhase[];
 	supply: Partial<Record<WorkResource, WorkPhase[]>>;
-	nextTarget: "nextBed" | "nextQuarry" | "nextTree";
+	nextTarget: "nextBed" | "nextQuarry" | "nextTree" | "nextFishingSpot";
 }
 
 export interface WorkTarget {

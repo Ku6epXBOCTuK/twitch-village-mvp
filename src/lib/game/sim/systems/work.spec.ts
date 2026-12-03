@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { makeEntity, makeGameLevel, makeGameRuntime } from "../../testing.js";
 import {
 	BED_POINTS,
 	CAMPFIRE_POSITION,
 	CHOP_STANDOFF,
+	FISHING_POINTS,
 	QUARRY_POINTS,
 	VIEWER_HEIGHT,
 	VIEWER_WIDTH,
@@ -12,7 +14,6 @@ import {
 	WORK_DURATION,
 	WORK_FETCH_WATER_DURATION,
 } from "../config.js";
-import { makeEntity, makeGameRuntime, makeGameLevel } from "../../testing.js";
 import type { Entity, Position, WorkKind } from "../types.js";
 import { JOB_RECIPES } from "../work/recipes.js";
 import { createWorkSystem } from "./work.js";
@@ -365,5 +366,30 @@ describe("work system", () => {
 		system(0.016);
 
 		expect(entity.worker?.state).toBe("working");
+	});
+
+	it("gives raw fish at the fishing spot and continues the cycle", () => {
+		const entity = workerEntity("fish", {
+			inventory: { items: {} },
+		});
+		const system = createWorkSystem(makeGameRuntime([entity]));
+
+		system(0.016);
+
+		expect(entity.worker?.state).toBe("walking");
+		expect(entity.walker?.target).toEqual(FISHING_POINTS[0]);
+
+		arrive(entity, FISHING_POINTS[0]);
+		system(0.016);
+
+		expect(entity.worker?.state).toBe("working");
+		expect(entity.worker?.action).toBe("fish");
+		expect(entity.worker?.timer).toBe(WORK_DURATION.fish);
+
+		system(WORK_DURATION.fish + 1);
+
+		expect(entity.inventory?.items.raw_fish).toBe(1);
+		expect(entity.worker?.state).toBe("walking");
+		expect(entity.walker?.target).toEqual(FISHING_POINTS[0]);
 	});
 });
