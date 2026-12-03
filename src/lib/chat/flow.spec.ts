@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { JOB_COMMANDS } from "#lib/domain/job-commands.js";
 import type { ViewerCommands } from "./commands.js";
 import { COOLDOWNS, DONOR_LOGINS } from "./config.js";
 import { createCommandGate } from "./cooldowns.js";
@@ -9,10 +10,7 @@ function makeCommands(overrides: Partial<ViewerCommands> = {}): ViewerCommands {
 	return {
 		joinViewer: vi.fn(),
 		removeBots: vi.fn(),
-		chop: vi.fn(),
-		plant: vi.fn(),
-		mine: vi.fn(),
-		fish: vi.fn(),
+		assignJob: vi.fn(),
 		react: vi.fn(),
 		focusViewer: vi.fn(),
 		...overrides,
@@ -47,53 +45,55 @@ function withDonor(login: string, run: () => void) {
 
 describe("chat flow", () => {
 	it("ignores unrelated messages", () => {
-		const chop = vi.fn();
-		const plant = vi.fn();
-		const mine = vi.fn();
-		const fish = vi.fn();
-		const commands = makeCommands({ chop, plant, mine, fish });
+		const assignJob = vi.fn();
+		const commands = makeCommands({ assignJob });
 
 		handleChatMessage(commands, message("привет"), freshGate());
 
-		expect(chop).not.toHaveBeenCalled();
-		expect(plant).not.toHaveBeenCalled();
-		expect(mine).not.toHaveBeenCalled();
-		expect(fish).not.toHaveBeenCalled();
+		expect(assignJob).not.toHaveBeenCalled();
 	});
 
-	it("routes planting and mining to the sender", () => {
-		const plant = vi.fn();
-		const mine = vi.fn();
-		const commands = makeCommands({ plant, mine });
+	it("routes job commands from catalog to the sender", () => {
+		const assignJob = vi.fn();
+		const commands = makeCommands({ assignJob });
 
 		handleChatMessage(commands, message("!сажать"), freshGate());
 		handleChatMessage(commands, message("!шахта"), freshGate());
-
-		expect(plant).toHaveBeenCalledWith("u1");
-		expect(mine).toHaveBeenCalledWith("u1");
-	});
-
-	it("routes fishing to the sender", () => {
-		const fish = vi.fn();
-		const commands = makeCommands({ fish });
-
 		handleChatMessage(commands, message("!fish"), freshGate());
 		handleChatMessage(commands, message("!рыбалка"), freshGate());
 
-		expect(fish).toHaveBeenCalledTimes(2);
-		expect(fish).toHaveBeenCalledWith("u1");
+		expect(assignJob).toHaveBeenNthCalledWith(1, "u1", "plant");
+		expect(assignJob).toHaveBeenNthCalledWith(2, "u1", "mine");
+		expect(assignJob).toHaveBeenNthCalledWith(3, "u1", "fish");
+		expect(assignJob).toHaveBeenNthCalledWith(4, "u1", "fish");
 	});
 
-	it("routes English names and ignores letter case", () => {
-		const chop = vi.fn();
-		const plant = vi.fn();
-		const commands = makeCommands({ chop, plant });
+	it("routes English job names and ignores letter case", () => {
+		const assignJob = vi.fn();
+		const commands = makeCommands({ assignJob });
 
 		handleChatMessage(commands, message("!CHOP"), freshGate());
 		handleChatMessage(commands, message("!plant"), freshGate());
 
-		expect(chop).toHaveBeenCalledWith("u1");
-		expect(plant).toHaveBeenCalledWith("u1");
+		expect(assignJob).toHaveBeenNthCalledWith(1, "u1", "chop");
+		expect(assignJob).toHaveBeenNthCalledWith(2, "u1", "plant");
+	});
+
+	it("routes every catalog job command and alias to assignJob", () => {
+		for (const job of JOB_COMMANDS) {
+			const assignJob = vi.fn();
+			const commands = makeCommands({ assignJob });
+			const names = [job.name, ...job.aliases];
+
+			for (const name of names) {
+				handleChatMessage(commands, message(name), freshGate());
+			}
+
+			expect(assignJob).toHaveBeenCalledTimes(names.length);
+			for (const call of assignJob.mock.calls) {
+				expect(call).toEqual(["u1", job.kind]);
+			}
+		}
 	});
 
 	it("routes !me to focusing the sender", () => {

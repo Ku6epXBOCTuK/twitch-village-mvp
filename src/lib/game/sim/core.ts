@@ -14,10 +14,6 @@ export interface GameCore {
 	joinViewer(identity: ViewerIdentity, options?: { bot?: boolean }): void;
 	assignJob(userId: string, kind: WorkKind): void;
 	cancelJob(userId: string): void;
-	chop(userId: string): void;
-	plant(userId: string): void;
-	mine(userId: string): void;
-	fish(userId: string): void;
 	react(userId: string): void;
 	removeBots(): void;
 	dispose(): void;
@@ -44,10 +40,6 @@ export function createGameCore(
 
 		assignJob: commands.assignJob,
 		cancelJob: commands.cancelJob,
-		chop: commands.chop,
-		plant: commands.plant,
-		mine: commands.mine,
-		fish: commands.fish,
 		react: commands.react,
 
 		dispose() {

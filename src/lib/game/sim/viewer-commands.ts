@@ -10,10 +10,6 @@ type ViewerCommandDeps = WorldPort & ClockPort & ProfilePort;
 export interface ViewerCommandService {
 	assignJob(userId: string, kind: WorkKind): void;
 	cancelJob(userId: string): void;
-	chop(userId: string): void;
-	plant(userId: string): void;
-	mine(userId: string): void;
-	fish(userId: string): void;
 	react(userId: string): void;
 }
 
@@ -38,10 +34,6 @@ export function createViewerCommandService(
 	return {
 		assignJob,
 		cancelJob,
-		chop: (userId) => assignJob(userId, "chop"),
-		plant: (userId) => assignJob(userId, "plant"),
-		mine: (userId) => assignJob(userId, "mine"),
-		fish: (userId) => assignJob(userId, "fish"),
 		react(userId) {
 			const entity = findViewer(ctx.world, userId);
 			if (entity) reactToViewer(ctx.world, entity, ctx.clock.nowSec());

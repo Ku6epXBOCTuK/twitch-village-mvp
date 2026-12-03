@@ -1,3 +1,4 @@
+import { JOB_COMMANDS } from "#lib/domain/job-commands.js";
 import { toViewerIdentity } from "#lib/domain/viewer.js";
 import type { ViewerCommands } from "./commands.js";
 import { COOLDOWNS, type CooldownId, isDonorLogin } from "./config.js";
@@ -19,6 +20,12 @@ interface Command {
 		argument: string,
 	) => void;
 }
+
+const JOB_CHAT_COMMANDS: Command[] = JOB_COMMANDS.map((job) => ({
+	name: job.name,
+	aliases: [...job.aliases],
+	run: (commands, message) => commands.assignJob(message.userId, job.kind),
+}));
 
 const COMMANDS: Command[] = [
 	{
@@ -50,26 +57,7 @@ const COMMANDS: Command[] = [
 		modOnly: true,
 		run: (game) => game.removeBots(),
 	},
-	{
-		name: "!chop",
-		aliases: ["!рубить"],
-		run: (game, message) => game.chop(message.userId),
-	},
-	{
-		name: "!plant",
-		aliases: ["!сажать"],
-		run: (game, message) => game.plant(message.userId),
-	},
-	{
-		name: "!mine",
-		aliases: ["!шахта", "!добывать", "!долбить"],
-		run: (game, message) => game.mine(message.userId),
-	},
-	{
-		name: "!fish",
-		aliases: ["!рыбалка", "!рыбачить"],
-		run: (game, message) => game.fish(message.userId),
-	},
+	...JOB_CHAT_COMMANDS,
 	{
 		name: "!me",
 		aliases: ["!я"],

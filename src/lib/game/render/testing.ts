@@ -6,6 +6,7 @@ import {
 	type GameRuntimeOptions,
 } from "../runtime/context.js";
 import type { WidgetMode } from "../sim/layout.js";
+import { PLAYER_ACTION_CLIPS, type PlayerAction } from "../sim/player.js";
 import { createRenderRegistry, type RenderContext } from "./render-context.js";
 import type { GameSettingsOverrides } from "../sim/settings.js";
 import { makeGameRuntime } from "../sim/testing.js";
@@ -75,13 +76,12 @@ export function makeGameAssets(
 	const textures = options.textures ?? [Texture.EMPTY];
 	return {
 		player: { walkRight: textures, idleFront: textures },
-		playerActions: {
-			chop: textures,
-			mine: textures,
-			farm: textures,
-			water: textures,
-			fish: textures,
-		},
+		playerActions: Object.fromEntries(
+			(Object.keys(PLAYER_ACTION_CLIPS) as PlayerAction[]).map((action) => [
+				action,
+				textures,
+			]),
+		) as GameAssets["playerActions"],
 		animals: {
 			chicken: textures,
 			cow: textures,

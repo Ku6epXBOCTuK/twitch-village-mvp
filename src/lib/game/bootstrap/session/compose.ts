@@ -42,10 +42,7 @@ function createSessionCommands(
 	return {
 		joinViewer: (identity, options) => core.joinViewer(identity, options),
 		removeBots: () => core.removeBots(),
-		chop: (userId) => core.chop(userId),
-		plant: (userId) => core.plant(userId),
-		mine: (userId) => core.mine(userId),
-		fish: (userId) => core.fish(userId),
+		assignJob: (userId, kind) => core.assignJob(userId, kind),
 		react: (userId) => core.react(userId),
 		focusViewer: (userId) => renderer.focusViewer(userId),
 	};

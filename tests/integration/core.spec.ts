@@ -75,7 +75,7 @@ describe("work commands", () => {
 		core.joinViewer({ userId: "u1", user: "alice", login: "alice" });
 		const entity = findViewer(core);
 
-		core.chop("u1");
+		core.assignJob("u1", "chop");
 		expect(entity.worker?.kind).toBe("chop");
 		stepUntil(
 			core,
@@ -122,7 +122,7 @@ describe("work commands", () => {
 		core.joinViewer({ userId: "u1", user: "alice", login: "alice" });
 		const entity = findViewer(core);
 
-		core.plant("u1");
+		core.assignJob("u1", "plant");
 		stepUntil(
 			core,
 			() => entity.worker?.state === "working",
@@ -178,7 +178,7 @@ describe("work commands", () => {
 		core.joinViewer({ userId: "u1", user: "alice", login: "alice" });
 		const entity = findViewer(core);
 
-		core.mine("u1");
+		core.assignJob("u1", "mine");
 		stepUntil(
 			core,
 			() => entity.worker?.state === "working",
@@ -211,7 +211,7 @@ describe("work commands", () => {
 		expect(entity.worker?.kind).toBe("mine");
 		expect(entity.walker?.speed).toBe(WORK_WALK_SPEED);
 
-		core.plant("u1");
+		core.assignJob("u1", "plant");
 		expect(entity.worker?.kind).toBe("plant");
 		expect(entity.worker?.action).toBe(JOB_RECIPES.plant.phases[0].action);
 

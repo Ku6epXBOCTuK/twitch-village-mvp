@@ -33,7 +33,7 @@ describe("chop camera follow", () => {
 		const camera = createCameraSystem(renderCtx);
 
 		core.joinViewer({ userId: "u1", user: "alice", login: "alice" });
-		core.chop("u1");
+		core.assignJob("u1", "chop");
 
 		const initialCenter = { ...renderCtx.render.camera.camera.center };
 
