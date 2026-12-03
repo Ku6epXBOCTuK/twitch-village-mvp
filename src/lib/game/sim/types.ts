@@ -4,6 +4,7 @@ import type { WorkKind } from "#lib/domain/viewer-state.js";
 import type { AnimalKind } from "./animals.js";
 import type { Inventory, InventoryEffect } from "./inventory.js";
 import type { PlayerAction } from "./player.js";
+import type { ResourceId } from "./resources.js";
 
 export type {
 	ViewerIdentity,
@@ -38,21 +39,18 @@ export type WorkTargetKind =
 	| "campfire"
 	| "fishing_spot";
 export type WorkPointKind = "bed" | "quarry" | "fishing_spot";
-export type WorkResource = "water" | "log";
 
 export interface WorkPhase {
 	action: PlayerAction | "idle";
 	target: WorkTargetKind;
 	duration: number;
-	needs?: { resource: WorkResource; charges?: number };
-	carry?: WorkResource;
-	consume?: WorkResource;
 	inventoryEffect?: InventoryEffect;
+	carryingEffect?: InventoryEffect;
 }
 
 export interface JobRecipe {
 	phases: WorkPhase[];
-	supply: Partial<Record<WorkResource, WorkPhase[]>>;
+	supply: Partial<Record<ResourceId, WorkPhase[]>>;
 	nextTarget: "nextBed" | "nextQuarry" | "nextTree" | "nextFishingSpot";
 }
 
@@ -79,7 +77,7 @@ export interface Worker {
 	targetRef?: WorkTarget;
 	pointIndex: number;
 	lastClaimId?: string;
-	carrying: Partial<Record<WorkResource, number>>;
+	carrying: Inventory;
 	subroutine?: WorkSubroutine;
 	timer: number;
 	speed: number;

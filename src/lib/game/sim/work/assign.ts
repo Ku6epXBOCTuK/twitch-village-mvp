@@ -1,5 +1,6 @@
-import { WORK_WALK_SPEED } from "../config.js";
 import type { WorldPort } from "../../runtime/ports.js";
+import { WORK_WALK_SPEED } from "../config.js";
+import { createInventory } from "../inventory.js";
 import type { ViewerEntity, WorkKind } from "../types.js";
 import { JOB_RECIPES } from "./recipes.js";
 
@@ -20,7 +21,7 @@ export function assignWorker(
 		target: undefined,
 		targetRef: undefined,
 		pointIndex: 0,
-		carrying: {},
+		carrying: createInventory(),
 		subroutine: undefined,
 		timer: 0,
 		speed,

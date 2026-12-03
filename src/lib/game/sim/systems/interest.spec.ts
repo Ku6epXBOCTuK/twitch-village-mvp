@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { reactToViewer } from "../interest/signals.js";
 import { makeEntity, makeGameRuntime } from "../../testing.js";
+import { reactToViewer } from "../interest/signals.js";
 import type { Entity, Worker } from "../types.js";
 import { createInterestSystem } from "./interest.js";
 
@@ -15,7 +15,7 @@ function workerEntity(state: Worker["state"]): Entity {
 			target: undefined,
 			targetRef: undefined,
 			pointIndex: 0,
-			carrying: {},
+			carrying: { items: {} },
 			timer: 0,
 			speed: 90,
 		},

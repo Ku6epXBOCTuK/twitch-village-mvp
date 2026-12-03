@@ -10,7 +10,6 @@ import {
 	VIEWER_WIDTH,
 	WATER_SOURCE_POSITION,
 	WORK_ARRIVE_DISTANCE,
-	WORK_CAMPFIRE_DURATION,
 	WORK_DURATION,
 	WORK_FETCH_WATER_DURATION,
 } from "../config.js";
@@ -43,7 +42,7 @@ function workerEntity(kind: WorkKind, overrides: Partial<Entity> = {}): Entity {
 			timer: 0,
 			speed: 30,
 			pointIndex: 0,
-			carrying: {},
+			carrying: { items: {} },
 		},
 		...overrides,
 	});
@@ -224,7 +223,7 @@ describe("work system", () => {
 
 		system(WORK_FETCH_WATER_DURATION + 1);
 
-		expect(entity.worker?.carrying).toEqual({ water: 1 });
+		expect(entity.worker?.carrying.items).toEqual({ bucket_of_water: 1 });
 		expect(entity.worker?.action).toBe("water");
 		expect(entity.walker?.target).toEqual(BED_POINTS[0]);
 
@@ -234,16 +233,19 @@ describe("work system", () => {
 
 		system(WORK_DURATION.water + 1);
 
-		expect(entity.worker?.carrying).toEqual({});
+		expect(entity.worker?.carrying.items).toEqual({});
 		expect(entity.worker?.pointIndex).not.toBe(0);
 		expect(entity.walker?.target).toEqual(BED_POINTS[1]);
 	});
 
-	it("carries the log to the campfire, waits, then selects another tree", () => {
+	it("gives log to inventory and selects another tree after chopping", () => {
 		const margin = (VIEWER_HEIGHT * 2) / 2;
 		const firstTree = { x: 1150, y: 700 };
 		const secondTree = { x: 1250, y: 740 };
-		const entity = workerEntity("chop", { position: { x: 1050, y: 700 } });
+		const entity = workerEntity("chop", {
+			position: { x: 1050, y: 700 },
+			inventory: { items: {} },
+		});
 		const ctx = makeGameRuntime([entity], {
 			level: makeGameLevel([
 				{ ...firstTree, kind: "small", frame: 0, scale: 1 },
@@ -267,20 +269,13 @@ describe("work system", () => {
 
 		system(WORK_DURATION.chop + 1);
 
-		expect(entity.worker?.carrying).toEqual({ log: 1 });
-		expect(entity.walker?.target).toEqual(CAMPFIRE_POSITION);
-		arrive(entity, CAMPFIRE_POSITION);
-		system(0.016);
-		expect(entity.worker?.timer).toBe(WORK_CAMPFIRE_DURATION);
-
-		system(WORK_CAMPFIRE_DURATION + 1);
-
-		expect(entity.worker?.carrying).toEqual({});
+		expect(entity.inventory?.items).toEqual({ log: 1 });
+		expect(entity.worker?.carrying.items).toEqual({});
 		expect(entity.walker?.target).toEqual({
-			x: secondTree.x + CHOP_STANDOFF,
+			x: secondTree.x - CHOP_STANDOFF,
 			y: secondTree.y - margin,
 		});
-		expect(entity.walker?.direction).toBe(-1);
+		expect(entity.walker?.direction).toBe(1);
 		expect(entity.worker).toBeDefined();
 	});
 
@@ -364,7 +359,7 @@ describe("work system", () => {
 					duration: 1,
 					inventoryEffect: {
 						inputs: [{ resource: "raw_fish", count: 1 }],
-						outputs: [{ resource: "wood", count: 1 }],
+						outputs: [{ resource: "log", count: 1 }],
 					},
 				},
 			],
@@ -381,7 +376,7 @@ describe("work system", () => {
 			system(0.016);
 			system(2);
 
-			expect(entity.inventory?.items).toEqual({ wood: 1 });
+			expect(entity.inventory?.items).toEqual({ log: 1 });
 		} finally {
 			delete JOB_RECIPES[customKind];
 		}

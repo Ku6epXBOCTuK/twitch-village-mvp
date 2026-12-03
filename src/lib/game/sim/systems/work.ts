@@ -1,7 +1,12 @@
 import type { With } from "miniplex";
 import type { LevelPort, WorldPort } from "../../runtime/ports.js";
 import { WORK_ARRIVE_DISTANCE, WORK_POINT_GROUPS } from "../config.js";
-import { applyInventoryEffect } from "../inventory.js";
+import {
+	applyInventoryEffect,
+	canApplyInventoryEffect,
+	countItem,
+} from "../inventory.js";
+import type { ResourceId } from "../resources.js";
 import type {
 	Entity,
 	JobRecipe,
@@ -22,19 +27,24 @@ const nextPointKind: Partial<Record<JobRecipe["nextTarget"], WorkPointKind>> = {
 type WorkingEntity = With<Entity, "position" | "scale" | "walker">;
 
 function applyEffects(entity: Entity, worker: Worker, phase: WorkPhase) {
+	if (
+		phase.inventoryEffect &&
+		entity.inventory &&
+		!canApplyInventoryEffect(entity.inventory, phase.inventoryEffect)
+	) {
+		return;
+	}
+	if (
+		phase.carryingEffect &&
+		!canApplyInventoryEffect(worker.carrying, phase.carryingEffect)
+	) {
+		return;
+	}
 	if (phase.inventoryEffect && entity.inventory) {
 		applyInventoryEffect(entity.inventory, phase.inventoryEffect);
 	}
-	if (phase.carry) {
-		worker.carrying[phase.carry] = (worker.carrying[phase.carry] ?? 0) + 1;
-	}
-	if (phase.consume) {
-		const remaining = (worker.carrying[phase.consume] ?? 0) - 1;
-		if (remaining > 0) {
-			worker.carrying[phase.consume] = remaining;
-		} else {
-			delete worker.carrying[phase.consume];
-		}
+	if (phase.carryingEffect) {
+		applyInventoryEffect(worker.carrying, phase.carryingEffect);
 	}
 }
 
@@ -74,14 +84,24 @@ function beginPhase(
 	if (!phase || !entity.position || !entity.walker) return;
 
 	if (
-		phase.needs &&
-		(worker.carrying[phase.needs.resource] ?? 0) < (phase.needs.charges ?? 1)
+		phase.carryingEffect &&
+		!canApplyInventoryEffect(worker.carrying, phase.carryingEffect)
 	) {
-		worker.subroutine = {
-			phases: supplyFor(recipe, phase.needs.resource),
-			index: 0,
-			resume: worker.phaseIndex,
-		};
+		const required: Partial<Record<ResourceId, number>> = {};
+		for (const input of phase.carryingEffect.inputs ?? []) {
+			required[input.resource] = (required[input.resource] ?? 0) + input.count;
+		}
+		const missing = (Object.keys(required) as ResourceId[]).find(
+			(resource) =>
+				countItem(worker.carrying, resource) < (required[resource] ?? 0),
+		);
+		if (missing) {
+			worker.subroutine = {
+				phases: supplyFor(recipe, missing),
+				index: 0,
+				resume: worker.phaseIndex,
+			};
+		}
 	}
 
 	const active = activePhaseOf(worker);

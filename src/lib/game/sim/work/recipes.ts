@@ -1,15 +1,6 @@
-import {
-	WORK_CAMPFIRE_DURATION,
-	WORK_DURATION,
-	WORK_FETCH_WATER_DURATION,
-} from "../config.js";
-import type {
-	JobRecipe,
-	Worker,
-	WorkKind,
-	WorkPhase,
-	WorkResource,
-} from "../types.js";
+import { WORK_DURATION, WORK_FETCH_WATER_DURATION } from "../config.js";
+import type { ResourceId } from "../resources.js";
+import type { JobRecipe, Worker, WorkKind, WorkPhase } from "../types.js";
 
 export const JOB_RECIPES: Record<WorkKind, JobRecipe> = {
 	mine: {
@@ -26,17 +17,20 @@ export const JOB_RECIPES: Record<WorkKind, JobRecipe> = {
 				action: "water",
 				target: "bed",
 				duration: WORK_DURATION.water,
-				needs: { resource: "water" },
-				consume: "water",
+				carryingEffect: {
+					inputs: [{ resource: "bucket_of_water", count: 1 }],
+				},
 			},
 		],
 		supply: {
-			water: [
+			bucket_of_water: [
 				{
 					action: "idle",
 					target: "water",
 					duration: WORK_FETCH_WATER_DURATION,
-					carry: "water",
+					carryingEffect: {
+						outputs: [{ resource: "bucket_of_water", count: 1 }],
+					},
 				},
 			],
 		},
@@ -48,14 +42,7 @@ export const JOB_RECIPES: Record<WorkKind, JobRecipe> = {
 				action: "chop",
 				target: "tree",
 				duration: WORK_DURATION.chop,
-				carry: "log",
-				inventoryEffect: { outputs: [{ resource: "wood", count: 1 }] },
-			},
-			{
-				action: "idle",
-				target: "campfire",
-				duration: WORK_CAMPFIRE_DURATION,
-				consume: "log",
+				inventoryEffect: { outputs: [{ resource: "log", count: 1 }] },
 			},
 		],
 		supply: {},
@@ -83,7 +70,7 @@ export function activePhaseOf(worker: Worker): WorkPhase | undefined {
 	return phases[index];
 }
 
-export function supplyFor(recipe: JobRecipe, resource: WorkResource) {
+export function supplyFor(recipe: JobRecipe, resource: ResourceId) {
 	const supply = recipe.supply[resource];
 	if (!supply) throw new Error(`no supply phases for resource "${resource}"`);
 	return supply;

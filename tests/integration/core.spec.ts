@@ -13,7 +13,6 @@ import {
 	CAMPFIRE_POSITION,
 	QUARRY_POINTS,
 	WATER_SOURCE_POSITION,
-	WORK_CAMPFIRE_DURATION,
 	WORK_DURATION,
 	WORK_FETCH_WATER_DURATION,
 	WORK_WALK_SPEED,
@@ -70,7 +69,7 @@ function stepUntil(
 }
 
 describe("work commands", () => {
-	it("chops a tree, carries the log to the campfire and looks for another tree", () => {
+	it("chops a tree, gives log to inventory and looks for another tree", () => {
 		const core = makeCore();
 		core.joinViewer({ userId: "u1", user: "alice", login: "alice" });
 		const entity = findViewer(core);
@@ -84,25 +83,6 @@ describe("work commands", () => {
 		);
 		expect(entity.worker?.action).toBe("chop");
 		expect(entity.worker?.timer).toBe(WORK_DURATION.chop);
-		const firstTreePosition = { ...entity.position };
-
-		stepUntil(
-			core,
-			() =>
-				entity.worker?.action === "idle" && entity.worker.state === "walking",
-			"viewer carries the log to the campfire",
-		);
-		expect(entity.inventory?.items).toEqual({ wood: 1 });
-		expect(entity.worker?.carrying).toEqual({ log: 1 });
-		expect(entity.walker?.target).toEqual(CAMPFIRE_POSITION);
-
-		stepUntil(
-			core,
-			() =>
-				entity.worker?.action === "idle" && entity.worker.state === "working",
-			"viewer waits at the campfire",
-		);
-		expect(entity.worker?.timer).toBe(WORK_CAMPFIRE_DURATION);
 
 		stepUntil(
 			core,
@@ -110,9 +90,9 @@ describe("work commands", () => {
 				entity.worker?.action === "chop" && entity.worker.state === "walking",
 			"viewer selects another tree",
 		);
-		expect(entity.worker).toBeDefined();
-		expect(entity.worker?.carrying).toEqual({});
-		expect(entity.position).not.toEqual(firstTreePosition);
+		expect(entity.inventory?.items).toEqual({ log: 1 });
+		expect(entity.worker?.carrying.items).toEqual({});
+		expect(entity.walker?.target).toBeDefined();
 		core.cancelJob("u1");
 		expect(entity.worker).toBeUndefined();
 	});
@@ -152,7 +132,7 @@ describe("work commands", () => {
 				entity.worker?.action === "water" && entity.worker.state === "walking",
 			"viewer returns to the same point",
 		);
-		expect(entity.worker?.carrying).toEqual({ water: 1 });
+		expect(entity.worker?.carrying.items).toEqual({ bucket_of_water: 1 });
 		expect(entity.walker?.target).toEqual(BED_POINTS[0]);
 
 		stepUntil(
@@ -169,7 +149,7 @@ describe("work commands", () => {
 				entity.worker?.action === "farm" && entity.worker.state === "walking",
 			"viewer starts the next point",
 		);
-		expect(entity.worker?.carrying).toEqual({});
+		expect(entity.worker?.carrying.items).toEqual({});
 		expect(entity.walker?.target).toEqual(BED_POINTS[1]);
 	});
 
