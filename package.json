@@ -22,7 +22,7 @@
 		"lint:arch": "depcruise src/lib/game src/lib/server src/lib/chat src/lib/features src/lib/assets --config .dependency-cruiser.cjs",
 		"format": "biome format --write .",
 		"format:check": "biome format .",
-		"post-check": "goh comments && pnpm run format:check && pnpm run lint && pnpm run lint:arch && pnpm run check && pnpm run test",
+		"post-check": "goh comments && pnpm run format && pnpm run format:check && pnpm run lint && pnpm run lint:arch && pnpm run check && pnpm run test",
 		"test:unit": "vitest",
 		"test": "npm run test:unit -- --run"
 	},

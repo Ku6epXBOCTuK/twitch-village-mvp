@@ -58,6 +58,7 @@ export class ViewerStore implements ProfileSyncStore {
 			.andThen(() => this.storage.save(KEY, batch))
 			.map(() => {
 				for (const record of batch) {
+					this.stored.set(record.userId, record);
 					if (this.pending.get(record.userId) === record) {
 						this.pending.delete(record.userId);
 					}

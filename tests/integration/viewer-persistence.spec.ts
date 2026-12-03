@@ -86,6 +86,7 @@ function createGame(
 		spawn: (records) => roster.restoreStored(records),
 		onLoaded: (records) => viewerState.restore(ctx, records),
 		snapshot: () => viewerState.snapshot(ctx),
+		flushIntervalMs: 0,
 	});
 	sync.start();
 

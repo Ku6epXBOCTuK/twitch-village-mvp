@@ -93,6 +93,25 @@ describe("ViewerStore", () => {
 		expect(store.hasPending()).toBe(false);
 	});
 
+	it("returns flushed data from get after a successful flush", async () => {
+		const store = new ViewerStore({
+			load: () => okAsync([record]),
+			save: () => okAsync(undefined),
+		});
+
+		await store.load();
+		const updated: ViewerRecord = {
+			...record,
+			state: { version: 1, job: "chop" },
+			updatedAt: 2,
+		};
+		store.upsert([updated]);
+		await store.flush();
+
+		expect(store.get("u1")).toEqual(updated);
+		expect(store.hasPending()).toBe(false);
+	});
+
 	it("keeps stored state when a profile update has no state", async () => {
 		const withState: ViewerRecord = {
 			...record,

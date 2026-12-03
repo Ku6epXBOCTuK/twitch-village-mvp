@@ -22,7 +22,8 @@ Thumbs.db
 # Vite
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
-data/app.db
+*.tsbuildinfo
+data
 
 # Assets (free license forbids redistribution)
 static/Cute_Fantasy_Free/

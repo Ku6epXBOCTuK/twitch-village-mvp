@@ -65,3 +65,58 @@ test("abort stops retries", async () => {
 
 	expect(load).toHaveBeenCalledTimes(1);
 });
+
+test("throttles pending flushes to the configured interval", async () => {
+	const save = vi.fn(() => okAsync(undefined));
+	const store = new ViewerStore({ load: () => okAsync([record]), save });
+	const sync = createProfileSync({
+		store,
+		spawn: () => {},
+		flushIntervalMs: 5_000,
+	});
+
+	sync.start();
+	await flush();
+	expect(save).not.toHaveBeenCalled();
+
+	store.upsert([{ ...record, updatedAt: 2, user: "alice2" }]);
+	sync.tick(0.1);
+	await flush();
+	expect(save).toHaveBeenCalledTimes(1);
+
+	store.upsert([{ ...record, updatedAt: 3, user: "alice3" }]);
+	sync.tick(1);
+	await flush();
+	expect(save).toHaveBeenCalledTimes(1);
+
+	sync.tick(4);
+	await flush();
+	expect(save).toHaveBeenCalledTimes(2);
+	sync.dispose();
+});
+
+test("flushes pending changes on dispose", async () => {
+	const save = vi.fn(() => okAsync(undefined));
+	const store = new ViewerStore({ load: () => okAsync([record]), save });
+	const sync = createProfileSync({
+		store,
+		spawn: () => {},
+		flushIntervalMs: 60_000,
+	});
+
+	sync.start();
+	await flush();
+	store.upsert([{ ...record, updatedAt: 2, user: "alice2" }]);
+	sync.tick(0.1);
+	await flush();
+	expect(save).toHaveBeenCalledTimes(1);
+
+	store.upsert([{ ...record, updatedAt: 3, user: "alice3" }]);
+	sync.tick(1);
+	await flush();
+	expect(save).toHaveBeenCalledTimes(1);
+
+	sync.dispose();
+	await flush();
+	expect(save).toHaveBeenCalledTimes(2);
+});
