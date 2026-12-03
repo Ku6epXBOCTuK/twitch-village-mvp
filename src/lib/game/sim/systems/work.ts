@@ -1,12 +1,7 @@
 import type { With } from "miniplex";
 import type { LevelPort, WorldPort } from "../../runtime/ports.js";
 import { WORK_ARRIVE_DISTANCE, WORK_POINT_GROUPS } from "../config.js";
-import {
-	applyInventoryEffect,
-	canApplyInventoryEffect,
-	countItem,
-} from "../inventory.js";
-import type { ResourceId } from "../resources.js";
+import { applyInventoryEffect, canApplyInventoryEffect } from "../inventory.js";
 import type {
 	Entity,
 	JobRecipe,
@@ -14,7 +9,13 @@ import type {
 	WorkPhase,
 	WorkPointKind,
 } from "../types.js";
-import { activePhaseOf, JOB_RECIPES, supplyFor } from "../work/recipes.js";
+import {
+	acquisitionPhases,
+	acquisitionTarget,
+	firstMissingInput,
+	resolveAcquisition,
+} from "../work/acquisition.js";
+import { activePhaseOf, JOB_RECIPES } from "../work/recipes.js";
 import { resolveWorkTarget } from "../work/targets.js";
 import type { SystemFactory } from "./types.js";
 
@@ -56,6 +57,7 @@ function advance(worker: Worker, recipe: JobRecipe) {
 			return;
 		}
 		worker.subroutine = undefined;
+		worker.targetRef = undefined;
 		worker.phaseIndex = sub.resume;
 		return;
 	}
@@ -78,7 +80,6 @@ function beginPhase(
 	ctx: WorkSystemPort,
 	entity: WorkingEntity,
 	worker: Worker,
-	recipe: JobRecipe,
 ) {
 	const phase = activePhaseOf(worker);
 	if (!phase || !entity.position || !entity.walker) return;
@@ -87,19 +88,19 @@ function beginPhase(
 		phase.carryingEffect &&
 		!canApplyInventoryEffect(worker.carrying, phase.carryingEffect)
 	) {
-		const required: Partial<Record<ResourceId, number>> = {};
-		for (const input of phase.carryingEffect.inputs ?? []) {
-			required[input.resource] = (required[input.resource] ?? 0) + input.count;
-		}
-		const missing = (Object.keys(required) as ResourceId[]).find(
-			(resource) =>
-				countItem(worker.carrying, resource) < (required[resource] ?? 0),
-		);
+		const missing = firstMissingInput(worker, phase.carryingEffect);
 		if (missing) {
+			const candidate = resolveAcquisition(ctx, entity, missing);
+			if (!candidate) {
+				throw new Error(`No acquisition source for resource "${missing}"`);
+			}
+			const target = acquisitionTarget(candidate);
+			worker.targetRef = target;
 			worker.subroutine = {
-				phases: supplyFor(recipe, missing),
+				phases: acquisitionPhases(candidate),
 				index: 0,
 				resume: worker.phaseIndex,
+				targetRef: target,
 			};
 		}
 	}
@@ -132,7 +133,7 @@ export const createWorkSystem: SystemFactory<WorkSystemPort> = (ctx) => {
 
 			if (worker.state === "walking") {
 				if (!worker.target) {
-					beginPhase(ctx, entity, worker, recipe);
+					beginPhase(ctx, entity, worker);
 					continue;
 				}
 				const distance = Math.hypot(
@@ -151,7 +152,7 @@ export const createWorkSystem: SystemFactory<WorkSystemPort> = (ctx) => {
 
 			applyEffects(entity, worker, phase);
 			advance(worker, recipe);
-			beginPhase(ctx, entity, worker, recipe);
+			beginPhase(ctx, entity, worker);
 		}
 	};
 };

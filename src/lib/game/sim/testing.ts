@@ -6,7 +6,7 @@ import {
 	type ViewportController,
 } from "../runtime/context.js";
 import type { WidgetMode } from "./layout.js";
-import type { GameLevel } from "./level.js";
+import { createDefaultResourceSources, type GameLevel } from "./level.js";
 import {
 	defaultSettings,
 	type GameSettingsOverrides,
@@ -14,7 +14,12 @@ import {
 } from "./settings.js";
 import type { ForestTree } from "./tiles/forest.js";
 import { createRng, generateMap } from "./tiles/index.js";
-import type { BodyEntity, Entity, Size } from "./types.js";
+import type {
+	BodyEntity,
+	Entity,
+	ResourceSourceInstance,
+	Size,
+} from "./types.js";
 
 export function makeEntity(overrides: Partial<Entity> = {}): BodyEntity {
 	return {
@@ -26,8 +31,15 @@ export function makeEntity(overrides: Partial<Entity> = {}): BodyEntity {
 	};
 }
 
-export function makeGameLevel(forest: readonly ForestTree[] = []): GameLevel {
-	return { terrain: generateMap(16, 16, createRng(1)), forest };
+export function makeGameLevel(
+	forest: readonly ForestTree[] = [],
+	resourceSources: readonly ResourceSourceInstance[] = createDefaultResourceSources(),
+): GameLevel {
+	return {
+		terrain: generateMap(16, 16, createRng(1)),
+		forest,
+		resourceSources,
+	};
 }
 
 export function makeViewportController(

@@ -18,6 +18,18 @@ export interface Position {
 	y: number;
 }
 
+export interface ResourceYield {
+	readonly resource: ResourceId;
+	readonly extractionCost: number;
+}
+
+export interface ResourceSourceInstance {
+	readonly id: string;
+	readonly kind: "well" | "river";
+	readonly position: Position;
+	readonly yields: readonly ResourceYield[];
+}
+
 export interface Size {
 	width: number;
 	height: number;
@@ -35,7 +47,7 @@ export type WorkTargetKind =
 	| "bed"
 	| "quarry"
 	| "tree"
-	| "water"
+	| "resource_source"
 	| "campfire"
 	| "fishing_spot";
 export type WorkPointKind = "bed" | "quarry" | "fishing_spot";
@@ -50,7 +62,6 @@ export interface WorkPhase {
 
 export interface JobRecipe {
 	phases: WorkPhase[];
-	supply: Partial<Record<ResourceId, WorkPhase[]>>;
 	nextTarget: "nextBed" | "nextQuarry" | "nextTree" | "nextFishingSpot";
 }
 
@@ -60,12 +71,20 @@ export interface WorkTarget {
 	facing?: Position;
 	pointIndex?: number;
 	claimId?: string;
+	sourceId?: string;
+}
+
+export interface ResourceSourceTarget extends WorkTarget {
+	kind: "resource_source";
+	sourceId: string;
+	claimId: string;
 }
 
 export interface WorkSubroutine {
 	phases: WorkPhase[];
 	index: number;
 	resume: number;
+	targetRef?: WorkTarget;
 }
 
 export interface Worker {

@@ -3,7 +3,6 @@ import type { LevelPort, WorldPort } from "../../runtime/ports.js";
 import {
 	CAMPFIRE_POSITION,
 	CHOP_STANDOFF,
-	WATER_SOURCE_POSITION,
 	WORK_POINT_GROUPS,
 } from "../config.js";
 import { physicalSizeOf } from "../geometry.js";
@@ -134,11 +133,13 @@ function pickTreeTarget(
 	};
 }
 
-const TARGET_SPECS: Record<WorkTargetKind, TargetSpec> = {
+const TARGET_SPECS: Record<
+	Exclude<WorkTargetKind, "resource_source">,
+	TargetSpec
+> = {
 	bed: { kind: "points", points: WORK_POINT_GROUPS.bed },
 	quarry: { kind: "points", points: WORK_POINT_GROUPS.quarry },
 	tree: { kind: "nearest", pick: pickTreeTarget },
-	water: { kind: "fixed", position: WATER_SOURCE_POSITION },
 	campfire: { kind: "fixed", position: CAMPFIRE_POSITION },
 	fishing_spot: { kind: "points", points: WORK_POINT_GROUPS.fishing_spot },
 };
@@ -150,6 +151,9 @@ export function resolveWorkTarget(
 	phase: WorkPhase,
 ): WorkTarget | undefined {
 	if (worker.targetRef?.kind === phase.target) return worker.targetRef;
+	if (phase.target === "resource_source") {
+		return worker.subroutine?.targetRef ?? worker.targetRef;
+	}
 	const spec = TARGET_SPECS[phase.target];
 	if (spec.kind === "fixed") {
 		return { kind: phase.target, position: spec.position };

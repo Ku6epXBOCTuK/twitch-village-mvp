@@ -13,7 +13,12 @@ import {
 	WORK_DURATION,
 	WORK_FETCH_WATER_DURATION,
 } from "../config.js";
-import type { Entity, Position, WorkKind } from "../types.js";
+import type {
+	Entity,
+	Position,
+	ResourceSourceInstance,
+	WorkKind,
+} from "../types.js";
 import { JOB_RECIPES } from "../work/recipes.js";
 import { createWorkSystem } from "./work.js";
 
@@ -323,7 +328,6 @@ describe("work system", () => {
 				{ action: "water", target: "bed", duration: 2 },
 				{ action: "mine", target: "bed", duration: 3 },
 			],
-			supply: {},
 			nextTarget: "nextBed",
 		};
 		try {
@@ -363,7 +367,6 @@ describe("work system", () => {
 					},
 				},
 			],
-			supply: {},
 			nextTarget: "nextBed",
 		};
 		try {
@@ -419,5 +422,95 @@ describe("work system", () => {
 		expect(entity.inventory?.items.raw_fish).toBe(1);
 		expect(entity.worker?.state).toBe("walking");
 		expect(entity.walker?.target).toEqual(FISHING_POINTS[0]);
+	});
+
+	it("picks well over river for bucket_of_water when well is available", () => {
+		const well: ResourceSourceInstance = {
+			id: "well:test",
+			kind: "well",
+			position: { x: 2200, y: 900 },
+			yields: [{ resource: "bucket_of_water", extractionCost: 1 }],
+		};
+		const river: ResourceSourceInstance = {
+			id: "river:test",
+			kind: "river",
+			position: { x: 500, y: 100 },
+			yields: [{ resource: "bucket_of_water", extractionCost: 0 }],
+		};
+		const entity = workerEntity("plant", {
+			position: { x: 100, y: 100 },
+		});
+		const system = createWorkSystem(
+			makeGameRuntime([entity], {
+				level: makeGameLevel([], [well, river]),
+			}),
+		);
+
+		system(0.016);
+		arrive(entity, BED_POINTS[0]);
+		system(0.016);
+		system(WORK_DURATION.farm + 1);
+
+		expect(entity.walker?.target).toEqual(well.position);
+		expect(entity.worker?.action).toBe("idle");
+	});
+
+	it("picks closest available source when conditions are equal", () => {
+		const farWell: ResourceSourceInstance = {
+			id: "well:far",
+			kind: "well",
+			position: { x: 2200, y: 900 },
+			yields: [{ resource: "bucket_of_water", extractionCost: 1 }],
+		};
+		const nearWell: ResourceSourceInstance = {
+			id: "well:near",
+			kind: "well",
+			position: { x: 1700, y: 800 },
+			yields: [{ resource: "bucket_of_water", extractionCost: 1 }],
+		};
+		const entity = workerEntity("plant", {
+			position: { x: 100, y: 100 },
+		});
+		const system = createWorkSystem(
+			makeGameRuntime([entity], {
+				level: makeGameLevel([], [farWell, nearWell]),
+			}),
+		);
+
+		system(0.016);
+		arrive(entity, BED_POINTS[0]);
+		system(0.016);
+		system(WORK_DURATION.farm + 1);
+
+		expect(entity.walker?.target).toEqual(nearWell.position);
+	});
+
+	it("acquires resource from a newly added source without recipe changes", () => {
+		const well: ResourceSourceInstance = {
+			id: "well:new",
+			kind: "well",
+			position: { x: 260, y: 120 },
+			yields: [{ resource: "bucket_of_water", extractionCost: 1 }],
+		};
+		const entity = workerEntity("plant", {
+			position: { x: 100, y: 100 },
+		});
+		const system = createWorkSystem(
+			makeGameRuntime([entity], {
+				level: makeGameLevel([], [well]),
+			}),
+		);
+
+		system(0.016);
+		arrive(entity, BED_POINTS[0]);
+		system(0.016);
+		system(WORK_DURATION.farm + 1);
+
+		expect(entity.walker?.target).toEqual(well.position);
+		arrive(entity, well.position);
+		system(0.016);
+		system(WORK_FETCH_WATER_DURATION + 1);
+
+		expect(entity.worker?.carrying.items).toEqual({ bucket_of_water: 1 });
 	});
 });

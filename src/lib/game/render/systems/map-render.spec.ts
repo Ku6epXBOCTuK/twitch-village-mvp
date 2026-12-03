@@ -1,13 +1,13 @@
 import { Container, Sprite, Texture } from "pixi.js";
 import { describe, expect, it, vi } from "vitest";
-import type { GameAssets } from "../assets.js";
-import { createRenderContext } from "../render-context.js";
-import { makeGameAssets, makeGameRuntime } from "../../testing.js";
 import {
 	createDefaultTerrain,
 	type TerrainGrid,
 	TILE_SIZE,
 } from "../../sim/tiles/index.js";
+import { makeGameAssets, makeGameRuntime } from "../../testing.js";
+import type { GameAssets } from "../assets.js";
+import { createRenderContext } from "../render-context.js";
 import { createMapRenderSystem } from "./map-render.js";
 
 interface RenderCall {
@@ -23,7 +23,9 @@ function context(terrain: TerrainGrid) {
 		tileCounts.push(options.container.children.length);
 	});
 	const ctx = createRenderContext(
-		makeGameRuntime([], { level: { terrain, forest: [] } }),
+		makeGameRuntime([], {
+			level: { terrain, forest: [], resourceSources: [] },
+		}),
 		{
 			app: { stage: new Container(), renderer: { render } },
 			assets: makeGameAssets({
