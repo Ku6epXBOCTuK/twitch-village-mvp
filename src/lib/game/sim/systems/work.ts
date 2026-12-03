@@ -1,7 +1,7 @@
 import type { With } from "miniplex";
 import type { LevelPort, WorldPort } from "../../runtime/ports.js";
 import { WORK_ARRIVE_DISTANCE, WORK_POINT_GROUPS } from "../config.js";
-import { addItem } from "../inventory.js";
+import { applyInventoryEffect } from "../inventory.js";
 import type {
 	Entity,
 	JobRecipe,
@@ -22,8 +22,8 @@ const nextPointKind: Partial<Record<JobRecipe["nextTarget"], WorkPointKind>> = {
 type WorkingEntity = With<Entity, "position" | "scale" | "walker">;
 
 function applyEffects(entity: Entity, worker: Worker, phase: WorkPhase) {
-	if (phase.reward && entity.inventory) {
-		addItem(entity.inventory, phase.reward.resource, phase.reward.count);
+	if (phase.inventoryEffect && entity.inventory) {
+		applyInventoryEffect(entity.inventory, phase.inventoryEffect);
 	}
 	if (phase.carry) {
 		worker.carrying[phase.carry] = (worker.carrying[phase.carry] ?? 0) + 1;

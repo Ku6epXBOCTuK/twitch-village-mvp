@@ -49,7 +49,7 @@ export const JOB_RECIPES: Record<WorkKind, JobRecipe> = {
 				target: "tree",
 				duration: WORK_DURATION.chop,
 				carry: "log",
-				reward: { resource: "wood", count: 1 },
+				inventoryEffect: { outputs: [{ resource: "wood", count: 1 }] },
 			},
 			{
 				action: "idle",
@@ -67,7 +67,9 @@ export const JOB_RECIPES: Record<WorkKind, JobRecipe> = {
 				action: "fish",
 				target: "fishing_spot",
 				duration: WORK_DURATION.fish,
-				reward: { resource: "raw_fish", count: 1 },
+				inventoryEffect: {
+					outputs: [{ resource: "raw_fish", count: 1 }],
+				},
 			},
 		],
 		supply: {},

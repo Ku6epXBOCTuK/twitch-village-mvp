@@ -2,9 +2,8 @@ import type { With } from "miniplex";
 import type { ViewerProfile as Viewer } from "#lib/domain/viewer.js";
 import type { WorkKind } from "#lib/domain/viewer-state.js";
 import type { AnimalKind } from "./animals.js";
-import type { Inventory } from "./inventory.js";
+import type { Inventory, InventoryEffect } from "./inventory.js";
 import type { PlayerAction } from "./player.js";
-import type { ResourceId } from "./resources.js";
 
 export type {
 	ViewerIdentity,
@@ -48,7 +47,7 @@ export interface WorkPhase {
 	needs?: { resource: WorkResource; charges?: number };
 	carry?: WorkResource;
 	consume?: WorkResource;
-	reward?: { resource: ResourceId; count: number };
+	inventoryEffect?: InventoryEffect;
 }
 
 export interface JobRecipe {

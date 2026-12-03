@@ -354,6 +354,39 @@ describe("work system", () => {
 		}
 	});
 
+	it("applies inventory input-output effect from a phase", () => {
+		const customKind = "cook" as WorkKind;
+		JOB_RECIPES[customKind] = {
+			phases: [
+				{
+					action: "idle",
+					target: "campfire",
+					duration: 1,
+					inventoryEffect: {
+						inputs: [{ resource: "raw_fish", count: 1 }],
+						outputs: [{ resource: "wood", count: 1 }],
+					},
+				},
+			],
+			supply: {},
+			nextTarget: "nextBed",
+		};
+		try {
+			const entity = workerEntity(customKind, {
+				inventory: { items: { raw_fish: 1 } },
+			});
+			const system = createWorkSystem(makeGameRuntime([entity]));
+			system(0.016);
+			arrive(entity, CAMPFIRE_POSITION);
+			system(0.016);
+			system(2);
+
+			expect(entity.inventory?.items).toEqual({ wood: 1 });
+		} finally {
+			delete JOB_RECIPES[customKind];
+		}
+	});
+
 	it("arrives at the point inside the arrival distance", () => {
 		const entity = workerEntity("mine", {
 			position: {
