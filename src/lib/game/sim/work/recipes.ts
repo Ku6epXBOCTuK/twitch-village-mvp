@@ -7,6 +7,7 @@ export const JOB_RECIPES: Record<WorkKind, JobRecipe> = {
 			{ action: "mine", target: "quarry", duration: WORK_DURATION.mine },
 		],
 		nextTarget: "nextQuarry",
+		staminaCost: 1,
 	},
 	plant: {
 		phases: [
@@ -21,6 +22,7 @@ export const JOB_RECIPES: Record<WorkKind, JobRecipe> = {
 			},
 		],
 		nextTarget: "nextBed",
+		staminaCost: 1,
 	},
 	chop: {
 		phases: [
@@ -32,6 +34,7 @@ export const JOB_RECIPES: Record<WorkKind, JobRecipe> = {
 			},
 		],
 		nextTarget: "nextTree",
+		staminaCost: 1,
 	},
 	fish: {
 		phases: [
@@ -45,6 +48,7 @@ export const JOB_RECIPES: Record<WorkKind, JobRecipe> = {
 			},
 		],
 		nextTarget: "nextFishingSpot",
+		staminaCost: 1,
 	},
 };
 

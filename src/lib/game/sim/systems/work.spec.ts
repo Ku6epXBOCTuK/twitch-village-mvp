@@ -9,6 +9,7 @@ import {
 	VIEWER_HEIGHT,
 	VIEWER_WIDTH,
 	WATER_SOURCE_POSITION,
+	WORKER_MAX_STAMINA,
 	WORK_ARRIVE_DISTANCE,
 	WORK_DURATION,
 	WORK_FETCH_WATER_DURATION,
@@ -17,6 +18,7 @@ import type {
 	Entity,
 	Position,
 	ResourceSourceInstance,
+	RestSourceInstance,
 	WorkKind,
 } from "../types.js";
 import { JOB_RECIPES } from "../work/recipes.js";
@@ -48,6 +50,7 @@ function workerEntity(kind: WorkKind, overrides: Partial<Entity> = {}): Entity {
 			speed: 30,
 			pointIndex: 0,
 			carrying: { items: {} },
+			stamina: WORKER_MAX_STAMINA,
 		},
 		...overrides,
 	});
@@ -512,5 +515,173 @@ describe("work system", () => {
 		system(WORK_FETCH_WATER_DURATION + 1);
 
 		expect(entity.worker?.carrying.items).toEqual({ bucket_of_water: 1 });
+	});
+
+	it("deducts stamina on cycle completion and interrupts for rest when exhausted", () => {
+		const entity = workerEntity("mine");
+		const system = createWorkSystem(makeGameRuntime([entity]));
+
+		for (let cycle = 0; cycle < WORKER_MAX_STAMINA; cycle++) {
+			system(0.016);
+			const target = entity.worker?.target;
+			expect(target).toBeDefined();
+			arrive(entity, target as Position);
+			system(0.016);
+			system(WORK_DURATION.mine + 1);
+		}
+
+		expect(entity.worker?.stamina).toBe(0);
+		expect(entity.worker?.subroutine).toBeDefined();
+		expect(entity.worker?.target).toEqual(CAMPFIRE_POSITION);
+		expect(entity.worker?.action).toBe("idle");
+	});
+
+	it("restores stamina at rest source and resumes the job cycle", () => {
+		const entity = workerEntity("mine");
+		const system = createWorkSystem(makeGameRuntime([entity]));
+
+		for (let cycle = 0; cycle < WORKER_MAX_STAMINA; cycle++) {
+			system(0.016);
+			arrive(entity, entity.worker?.target as Position);
+			system(0.016);
+			system(WORK_DURATION.mine + 1);
+		}
+
+		arrive(entity, CAMPFIRE_POSITION);
+		system(0.016);
+		expect(entity.worker?.state).toBe("working");
+		system(10 + 1);
+
+		expect(entity.worker?.stamina).toBe(WORKER_MAX_STAMINA);
+		expect(entity.worker?.subroutine).toBeUndefined();
+		expect(entity.worker?.phaseIndex).toBe(0);
+		expect(entity.worker?.state).toBe("walking");
+		expect(entity.worker?.kind).toBe("mine");
+		expect(entity.worker?.target).toEqual(QUARRY_POINTS[5]);
+	});
+
+	it("does not interrupt a multi-phase cycle mid-way", () => {
+		const entity = workerEntity("plant", {
+			worker: {
+				kind: "plant",
+				action: JOB_RECIPES.plant.phases[0].action,
+				phaseIndex: 0,
+				state: "walking",
+				timer: 0,
+				speed: 30,
+				pointIndex: 0,
+				carrying: { items: {} },
+				stamina: 1,
+			},
+		});
+		const system = createWorkSystem(makeGameRuntime([entity]));
+
+		system(0.016);
+		arrive(entity, BED_POINTS[0]);
+		system(0.016);
+		system(WORK_DURATION.farm + 1);
+
+		expect(entity.worker?.action).toBe("idle");
+		expect(entity.walker?.target).toEqual(WATER_SOURCE_POSITION);
+
+		arrive(entity, WATER_SOURCE_POSITION);
+		system(0.016);
+		system(WORK_FETCH_WATER_DURATION + 1);
+		arrive(entity, BED_POINTS[0]);
+		system(0.016);
+		system(WORK_DURATION.water + 1);
+
+		expect(entity.worker?.stamina).toBe(0);
+		expect(entity.worker?.subroutine).toBeDefined();
+		expect(entity.worker?.target).toEqual(CAMPFIRE_POSITION);
+	});
+
+	it("selects the nearest rest source by distance", () => {
+		const far: RestSourceInstance = {
+			id: "campfire:far",
+			kind: "campfire",
+			position: { x: 3000, y: 3000 },
+			duration: 10,
+		};
+		const near: RestSourceInstance = {
+			id: "campfire:near",
+			kind: "campfire",
+			position: { x: 200, y: 200 },
+			duration: 10,
+		};
+		const entity = workerEntity("mine", {
+			position: { x: 100, y: 100 },
+			worker: {
+				kind: "mine",
+				action: JOB_RECIPES.mine.phases[0].action,
+				phaseIndex: 0,
+				state: "walking",
+				timer: 0,
+				speed: 30,
+				pointIndex: 0,
+				carrying: { items: {} },
+				stamina: 0,
+			},
+		});
+		const system = createWorkSystem(
+			makeGameRuntime([entity], {
+				level: makeGameLevel([], [], [far, near]),
+			}),
+		);
+
+		system(0.016);
+
+		expect(entity.worker?.target).toEqual(near.position);
+		expect(entity.worker?.subroutine?.targetRef?.kind).toBe("rest_source");
+	});
+
+	it("resumes at the correct cycle state after rest", () => {
+		const entity = workerEntity("mine");
+		const system = createWorkSystem(makeGameRuntime([entity]));
+
+		for (let cycle = 0; cycle < WORKER_MAX_STAMINA; cycle++) {
+			system(0.016);
+			arrive(entity, entity.worker?.target as Position);
+			system(0.016);
+			system(WORK_DURATION.mine + 1);
+		}
+
+		const pointIndexAfterRest = entity.worker?.pointIndex;
+		arrive(entity, CAMPFIRE_POSITION);
+		system(0.016);
+		system(10 + 1);
+
+		expect(entity.worker?.phaseIndex).toBe(0);
+		expect(entity.worker?.subroutine).toBeUndefined();
+		expect(entity.worker?.pointIndex).toBe(pointIndexAfterRest);
+		expect(entity.worker?.target).toEqual(
+			QUARRY_POINTS[(pointIndexAfterRest ?? 0) % QUARRY_POINTS.length],
+		);
+	});
+
+	it("supports data-driven cycle stamina cost", () => {
+		const customKind = "heavy" as WorkKind;
+		JOB_RECIPES[customKind] = {
+			phases: [
+				{ action: "mine", target: "quarry", duration: WORK_DURATION.mine },
+			],
+			nextTarget: "nextQuarry",
+			staminaCost: 3,
+		};
+		try {
+			const entity = workerEntity(customKind);
+			const system = createWorkSystem(makeGameRuntime([entity]));
+
+			system(0.016);
+			arrive(entity, QUARRY_POINTS[0]);
+			system(0.016);
+			system(WORK_DURATION.mine + 1);
+
+			expect(entity.worker?.stamina).toBe(WORKER_MAX_STAMINA - 3);
+			expect(entity.worker?.target).toEqual(CAMPFIRE_POSITION);
+			expect(entity.worker?.subroutine?.targetRef?.kind).toBe("rest_source");
+		} finally {
+			delete JOB_RECIPES[customKind];
+		}
 	});
 });

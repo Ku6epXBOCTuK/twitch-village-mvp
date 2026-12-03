@@ -30,6 +30,13 @@ export interface ResourceSourceInstance {
 	readonly yields: readonly ResourceYield[];
 }
 
+export interface RestSourceInstance {
+	readonly id: string;
+	readonly kind: "campfire";
+	readonly position: Position;
+	readonly duration: number;
+}
+
 export interface Size {
 	width: number;
 	height: number;
@@ -48,9 +55,17 @@ export type WorkTargetKind =
 	| "quarry"
 	| "tree"
 	| "resource_source"
+	| "rest_source"
 	| "campfire"
 	| "fishing_spot";
+
+export type DynamicTargetKind = "resource_source" | "rest_source";
+export type StaticTargetKind = Exclude<WorkTargetKind, DynamicTargetKind>;
 export type WorkPointKind = "bed" | "quarry" | "fishing_spot";
+
+export interface StaminaEffect {
+	restore: "full";
+}
 
 export interface WorkPhase {
 	action: PlayerAction | "idle";
@@ -58,11 +73,13 @@ export interface WorkPhase {
 	duration: number;
 	inventoryEffect?: InventoryEffect;
 	carryingEffect?: InventoryEffect;
+	staminaEffect?: StaminaEffect;
 }
 
 export interface JobRecipe {
 	phases: WorkPhase[];
 	nextTarget: "nextBed" | "nextQuarry" | "nextTree" | "nextFishingSpot";
+	staminaCost?: number;
 }
 
 export interface WorkTarget {
@@ -78,6 +95,11 @@ export interface ResourceSourceTarget extends WorkTarget {
 	kind: "resource_source";
 	sourceId: string;
 	claimId: string;
+}
+
+export interface RestSourceTarget extends WorkTarget {
+	kind: "rest_source";
+	sourceId: string;
 }
 
 export interface WorkSubroutine {
@@ -98,6 +120,7 @@ export interface Worker {
 	lastClaimId?: string;
 	carrying: Inventory;
 	subroutine?: WorkSubroutine;
+	stamina: number;
 	timer: number;
 	speed: number;
 }

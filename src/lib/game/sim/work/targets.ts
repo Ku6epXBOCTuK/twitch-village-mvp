@@ -7,6 +7,7 @@ import {
 } from "../config.js";
 import { physicalSizeOf } from "../geometry.js";
 import type {
+	DynamicTargetKind,
 	Entity,
 	Position,
 	Worker,
@@ -134,7 +135,7 @@ function pickTreeTarget(
 }
 
 const TARGET_SPECS: Record<
-	Exclude<WorkTargetKind, "resource_source">,
+	Exclude<WorkTargetKind, DynamicTargetKind>,
 	TargetSpec
 > = {
 	bed: { kind: "points", points: WORK_POINT_GROUPS.bed },
@@ -144,6 +145,10 @@ const TARGET_SPECS: Record<
 	fishing_spot: { kind: "points", points: WORK_POINT_GROUPS.fishing_spot },
 };
 
+function isDynamicTargetKind(kind: WorkTargetKind): kind is DynamicTargetKind {
+	return kind === "resource_source" || kind === "rest_source";
+}
+
 export function resolveWorkTarget(
 	ctx: WorkTargetPort,
 	entity: ScaledEntity,
@@ -151,7 +156,7 @@ export function resolveWorkTarget(
 	phase: WorkPhase,
 ): WorkTarget | undefined {
 	if (worker.targetRef?.kind === phase.target) return worker.targetRef;
-	if (phase.target === "resource_source") {
+	if (isDynamicTargetKind(phase.target)) {
 		return worker.subroutine?.targetRef ?? worker.targetRef;
 	}
 	const spec = TARGET_SPECS[phase.target];

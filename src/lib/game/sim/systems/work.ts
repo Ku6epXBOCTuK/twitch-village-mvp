@@ -1,6 +1,10 @@
 import type { With } from "miniplex";
 import type { LevelPort, WorldPort } from "../../runtime/ports.js";
-import { WORK_ARRIVE_DISTANCE, WORK_POINT_GROUPS } from "../config.js";
+import {
+	WORK_ARRIVE_DISTANCE,
+	WORK_POINT_GROUPS,
+	WORKER_MAX_STAMINA,
+} from "../config.js";
 import { applyInventoryEffect, canApplyInventoryEffect } from "../inventory.js";
 import type {
 	Entity,
@@ -16,6 +20,8 @@ import {
 	resolveAcquisition,
 } from "../work/acquisition.js";
 import { activePhaseOf, JOB_RECIPES } from "../work/recipes.js";
+import { resolveRestSource, restPhases, restTarget } from "../work/rest.js";
+import { enterSubroutine } from "../work/subroutine.js";
 import { resolveWorkTarget } from "../work/targets.js";
 import type { SystemFactory } from "./types.js";
 
@@ -47,6 +53,9 @@ function applyEffects(entity: Entity, worker: Worker, phase: WorkPhase) {
 	if (phase.carryingEffect) {
 		applyInventoryEffect(worker.carrying, phase.carryingEffect);
 	}
+	if (phase.staminaEffect?.restore === "full") {
+		worker.stamina = WORKER_MAX_STAMINA;
+	}
 }
 
 function advance(worker: Worker, recipe: JobRecipe) {
@@ -72,43 +81,69 @@ function advance(worker: Worker, recipe: JobRecipe) {
 		worker.pointIndex =
 			(worker.pointIndex + 1) % WORK_POINT_GROUPS[pointKind].length;
 	}
+	worker.stamina = Math.max(0, worker.stamina - (recipe.staminaCost ?? 1));
 }
 
 type WorkSystemPort = WorldPort & LevelPort;
+
+function ensureStamina(
+	ctx: WorkSystemPort,
+	entity: WorkingEntity,
+	worker: Worker,
+	recipe: JobRecipe,
+): void {
+	if (worker.subroutine || worker.phaseIndex !== 0) return;
+	const cost = recipe.staminaCost ?? 1;
+	if (worker.stamina >= cost) return;
+	const source = resolveRestSource(ctx, entity);
+	if (!source) throw new Error("No rest source available");
+	enterSubroutine(worker, restPhases(source), 0, restTarget(source));
+}
+
+function ensureAcquisition(
+	ctx: WorkSystemPort,
+	entity: WorkingEntity,
+	worker: Worker,
+	phase: WorkPhase,
+): void {
+	if (worker.subroutine) return;
+	if (
+		!phase.carryingEffect ||
+		canApplyInventoryEffect(worker.carrying, phase.carryingEffect)
+	) {
+		return;
+	}
+	const missing = firstMissingInput(worker, phase.carryingEffect);
+	if (!missing) return;
+	const candidate = resolveAcquisition(ctx, entity, missing);
+	if (!candidate) {
+		throw new Error(`No acquisition source for resource "${missing}"`);
+	}
+	enterSubroutine(
+		worker,
+		acquisitionPhases(candidate),
+		worker.phaseIndex,
+		acquisitionTarget(candidate),
+	);
+}
 
 function beginPhase(
 	ctx: WorkSystemPort,
 	entity: WorkingEntity,
 	worker: Worker,
 ) {
-	const phase = activePhaseOf(worker);
+	const recipe = JOB_RECIPES[worker.kind];
+	ensureStamina(ctx, entity, worker, recipe);
+
+	let phase = activePhaseOf(worker);
 	if (!phase || !entity.position || !entity.walker) return;
 
-	if (
-		phase.carryingEffect &&
-		!canApplyInventoryEffect(worker.carrying, phase.carryingEffect)
-	) {
-		const missing = firstMissingInput(worker, phase.carryingEffect);
-		if (missing) {
-			const candidate = resolveAcquisition(ctx, entity, missing);
-			if (!candidate) {
-				throw new Error(`No acquisition source for resource "${missing}"`);
-			}
-			const target = acquisitionTarget(candidate);
-			worker.targetRef = target;
-			worker.subroutine = {
-				phases: acquisitionPhases(candidate),
-				index: 0,
-				resume: worker.phaseIndex,
-				targetRef: target,
-			};
-		}
-	}
+	ensureAcquisition(ctx, entity, worker, phase);
+	phase = activePhaseOf(worker);
+	if (!phase) return;
 
-	const active = activePhaseOf(worker);
-	if (!active) return;
-	worker.action = active.action;
-	const target = resolveWorkTarget(ctx, entity, worker, active);
+	worker.action = phase.action;
+	const target = resolveWorkTarget(ctx, entity, worker, phase);
 	worker.target = target?.position;
 	worker.state = "walking";
 	worker.timer = 0;

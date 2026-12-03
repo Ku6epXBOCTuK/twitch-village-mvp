@@ -1,5 +1,5 @@
 import type { WorldPort } from "../../runtime/ports.js";
-import { WORK_WALK_SPEED } from "../config.js";
+import { WORK_WALK_SPEED, WORKER_MAX_STAMINA } from "../config.js";
 import { createInventory } from "../inventory.js";
 import type { ViewerEntity, WorkKind } from "../types.js";
 import { JOB_RECIPES } from "./recipes.js";
@@ -23,6 +23,7 @@ export function assignWorker(
 		pointIndex: 0,
 		carrying: createInventory(),
 		subroutine: undefined,
+		stamina: WORKER_MAX_STAMINA,
 		timer: 0,
 		speed,
 	});

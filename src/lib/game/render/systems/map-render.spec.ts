@@ -24,7 +24,7 @@ function context(terrain: TerrainGrid) {
 	});
 	const ctx = createRenderContext(
 		makeGameRuntime([], {
-			level: { terrain, forest: [], resourceSources: [] },
+			level: { terrain, forest: [], resourceSources: [], restSources: [] },
 		}),
 		{
 			app: { stage: new Container(), renderer: { render } },

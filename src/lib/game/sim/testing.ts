@@ -6,7 +6,11 @@ import {
 	type ViewportController,
 } from "../runtime/context.js";
 import type { WidgetMode } from "./layout.js";
-import { createDefaultResourceSources, type GameLevel } from "./level.js";
+import {
+	createDefaultResourceSources,
+	createDefaultRestSources,
+	type GameLevel,
+} from "./level.js";
 import {
 	defaultSettings,
 	type GameSettingsOverrides,
@@ -18,6 +22,7 @@ import type {
 	BodyEntity,
 	Entity,
 	ResourceSourceInstance,
+	RestSourceInstance,
 	Size,
 } from "./types.js";
 
@@ -34,11 +39,13 @@ export function makeEntity(overrides: Partial<Entity> = {}): BodyEntity {
 export function makeGameLevel(
 	forest: readonly ForestTree[] = [],
 	resourceSources: readonly ResourceSourceInstance[] = createDefaultResourceSources(),
+	restSources: readonly RestSourceInstance[] = createDefaultRestSources(),
 ): GameLevel {
 	return {
 		terrain: generateMap(16, 16, createRng(1)),
 		forest,
 		resourceSources,
+		restSources,
 	};
 }
 

@@ -16,6 +16,7 @@ function workerEntity(state: Worker["state"]): Entity {
 			targetRef: undefined,
 			pointIndex: 0,
 			carrying: { items: {} },
+			stamina: 5,
 			timer: 0,
 			speed: 90,
 		},
