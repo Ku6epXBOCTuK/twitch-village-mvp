@@ -1,4 +1,8 @@
-import type { PlayerAction } from "./player.js";
+import {
+	PLAYER_ACTIONS,
+	PLAYER_ACTION_IDS,
+	type PlayerAction,
+} from "#lib/domain/player-actions.js";
 import { TILE_SIZE } from "./tiles/types.js";
 import type { Position, WorkPointKind } from "./types.js";
 
@@ -51,19 +55,16 @@ export const WATER_SOURCE_POSITION: Position = { x: 2368, y: 928 };
 export const WORK_FETCH_WATER_DURATION = 5;
 export const WORK_CAMPFIRE_DURATION = 10;
 export const WORKER_MAX_STAMINA = 5;
-export const WORK_DURATION: Record<PlayerAction, number> = {
-	chop: 60,
-	mine: 60,
-	farm: 30,
-	water: 30,
-	fish: 45,
-};
+const actionValues = <T>(read: (action: PlayerAction) => T) =>
+	Object.fromEntries(
+		PLAYER_ACTION_IDS.map((action) => [action, read(action)]),
+	) as Record<PlayerAction, T>;
+
+export const WORK_DURATION = actionValues(
+	(action) => PLAYER_ACTIONS[action].duration,
+);
 export const WORK_INTEREST: Record<PlayerAction | "idle", number> = {
-	chop: 0.35,
-	mine: 0.5,
-	farm: 0.3,
-	water: 0.2,
-	fish: 0.35,
+	...actionValues((action) => PLAYER_ACTIONS[action].interest),
 	idle: 0,
 };
 export const CHOP_STANDOFF = 24;

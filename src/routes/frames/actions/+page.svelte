@@ -1,11 +1,8 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { ACTION_TOOLS } from "#lib/assets/frame-groups.js";
-	import {
-		PLAYER_FISH_PHASES,
-		PLAYER_SHEET,
-		type PlayerAction,
-	} from "#lib/assets/sheets.js";
+	import { PLAYER_SHEET } from "#lib/assets/sheets.js";
+	import type { PlayerAction } from "#lib/domain/player-actions.js";
 	import ClipCard from "#lib/components/frames/ClipCard.svelte";
 	import FrameClipPanel from "#lib/components/frames/FrameClipPanel.svelte";
 	import FrameNav from "#lib/components/frames/FrameNav.svelte";
@@ -15,19 +12,15 @@
 
 	type PlayerSide = Awaited<ReturnType<typeof loadPlayerTextures>>["side"];
 
-	const actionNames = Object.keys(PLAYER_SHEET.actionClips) as PlayerAction[];
+	const actionIds = Object.keys(PLAYER_SHEET.actionClips) as PlayerAction[];
 
 	let actions = $state<PlayerSide["actions"] | null>(null);
-	let fish = $state<PlayerSide["fish"] | null>(null);
 
 	onMount(() => {
 		let cancelled = false;
 		(async () => {
 			const loaded = await loadPlayerTextures();
-			if (!cancelled) {
-				actions = loaded.side.actions;
-				fish = loaded.side.fish;
-			}
+			if (!cancelled) actions = loaded.side.actions;
 		})();
 		return () => {
 			cancelled = true;
@@ -37,15 +30,13 @@
 	const entries = $derived.by(() => {
 		const loaded = actions;
 		if (!loaded) return [];
-		return actionNames.map((name) => ({
+		return actionIds.map((name) => ({
 			name,
 			tool: ACTION_TOOLS[name],
 			frames: PLAYER_SHEET.actionClips[name].frames,
 			textures: loaded[name],
 		}));
 	});
-
-	const fishPhases = PLAYER_FISH_PHASES;
 </script>
 
 <svelte:head>
@@ -76,28 +67,14 @@
 					textures={entry.textures}
 					clip={entry.textures.map((_, index) => index)}
 				/>
-				{#if entry.name !== "fish"}
-					<div class="clip-card">
-						<ClipCard
-							name={entry.name}
-							frames={entry.frames}
-							textures={entry.textures}
-							speed={PLAYER_ACTION_ANIMATION_SPEED}
-						/>
-					</div>
-				{/if}
-				{#if entry.name === "fish" && fish}
-					<div class="phases">
-						{#each fishPhases as phase (phase.id)}
-							<ClipCard
-								name={phase.name}
-								frames={phase.frames}
-								textures={fish[phase.id]}
-								speed={PLAYER_ACTION_ANIMATION_SPEED}
-							/>
-						{/each}
-					</div>
-				{/if}
+				<div class="clip-card">
+					<ClipCard
+						name={entry.name}
+						frames={entry.frames}
+						textures={entry.textures}
+						speed={PLAYER_ACTION_ANIMATION_SPEED}
+					/>
+				</div>
 			</section>
 		{/each}
 	{/if}
@@ -109,14 +86,8 @@
 		border-top: 1px solid var(--debug-border);
 	}
 
-	.clip-card,
-	.phases {
+	.clip-card {
 		max-width: 620px;
 		margin-top: 20px;
-	}
-
-	.phases {
-		display: grid;
-		gap: 16px;
 	}
 </style>

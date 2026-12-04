@@ -1,11 +1,8 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { ACTION_TOOLS } from "#lib/assets/frame-groups.js";
-	import {
-		PLAYER_SHEET,
-		type PlayerAction,
-		type PlayerClip,
-	} from "#lib/assets/sheets.js";
+	import { PLAYER_SHEET, type PlayerClip } from "#lib/assets/sheets.js";
+	import type { PlayerAction } from "#lib/domain/player-actions.js";
 	import FrameImage from "#lib/components/frames/FrameImage.svelte";
 	import FrameNav from "#lib/components/frames/FrameNav.svelte";
 	import PlayerSheetGrid from "#lib/components/frames/PlayerSheetGrid.svelte";
@@ -15,9 +12,7 @@
 	type Sheet = Awaited<ReturnType<typeof loadPlayerSheet>>;
 
 	const clipNames = Object.keys(PLAYER_SHEET.clips) as PlayerClip[];
-	const actionNames = (
-		Object.keys(PLAYER_SHEET.actionClips) as PlayerAction[]
-	).filter((name) => name !== "fish");
+	const actionNames = Object.keys(PLAYER_SHEET.actionClips) as PlayerAction[];
 
 	const legend = [
 		...clipNames.map((name) => ({
@@ -31,11 +26,6 @@
 			layer: PLAYER_SHEET.actionClips[name].tools
 				? "инструменты"
 				: "без инструмента",
-		})),
-		...PLAYER_SHEET.fishPhases.map((phase) => ({
-			name: `Удочка · ${phase.name}`,
-			frames: phase.frames,
-			layer: "инструменты",
 		})),
 	];
 	const used = legend.flatMap((item) => item.frames);

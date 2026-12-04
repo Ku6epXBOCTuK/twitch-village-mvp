@@ -3,16 +3,16 @@ import { ASSETS, type AssetPath } from "#lib/assets/manifest.js";
 import {
 	ANIMAL_FRAMES,
 	ANIMAL_SHEETS,
-	PLAYER_ACTIONS,
-	PLAYER_FISH_PHASES,
 	PLAYER_LAYER_PATHS,
 	PLAYER_SHEET,
 	PLAYER_VIEWS,
 	playerClips,
-	type PlayerAction,
-	type PlayerFishPhase,
 	type PlayerView,
 } from "#lib/assets/sheets.js";
+import {
+	PLAYER_ACTION_IDS,
+	type PlayerAction,
+} from "#lib/domain/player-actions.js";
 import { asset } from "$app/paths";
 import { ANIMAL_KINDS, type AnimalKind } from "../sim/animals.js";
 import { ALL_TILES, TILE_SIZE, type TileId } from "../sim/tiles/index.js";
@@ -24,7 +24,6 @@ export interface PlayerTextures {
 	idle: Texture[];
 	walk: Texture[];
 	actions: Record<PlayerAction, Texture[]>;
-	fish: Record<PlayerFishPhase, Texture[]>;
 }
 
 export interface GameAssets {
@@ -138,7 +137,7 @@ export async function loadPlayerTextures(): Promise<GameAssets["player"]> {
 		(Object.keys(PLAYER_VIEWS) as PlayerView[]).map((view) => {
 			const clips = playerClips(view);
 			const actions = Object.fromEntries(
-				PLAYER_ACTIONS.map((action) => {
+				PLAYER_ACTION_IDS.map((action) => {
 					const clip = clips.actions[action];
 					return [
 						action,
@@ -146,22 +145,12 @@ export async function loadPlayerTextures(): Promise<GameAssets["player"]> {
 					];
 				}),
 			) as Record<PlayerAction, Texture[]>;
-			const fish = Object.fromEntries(
-				PLAYER_FISH_PHASES.map((phase) => [
-					phase.id,
-					texturesFrom(
-						PLAYER_SHEET.actionClips.fish.tools ? tooled : plain,
-						phase.frames,
-					),
-				]),
-			) as Record<PlayerFishPhase, Texture[]>;
 			return [
 				view,
 				{
 					idle: texturesFrom(plain, clips.idle),
 					walk: texturesFrom(plain, clips.walk),
 					actions,
-					fish,
 				},
 			];
 		}),

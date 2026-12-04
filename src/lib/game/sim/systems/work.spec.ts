@@ -417,10 +417,21 @@ describe("work system", () => {
 		system(0.016);
 
 		expect(entity.worker?.state).toBe("working");
-		expect(entity.worker?.action).toBe("fish");
-		expect(entity.worker?.timer).toBe(WORK_DURATION.fish);
+		expect(entity.worker?.action).toBe("fishCast");
+		expect(entity.worker?.timer).toBe(WORK_DURATION.fishCast);
 
-		system(WORK_DURATION.fish + 1);
+		system(WORK_DURATION.fishCast + 1);
+
+		expect(entity.worker?.action).toBe("fishPull");
+		expect(entity.worker?.state).toBe("walking");
+
+		system(0.016);
+
+		expect(entity.worker?.state).toBe("working");
+		expect(entity.worker?.timer).toBe(WORK_DURATION.fishPull);
+		expect(entity.inventory?.items.raw_fish).toBeUndefined();
+
+		system(WORK_DURATION.fishPull + 1);
 
 		expect(entity.inventory?.items.raw_fish).toBe(1);
 		expect(entity.worker?.state).toBe("walking");

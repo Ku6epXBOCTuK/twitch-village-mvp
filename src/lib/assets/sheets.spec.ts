@@ -1,11 +1,9 @@
 import { expect, test } from "vitest";
 import {
-	PLAYER_FISH_PHASES,
-	PLAYER_LAYER_PATHS,
-	PLAYER_SHEET,
-	playerClips,
+	PLAYER_ACTION_IDS,
 	type PlayerAction,
-} from "./sheets.js";
+} from "#lib/domain/player-actions.js";
+import { PLAYER_LAYER_PATHS, PLAYER_SHEET, playerClips } from "./sheets.js";
 
 const expectOneRow = (frames: readonly number[]) => {
 	expect(frames.length).toBeGreaterThan(1);
@@ -22,25 +20,13 @@ test("player frames use the full sheet cell", () => {
 	expect(PLAYER_SHEET.inset).toBe(0);
 });
 
-test("side clips play frames of one animation row", () => {
+test("every action has one side clip from a single row", () => {
+	expect(Object.keys(PLAYER_SHEET.actionClips)).toEqual(PLAYER_ACTION_IDS);
 	expectOneRow(PLAYER_SHEET.clips.idle);
 	expectOneRow(PLAYER_SHEET.clips.walk);
-	for (const action of Object.keys(
-		PLAYER_SHEET.actionClips,
-	) as PlayerAction[]) {
-		if (action === "fish") continue;
+	for (const action of PLAYER_ACTION_IDS as PlayerAction[]) {
 		expectOneRow(PLAYER_SHEET.actionClips[action].frames);
 	}
-});
-
-test("fishing has two separate animations", () => {
-	const [cast, pull] = PLAYER_FISH_PHASES;
-	expect(cast.id).toBe("cast");
-	expect(pull.id).toBe("pull");
-	expectOneRow(cast.frames);
-	expectOneRow(pull.frames);
-	expect(cast.frames[0]).not.toBe(pull.frames[0]);
-	expect(PLAYER_SHEET.actionClips.fish.frames).toEqual(cast.frames);
 });
 
 test("front and back views fall back to the side view", () => {

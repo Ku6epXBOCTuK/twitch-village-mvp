@@ -1,4 +1,4 @@
-import type { PlayerAction } from "./sheets.js";
+import type { PlayerAction } from "#lib/domain/player-actions.js";
 
 export const FRAME_GROUPS = [
 	{
@@ -34,5 +34,6 @@ export const ACTION_TOOLS = {
 	mine: "Кирка",
 	farm: "Мотыга",
 	water: "Лейка",
-	fish: "Удочка",
+	fishCast: "Удочка",
+	fishPull: "Удочка",
 } as const satisfies Record<PlayerAction, string>;

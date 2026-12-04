@@ -1,3 +1,7 @@
+import {
+	PLAYER_ACTION_IDS,
+	type PlayerAction,
+} from "#lib/domain/player-actions.js";
 import { ASSETS } from "./manifest.js";
 
 const COLUMNS = 6;
@@ -21,16 +25,6 @@ export const PLAYER_LAYER_PATHS = {
 	overTool: ASSETS.playerTools.top,
 } as const;
 
-export const PLAYER_ACTIONS = [
-	"chop",
-	"mine",
-	"farm",
-	"water",
-	"fish",
-] as const;
-
-export type PlayerAction = (typeof PLAYER_ACTIONS)[number];
-
 export type PlayerView = "side" | "front" | "back";
 
 export interface PlayerActionClip {
@@ -44,13 +38,6 @@ export interface PlayerViewClips {
 	actions: Record<PlayerAction, PlayerActionClip>;
 }
 
-export const PLAYER_FISH_PHASES = [
-	{ id: "cast", name: "Заброс удочки", frames: rowFrames(45) },
-	{ id: "pull", name: "Вытягивание рыбы", frames: rowFrames(48) },
-] as const;
-
-export type PlayerFishPhase = (typeof PLAYER_FISH_PHASES)[number]["id"];
-
 const SIDE_CLIPS: PlayerViewClips = {
 	idle: rowFrames(1),
 	walk: rowFrames(4),
@@ -59,7 +46,8 @@ const SIDE_CLIPS: PlayerViewClips = {
 		mine: { frames: rowFrames(36), tools: true },
 		farm: { frames: rowFrames(39), tools: true },
 		water: { frames: rowFrames(42), tools: true },
-		fish: { frames: PLAYER_FISH_PHASES[0].frames, tools: true },
+		fishCast: { frames: rowFrames(45), tools: true },
+		fishPull: { frames: rowFrames(48), tools: true },
 	},
 };
 
@@ -80,7 +68,7 @@ export const playerClips = (view: PlayerView): PlayerViewClips => {
 		idle: clips.idle ?? SIDE_CLIPS.idle,
 		walk: clips.walk ?? SIDE_CLIPS.walk,
 		actions: Object.fromEntries(
-			PLAYER_ACTIONS.map((action) => [
+			PLAYER_ACTION_IDS.map((action) => [
 				action,
 				clips.actions?.[action] ?? SIDE_CLIPS.actions[action],
 			]),
@@ -100,7 +88,6 @@ export const PLAYER_SHEET = {
 		walk: SIDE_CLIPS.walk,
 	},
 	actionClips: SIDE_CLIPS.actions,
-	fishPhases: PLAYER_FISH_PHASES,
 } as const;
 
 export type PlayerClip = keyof typeof PLAYER_SHEET.clips;

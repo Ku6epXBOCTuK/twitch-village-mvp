@@ -39,9 +39,14 @@ export const JOB_RECIPES: Record<WorkKind, JobRecipe> = {
 	fish: {
 		phases: [
 			{
-				action: "fish",
+				action: "fishCast",
 				target: "fishing_spot",
-				duration: WORK_DURATION.fish,
+				duration: WORK_DURATION.fishCast,
+			},
+			{
+				action: "fishPull",
+				target: "fishing_spot",
+				duration: WORK_DURATION.fishPull,
 				inventoryEffect: {
 					outputs: [{ resource: "raw_fish", count: 1 }],
 				},
