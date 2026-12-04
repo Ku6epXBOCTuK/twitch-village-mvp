@@ -54,7 +54,7 @@ export default defineConfig(
 						"viewerScale is an input to viewer entity construction; read the entity geometry instead.",
 				},
 				{
-					selector: "Literal[value=/^Cute_Fantasy_Free\\//]",
+					selector: "Literal[value=/^local-assets\\//]",
 					message: "Asset paths must come from the manifest.",
 				},
 			],
@@ -67,7 +67,7 @@ export default defineConfig(
 			"no-restricted-syntax": [
 				"error",
 				{
-					selector: "Literal[value=/^Cute_Fantasy_Free\\//]",
+					selector: "Literal[value=/^local-assets\\//]",
 					message: "Asset paths must come from the manifest.",
 				},
 			],

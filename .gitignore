@@ -25,5 +25,5 @@ vite.config.ts.timestamp-*
 *.tsbuildinfo
 data
 
-# Assets (free license forbids redistribution)
-static/Cute_Fantasy_Free/
+# Assets (licenses forbid redistribution)
+static/local-assets/
