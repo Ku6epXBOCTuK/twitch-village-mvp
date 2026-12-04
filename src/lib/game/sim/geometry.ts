@@ -1,5 +1,6 @@
 import type { With } from "miniplex";
-import { ANIMAL_FRAME_SIZE, ANIMAL_SCALE, type AnimalKind } from "./animals.js";
+import { ANIMAL_FRAMES } from "#lib/assets/sheets.js";
+import { ANIMAL_SCALE, type AnimalKind } from "./animals.js";
 import { VIEWER_HEIGHT, VIEWER_WIDTH } from "./config.js";
 import type { BodyEntity, Entity, Position, Size } from "./types.js";
 
@@ -9,8 +10,8 @@ export const VIEWER_BASE_SIZE: Size = {
 };
 
 const animalBase: Size = {
-	width: ANIMAL_FRAME_SIZE,
-	height: ANIMAL_FRAME_SIZE,
+	width: ANIMAL_FRAMES.size,
+	height: ANIMAL_FRAMES.size,
 };
 
 export const ANIMAL_BASE_SIZE: Record<AnimalKind, Size> = {

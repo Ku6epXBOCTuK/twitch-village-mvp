@@ -1,4 +1,4 @@
-import { ASSETS } from "#lib/assets/manifest.js";
+import { ASSETS, type AssetPath } from "#lib/assets/manifest.js";
 import type {
 	Corner,
 	Direction,
@@ -7,6 +7,14 @@ import type {
 	TileRole,
 } from "./types.js";
 import { TILE_SIZE } from "./types.js";
+
+type RoleDef = {
+	col: number;
+	row: number;
+	image?: AssetPath;
+	width?: number;
+	height?: number;
+};
 
 export interface BoundaryDef {
 	id: string;
@@ -17,7 +25,7 @@ export interface BoundaryDef {
 	atlasWidth: number;
 	atlasHeight: number;
 	middle: string;
-	roles: Partial<Record<TileRole, { col: number; row: number }>>;
+	roles: Partial<Record<TileRole, RoleDef>>;
 }
 
 const STANDARD_ROLES: Partial<Record<TileRole, { col: number; row: number }>> =
@@ -39,7 +47,68 @@ const STANDARD_ROLES: Partial<Record<TileRole, { col: number; row: number }>> =
 		decor2: { col: 2, row: 5 },
 	};
 
-const BEACH_ROLES: Partial<Record<TileRole, { col: number; row: number }>> = {
+const SAND_ROLES: Partial<Record<TileRole, RoleDef>> = {
+	outerCornerNW: { col: 0, row: 5 },
+	edgeN: { col: 1, row: 5 },
+	outerCornerNE: { col: 2, row: 5 },
+	edgeW: { col: 0, row: 6 },
+	edgeE: { col: 2, row: 6 },
+	outerCornerSW: { col: 0, row: 7 },
+	edgeS: { col: 1, row: 7 },
+	outerCornerSE: { col: 2, row: 7 },
+	innerCornerSE: { col: 0, row: 8 },
+	innerCornerSW: { col: 1, row: 8 },
+	innerCornerNE: { col: 0, row: 9 },
+	innerCornerNW: { col: 1, row: 9 },
+	decor0: {
+		col: 0,
+		row: 0,
+		image: ASSETS.tiles.sandDecor,
+		width: 48,
+		height: 16,
+	},
+	decor1: {
+		col: 1,
+		row: 0,
+		image: ASSETS.tiles.sandDecor,
+		width: 48,
+		height: 16,
+	},
+	decor2: {
+		col: 2,
+		row: 0,
+		image: ASSETS.tiles.sandDecor,
+		width: 48,
+		height: 16,
+	},
+};
+
+const WATER_ROLES: Partial<Record<TileRole, RoleDef>> = {
+	...STANDARD_ROLES,
+	decor0: {
+		col: 0,
+		row: 0,
+		image: ASSETS.tiles.waterDecor,
+		width: 48,
+		height: 16,
+	},
+	decor1: {
+		col: 1,
+		row: 0,
+		image: ASSETS.tiles.waterDecor,
+		width: 48,
+		height: 16,
+	},
+	decor2: {
+		col: 2,
+		row: 0,
+		image: ASSETS.tiles.waterDecor,
+		width: 48,
+		height: 16,
+	},
+};
+
+const BEACH_ROLES: Partial<Record<TileRole, RoleDef>> = {
 	innerCornerSE: { col: 0, row: 0 },
 	edgeS: { col: 1, row: 0 },
 	innerCornerSW: { col: 2, row: 0 },
@@ -61,10 +130,10 @@ export const BOUNDARIES: readonly BoundaryDef[] = [
 		outer: "grass",
 		label: "Трава / Песок",
 		atlas: ASSETS.tiles.sandAtlas,
-		atlasWidth: 48,
-		atlasHeight: 96,
+		atlasWidth: 256,
+		atlasHeight: 160,
 		middle: ASSETS.tiles.sandMiddle,
-		roles: STANDARD_ROLES,
+		roles: SAND_ROLES,
 	},
 	{
 		id: "water-grass",
@@ -73,9 +142,9 @@ export const BOUNDARIES: readonly BoundaryDef[] = [
 		label: "Вода / Трава",
 		atlas: ASSETS.tiles.waterAtlas,
 		atlasWidth: 48,
-		atlasHeight: 96,
+		atlasHeight: 80,
 		middle: ASSETS.tiles.waterMiddle,
-		roles: STANDARD_ROLES,
+		roles: WATER_ROLES,
 	},
 	{
 		id: "water-sand",
@@ -83,7 +152,7 @@ export const BOUNDARIES: readonly BoundaryDef[] = [
 		outer: "sand",
 		label: "Вода / Песок",
 		atlas: ASSETS.tiles.beachAtlas,
-		atlasWidth: 80,
+		atlasWidth: 480,
 		atlasHeight: 48,
 		middle: ASSETS.tiles.waterMiddle,
 		roles: BEACH_ROLES,
@@ -194,16 +263,16 @@ export function buildTileDefs(): Map<string, TileDef> {
 	for (const boundary of BOUNDARIES) {
 		for (const [role, pos] of Object.entries(boundary.roles) as [
 			TileRole,
-			{ col: number; row: number },
+			RoleDef,
 		][]) {
 			const id = tileId(boundary.id, role);
 			defs.set(id, {
 				id,
-				image: boundary.atlas,
+				image: pos.image ?? boundary.atlas,
 				col: pos.col,
 				row: pos.row,
-				sheetWidth: boundary.atlasWidth,
-				sheetHeight: boundary.atlasHeight,
+				sheetWidth: pos.width ?? boundary.atlasWidth,
+				sheetHeight: pos.height ?? boundary.atlasHeight,
 				label: `${boundary.label}: ${ROLE_LABELS[role]}`,
 			});
 		}

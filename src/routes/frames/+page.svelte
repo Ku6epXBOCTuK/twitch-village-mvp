@@ -1,38 +1,23 @@
 <script lang="ts">
 	import { onMount } from "svelte";
+	import { ANIMAL_FRAMES, PLAYER_SHEET } from "#lib/assets/sheets.js";
 	import AnimationPreview from "#lib/components/frames/AnimationPreview.svelte";
 	import FrameImage from "#lib/components/frames/FrameImage.svelte";
 	import SheetGrid from "#lib/components/frames/SheetGrid.svelte";
-	import {
-		ANIMAL_ANIMATION_SPEED,
-		ANIMAL_COLUMNS,
-		ANIMAL_FRAME_COUNT,
-		ANIMAL_FRAME_SIZE,
-		ANIMAL_KINDS,
-		ANIMAL_PATHS,
-		type AnimalKind,
-	} from "#lib/game/sim/animals.js";
 	import {
 		loadAnimals,
 		loadPlayer,
 		loadPlayerActions,
 	} from "#lib/game/render/assets.js";
 	import {
+		ANIMAL_ANIMATION_SPEED,
+		ANIMAL_KINDS,
+		type AnimalKind,
+	} from "#lib/game/sim/animals.js";
+	import {
 		PLAYER_ACTION_ANIMATION_SPEED,
-		PLAYER_ACTION_CLIPS,
-		PLAYER_ACTION_COLUMNS,
-		PLAYER_ACTION_FRAME_SIZE,
-		PLAYER_ACTION_PATH,
-		PLAYER_ACTION_SHEET_ROWS,
-		PLAYER_ACTION_STRIDE_HEIGHT,
 		PLAYER_ANIMATION_SPEED,
-		PLAYER_CLIPS,
-		PLAYER_COLUMNS,
-		PLAYER_FRAME_SIZE,
-		PLAYER_PATH,
-		PLAYER_SHEET_ROWS,
 	} from "#lib/game/sim/player.js";
-	import type { AssetPath } from "$app/types";
 	import "../../lib/styles/debug-page.css";
 
 	type Assets = {
@@ -41,42 +26,7 @@
 		animals: Awaited<ReturnType<typeof loadAnimals>>;
 	};
 
-	interface Sheet {
-		path: AssetPath;
-		columns: number;
-		rows: number;
-		size: number;
-		stride: number;
-	}
-
-	const playerSheet: Sheet = {
-		path: PLAYER_PATH,
-		columns: PLAYER_COLUMNS,
-		rows: PLAYER_SHEET_ROWS,
-		size: PLAYER_FRAME_SIZE,
-		stride: PLAYER_FRAME_SIZE,
-	};
-	const actionSheet: Sheet = {
-		path: PLAYER_ACTION_PATH,
-		columns: PLAYER_ACTION_COLUMNS,
-		rows: PLAYER_ACTION_SHEET_ROWS,
-		size: PLAYER_ACTION_FRAME_SIZE,
-		stride: PLAYER_ACTION_STRIDE_HEIGHT,
-	};
-	const animalSheet: Omit<Sheet, "path"> = {
-		columns: ANIMAL_COLUMNS,
-		rows: ANIMAL_FRAME_COUNT / ANIMAL_COLUMNS,
-		size: ANIMAL_FRAME_SIZE,
-		stride: ANIMAL_FRAME_SIZE,
-	};
-	const animalFrames = Array.from({ length: ANIMAL_FRAME_COUNT }, (_, i) => i);
-	const playerClipFrames = [
-		...PLAYER_CLIPS.idleFront,
-		...PLAYER_CLIPS.walkRight,
-	];
-	const actionClipsText = Object.entries(PLAYER_ACTION_CLIPS)
-		.map(([name, frames]) => `${name}: ${frames.join(", ")}`)
-		.join("; ");
+	const animalFrames = Array.from({ length: ANIMAL_FRAMES.count }, (_, i) => i);
 
 	let assets = $state<Assets | null>(null);
 	let selectedPlayer = $state<number | null>(null);
@@ -99,37 +49,54 @@
 		};
 	});
 
+	const playerTextures = $derived(
+		assets ? [...assets.player.idleFront, ...assets.player.walkRight] : [],
+	);
+	const actionTextures = $derived.by(() => {
+		const loaded = assets;
+		if (!loaded) return [];
+		return (
+			Object.keys(
+				PLAYER_SHEET.actionClips,
+			) as (keyof typeof PLAYER_SHEET.actionClips)[]
+		).flatMap((name) => loaded.playerActions[name]);
+	});
+	const selectedPlayerTexture = $derived(
+		selectedPlayer === null ? undefined : playerTextures[selectedPlayer],
+	);
+	const selectedActionTexture = $derived(
+		selectedAction === null ? undefined : actionTextures[selectedAction],
+	);
 	const clips = $derived.by(() => {
 		const loaded = assets;
 		if (!loaded) return [];
 		return [
 			{
 				name: "idleFront",
-				sheet: playerSheet,
-				frames: PLAYER_CLIPS.idleFront,
+				frames: PLAYER_SHEET.clips.idleFront,
 				textures: loaded.player.idleFront,
 				speed: PLAYER_ANIMATION_SPEED,
 			},
 			{
 				name: "walkRight",
-				sheet: playerSheet,
-				frames: PLAYER_CLIPS.walkRight,
+				frames: PLAYER_SHEET.clips.walkRight,
 				textures: loaded.player.walkRight,
 				speed: PLAYER_ANIMATION_SPEED,
 			},
-			...Object.keys(PLAYER_ACTION_CLIPS).map((name) => {
-				const action = name as keyof typeof PLAYER_ACTION_CLIPS;
+			...Object.keys(PLAYER_SHEET.actionClips).map((name) => {
+				const action = name as keyof typeof PLAYER_SHEET.actionClips;
 				return {
 					name,
-					sheet: actionSheet,
-					frames: PLAYER_ACTION_CLIPS[action],
+					frames: Array.from(
+						{ length: PLAYER_SHEET.actionClips[action].length },
+						(_, i) => i,
+					),
 					textures: loaded.playerActions[action],
 					speed: PLAYER_ACTION_ANIMATION_SPEED,
 				};
 			}),
 			...ANIMAL_KINDS.map((kind) => ({
 				name: kind,
-				sheet: { ...animalSheet, path: ANIMAL_PATHS[kind] },
 				frames: animalFrames,
 				textures: loaded.animals[kind],
 				speed: ANIMAL_ANIMATION_SPEED,
@@ -147,7 +114,7 @@
 		<div>
 			<h1>Кадры и анимации</h1>
 			<p>
-				Спрайтлисты и клипы, из которых собраны персонажи. Номер на кадре —
+				Готовые кадры клипов, из которых собраны персонажи. Номер на кадре —
 				индекс в массиве текстур; зелёная рамка означает, что кадр входит в
 				клип.
 			</p>
@@ -162,29 +129,20 @@
 		<p class="hint">Загрузка спрайтов…</p>
 	{:else}
 		<section>
-			<h2>Player.png · {PLAYER_COLUMNS}×{PLAYER_SHEET_ROWS}</h2>
-			<p class="hint">
-				Кадр 32×32. В клипах: idleFront —
-				{PLAYER_CLIPS.idleFront[0]}–{PLAYER_CLIPS.idleFront.at(-1)}, walkRight —
-				{PLAYER_CLIPS.walkRight[0]}–{PLAYER_CLIPS.walkRight.at(-1)}.
-			</p>
+			<h2>Игрок</h2>
+			<p class="hint">Клипы idleFront и walkRight.</p>
 			<div class="atlas-layout">
 				<SheetGrid
-					{...playerSheet}
+					textures={playerTextures}
 					scale={3}
-					clip={playerClipFrames}
 					selected={selectedPlayer}
 					onselect={(index) => (selectedPlayer = index)}
 				/>
 				<div class="detail">
-					{#if selectedPlayer !== null}
-						<FrameImage {...playerSheet} index={selectedPlayer} scale={8} />
+					{#if selectedPlayerTexture}
+						<FrameImage texture={selectedPlayerTexture} scale={8} />
 						<div>
 							<h3>Кадр {selectedPlayer}</h3>
-							<p class="mono">
-								столбец {selectedPlayer % PLAYER_COLUMNS} · строка
-								{Math.floor(selectedPlayer / PLAYER_COLUMNS)}
-							</p>
 						</div>
 					{:else}
 						<p class="hint">Выбери кадр, чтобы увидеть его крупно.</p>
@@ -194,29 +152,20 @@
 		</section>
 
 		<section>
-			<h2>
-				Player_Actions.png · {PLAYER_ACTION_COLUMNS}×{PLAYER_ACTION_SHEET_ROWS}
-			</h2>
-			<p class="hint">
-				Кадр 48×48: ряд 96×48 делён на два кадра. Клипы: {actionClipsText}.
-			</p>
+			<h2>Действия</h2>
+			<p class="hint">Клипы действий игрока.</p>
 			<div class="atlas-layout">
 				<SheetGrid
-					{...actionSheet}
+					textures={actionTextures}
 					scale={3}
-					clip={PLAYER_ACTION_CLIPS.chop}
 					selected={selectedAction}
 					onselect={(index) => (selectedAction = index)}
 				/>
 				<div class="detail">
-					{#if selectedAction !== null}
-						<FrameImage {...actionSheet} index={selectedAction} scale={8} />
+					{#if selectedActionTexture}
+						<FrameImage texture={selectedActionTexture} scale={8} />
 						<div>
 							<h3>Кадр {selectedAction}</h3>
-							<p class="mono">
-								столбец {selectedAction % PLAYER_ACTION_COLUMNS} · строка
-								{Math.floor(selectedAction / PLAYER_ACTION_COLUMNS)}
-							</p>
 						</div>
 					{:else}
 						<p class="hint">Выбери кадр, чтобы увидеть его крупно.</p>
@@ -226,17 +175,16 @@
 		</section>
 
 		<section>
-			<h2>Животные · {ANIMAL_COLUMNS}×{animalSheet.rows}</h2>
+			<h2>Животные</h2>
 			<p class="hint">
-				У каждого вида {ANIMAL_FRAME_COUNT} кадра подряд; в клип входят все.
+				У каждого вида {ANIMAL_FRAMES.count} кадра; в клип входят все.
 			</p>
 			<div class="animal-sheets">
 				{#each ANIMAL_KINDS as kind (kind)}
 					<figure>
 						<figcaption class="sheet-caption">{kind}</figcaption>
 						<SheetGrid
-							{...animalSheet}
-							path={ANIMAL_PATHS[kind]}
+							textures={assets.animals[kind]}
 							scale={3}
 							clip={animalFrames}
 							selected={animalKind === kind ? selectedAnimal : null}
@@ -267,18 +215,10 @@
 							fps
 						</p>
 						<div class="strip">
-							{#each clip.frames as frame, position (position)}
+							{#each clip.textures as texture, position (position)}
 								<div class="thumb">
-									<FrameImage
-										path={clip.sheet.path}
-										columns={clip.sheet.columns}
-										rows={clip.sheet.rows}
-										size={clip.sheet.size}
-										stride={clip.sheet.stride}
-										index={frame}
-										scale={2}
-									/>
-									<span class="mono">#{frame}</span>
+									<FrameImage {texture} scale={2} />
+									<span class="mono">#{clip.frames[position] ?? position}</span>
 								</div>
 							{/each}
 						</div>

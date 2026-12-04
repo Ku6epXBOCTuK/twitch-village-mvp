@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { ANIMAL_FRAMES } from "#lib/assets/sheets.js";
 import { makeEntity, makeGameRuntime } from "../../testing.js";
-import { ANIMAL_FRAME_SIZE } from "../animals.js";
 import {
 	CAMPFIRE_POSITION,
 	MAP_HEIGHT_PX,
@@ -114,7 +114,7 @@ describe("walk system", () => {
 	it("keeps an animal inside the map using its own size", () => {
 		const ctx = makeGameRuntime([], { settings: { viewerScale: 3 } });
 		const animal = spawnAnimal(ctx, "chicken");
-		const maxX = MAP_WIDTH_PX - ANIMAL_FRAME_SIZE / 2 - WALK_EDGE_MARGIN;
+		const maxX = MAP_WIDTH_PX - ANIMAL_FRAMES.size / 2 - WALK_EDGE_MARGIN;
 		animal.position = { x: maxX - 1, y: MAP_HEIGHT_PX / 2 };
 		animal.walker = { direction: 1, heading: 0, speed: 60, timer: 10 };
 

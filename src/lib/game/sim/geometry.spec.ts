@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { ANIMAL_FRAME_SIZE, ANIMAL_SCALE } from "./animals.js";
+import { describe, expect, expectTypeOf, it } from "vitest";
+import { ANIMAL_FRAMES } from "#lib/assets/sheets.js";
+import { makeEntity } from "../testing.js";
+import { ANIMAL_SCALE } from "./animals.js";
 import { VIEWER_HEIGHT, VIEWER_WIDTH } from "./config.js";
 import {
 	animalBody,
@@ -7,14 +9,9 @@ import {
 	viewerBody,
 	walkExtent,
 } from "./geometry.js";
-import { makeEntity } from "../testing.js";
 import type { Entity } from "./types.js";
 
-type Assert<T extends true> = T;
-
-export type EntityHasNoPresentation = Assert<
-	Extract<keyof Entity, "sprite" | "view"> extends never ? true : false
->;
+expectTypeOf<Extract<keyof Entity, "sprite" | "view">>().toEqualTypeOf<never>();
 
 describe("entity geometry", () => {
 	it("derives the viewer size from its scale", () => {
@@ -26,7 +23,7 @@ describe("entity geometry", () => {
 
 	it("keeps animal geometry independent of the viewer scale", () => {
 		expect(animalBody("chicken")).toEqual({
-			size: { width: ANIMAL_FRAME_SIZE, height: ANIMAL_FRAME_SIZE },
+			size: { width: ANIMAL_FRAMES.size, height: ANIMAL_FRAMES.size },
 			scale: ANIMAL_SCALE,
 		});
 	});
@@ -43,8 +40,8 @@ describe("entity geometry", () => {
 			height: VIEWER_HEIGHT * 3,
 		});
 		expect(physicalSizeOf(chicken)).toEqual({
-			width: ANIMAL_FRAME_SIZE,
-			height: ANIMAL_FRAME_SIZE,
+			width: ANIMAL_FRAMES.size,
+			height: ANIMAL_FRAMES.size,
 		});
 	});
 

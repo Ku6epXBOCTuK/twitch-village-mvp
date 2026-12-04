@@ -1,13 +1,9 @@
 <script lang="ts">
-	import type { AssetPath } from "$app/types";
+	import type { Texture } from "pixi.js";
 	import FrameImage from "./FrameImage.svelte";
 
 	interface Props {
-		path: AssetPath;
-		columns: number;
-		rows: number;
-		size: number;
-		stride?: number;
+		textures: readonly Texture[];
 		scale?: number;
 		selected?: number | null;
 		clip?: readonly number[];
@@ -15,34 +11,29 @@
 	}
 
 	let {
-		path,
-		columns,
-		rows,
-		size,
-		stride = size,
+		textures,
 		scale = 3,
 		selected = null,
 		clip = [],
 		onselect,
 	}: Props = $props();
 
-	const frames = $derived(
-		Array.from({ length: columns * rows }, (_, index) => index),
+	const gridColumns = $derived(
+		`repeat(${Math.min(textures.length, 8)}, max-content)`,
 	);
-	const gridColumns = $derived(`repeat(${columns}, max-content)`);
 </script>
 
 <div class="sheet" style:grid-template-columns={gridColumns}>
-	{#each frames as index (index)}
+	{#each textures as texture, index (index)}
 		<button
 			type="button"
 			class="cell"
 			class:in-clip={clip.includes(index)}
 			class:chosen={selected === index}
-			aria-label={`Кадр ${index}, столбец ${index % columns}, строка ${Math.floor(index / columns)}`}
+			aria-label={`Кадр ${index}`}
 			onclick={() => onselect?.(index)}
 		>
-			<FrameImage {path} {columns} {rows} {size} {stride} {index} {scale} />
+			<FrameImage {texture} {scale} />
 			<span class="number">{index}</span>
 		</button>
 	{/each}

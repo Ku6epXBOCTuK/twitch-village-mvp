@@ -1,25 +1,14 @@
 import { Assets, Rectangle, Texture } from "pixi.js";
 import { ASSETS, type AssetPath } from "#lib/assets/manifest.js";
-import { asset } from "$app/paths";
 import {
-	ANIMAL_COLUMNS,
-	ANIMAL_FRAME_COUNT,
-	ANIMAL_FRAME_SIZE,
-	ANIMAL_KINDS,
-	ANIMAL_PATHS,
-	type AnimalKind,
-} from "../sim/animals.js";
-import {
-	PLAYER_ACTION_CLIPS,
-	PLAYER_ACTION_COLUMNS,
-	PLAYER_ACTION_FRAME_SIZE,
-	PLAYER_ACTION_STRIDE_HEIGHT,
-	PLAYER_CLIPS,
-	PLAYER_COLUMNS,
-	PLAYER_FRAME_SIZE,
+	ANIMAL_FRAMES,
+	ANIMAL_SHEETS,
+	PLAYER_SHEET,
 	type PlayerAction,
 	type PlayerClip,
-} from "../sim/player.js";
+} from "#lib/assets/sheets.js";
+import { asset } from "$app/paths";
+import { ANIMAL_KINDS, type AnimalKind } from "../sim/animals.js";
 import { ALL_TILES, TILE_SIZE, type TileId } from "../sim/tiles/index.js";
 
 const SMALL_TREE_WIDTH = 32;
@@ -40,23 +29,49 @@ async function loadTexture(path: AssetPath): Promise<Texture> {
 	return texture;
 }
 
+async function loadComposedPlayer(): Promise<Texture> {
+	const paths = [PLAYER_SHEET.path, ...PLAYER_SHEET.layers];
+	const bitmaps = await Promise.all(
+		paths.map(async (path) => {
+			const response = await fetch(asset(path));
+			if (!response.ok) throw new Error(`Failed to load asset: ${path}`);
+			return createImageBitmap(await response.blob());
+		}),
+	);
+	const first = bitmaps[0];
+	if (!first) throw new Error("Player layers are empty");
+	const canvas = document.createElement("canvas");
+	canvas.width = first.width;
+	canvas.height = first.height;
+	const ctx = canvas.getContext("2d");
+	if (!ctx) throw new Error("2D canvas context unavailable");
+	for (const bitmap of bitmaps) {
+		ctx.drawImage(bitmap, 0, 0);
+		bitmap.close();
+	}
+	const texture = Texture.from(canvas);
+	texture.source.scaleMode = "nearest";
+	return texture;
+}
+
+function playerFrame(col: number, row: number): Rectangle {
+	return new Rectangle(
+		col * PLAYER_SHEET.stride + PLAYER_SHEET.inset,
+		row * PLAYER_SHEET.stride + PLAYER_SHEET.inset,
+		PLAYER_SHEET.frameSize,
+		PLAYER_SHEET.frameSize,
+	);
+}
+
 export async function loadPlayer(): Promise<GameAssets["player"]> {
-	const base = await loadTexture(ASSETS.player.base);
+	const base = await loadComposedPlayer();
 
 	const clips = {} as Record<PlayerClip, Texture[]>;
-	for (const clip of Object.keys(PLAYER_CLIPS) as PlayerClip[]) {
-		clips[clip] = PLAYER_CLIPS[clip].map((frame) => {
-			const col = frame % PLAYER_COLUMNS;
-			const row = Math.floor(frame / PLAYER_COLUMNS);
-			return new Texture({
-				source: base.source,
-				frame: new Rectangle(
-					col * PLAYER_FRAME_SIZE,
-					row * PLAYER_FRAME_SIZE,
-					PLAYER_FRAME_SIZE,
-					PLAYER_FRAME_SIZE,
-				),
-			});
+	for (const clip of Object.keys(PLAYER_SHEET.clips) as PlayerClip[]) {
+		clips[clip] = PLAYER_SHEET.clips[clip].map((frame) => {
+			const col = frame % PLAYER_SHEET.columns;
+			const row = Math.floor(frame / PLAYER_SHEET.columns);
+			return new Texture({ source: base.source, frame: playerFrame(col, row) });
 		});
 	}
 	return clips;
@@ -65,22 +80,14 @@ export async function loadPlayer(): Promise<GameAssets["player"]> {
 export async function loadPlayerActions(): Promise<
 	GameAssets["playerActions"]
 > {
-	const base = await loadTexture(ASSETS.player.actions);
+	const base = await loadComposedPlayer();
 
 	const clips = {} as Record<PlayerAction, Texture[]>;
-	for (const clip of Object.keys(PLAYER_ACTION_CLIPS) as PlayerAction[]) {
-		clips[clip] = PLAYER_ACTION_CLIPS[clip].map((frame) => {
-			const col = frame % PLAYER_ACTION_COLUMNS;
-			const row = Math.floor(frame / PLAYER_ACTION_COLUMNS);
-			return new Texture({
-				source: base.source,
-				frame: new Rectangle(
-					col * PLAYER_ACTION_FRAME_SIZE,
-					row * PLAYER_ACTION_STRIDE_HEIGHT,
-					PLAYER_ACTION_FRAME_SIZE,
-					PLAYER_ACTION_FRAME_SIZE,
-				),
-			});
+	for (const clip of Object.keys(PLAYER_SHEET.actionClips) as PlayerAction[]) {
+		clips[clip] = PLAYER_SHEET.actionClips[clip].map((frame) => {
+			const col = frame % PLAYER_SHEET.columns;
+			const row = Math.floor(frame / PLAYER_SHEET.columns);
+			return new Texture({ source: base.source, frame: playerFrame(col, row) });
 		});
 	}
 	return clips;
@@ -89,17 +96,18 @@ export async function loadPlayerActions(): Promise<
 export async function loadAnimals(): Promise<GameAssets["animals"]> {
 	const animals = {} as GameAssets["animals"];
 	for (const kind of ANIMAL_KINDS) {
-		const base = await loadTexture(ANIMAL_PATHS[kind]);
-		animals[kind] = Array.from({ length: ANIMAL_FRAME_COUNT }, (_, frame) => {
-			const col = frame % ANIMAL_COLUMNS;
-			const row = Math.floor(frame / ANIMAL_COLUMNS);
+		const base = await loadTexture(ANIMAL_SHEETS[kind].path);
+		const origin = ANIMAL_SHEETS[kind].origin;
+		animals[kind] = Array.from({ length: ANIMAL_FRAMES.count }, (_, frame) => {
+			const col = frame % ANIMAL_FRAMES.columns;
+			const row = Math.floor(frame / ANIMAL_FRAMES.columns);
 			return new Texture({
 				source: base.source,
 				frame: new Rectangle(
-					col * ANIMAL_FRAME_SIZE,
-					row * ANIMAL_FRAME_SIZE,
-					ANIMAL_FRAME_SIZE,
-					ANIMAL_FRAME_SIZE,
+					origin.x + col * ANIMAL_FRAMES.size,
+					origin.y + row * ANIMAL_FRAMES.size,
+					ANIMAL_FRAMES.size,
+					ANIMAL_FRAMES.size,
 				),
 			});
 		});
@@ -132,7 +140,11 @@ export async function loadTiles(): Promise<GameAssets["tiles"]> {
 }
 
 export async function loadTrees(): Promise<GameAssets["trees"]> {
-	const large = await loadTexture(ASSETS.trees.large);
+	const largeSheet = await loadTexture(ASSETS.trees.large);
+	const large = new Texture({
+		source: largeSheet.source,
+		frame: new Rectangle(64, 0, 64, 80),
+	});
 	const base = await loadTexture(ASSETS.trees.small);
 	const small = [1, 2].map(
 		(col) =>

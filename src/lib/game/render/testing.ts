@@ -1,16 +1,13 @@
 import { Container, Graphics, Texture } from "pixi.js";
-import type { GameAssets } from "./assets.js";
+import { PLAYER_SHEET, type PlayerAction } from "#lib/assets/sheets.js";
+import type { GameRuntime, GameRuntimeOptions } from "../runtime/context.js";
 import { ensureCamera } from "../sim/camera.js";
-import {
-	type GameRuntime,
-	type GameRuntimeOptions,
-} from "../runtime/context.js";
 import type { WidgetMode } from "../sim/layout.js";
-import { PLAYER_ACTION_CLIPS, type PlayerAction } from "../sim/player.js";
-import { createRenderRegistry, type RenderContext } from "./render-context.js";
 import type { GameSettingsOverrides } from "../sim/settings.js";
 import { makeGameRuntime } from "../sim/testing.js";
 import type { Entity, Size } from "../sim/types.js";
+import type { GameAssets } from "./assets.js";
+import { createRenderRegistry, type RenderContext } from "./render-context.js";
 
 type RenderContextOverrides = Partial<
 	Omit<RenderContext["render"], "camera">
@@ -77,10 +74,9 @@ export function makeGameAssets(
 	return {
 		player: { walkRight: textures, idleFront: textures },
 		playerActions: Object.fromEntries(
-			(Object.keys(PLAYER_ACTION_CLIPS) as PlayerAction[]).map((action) => [
-				action,
-				textures,
-			]),
+			(Object.keys(PLAYER_SHEET.actionClips) as PlayerAction[]).map(
+				(action) => [action, textures],
+			),
 		) as GameAssets["playerActions"],
 		animals: {
 			chicken: textures,

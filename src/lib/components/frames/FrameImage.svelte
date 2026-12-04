@@ -1,34 +1,24 @@
 <script lang="ts">
-	import { asset } from "$app/paths";
-	import type { AssetPath } from "$app/types";
+	import type { Texture } from "pixi.js";
+	import { frameToDataUrl } from "#lib/game/render/framePreview.js";
 
 	interface Props {
-		path: AssetPath;
-		columns: number;
-		rows: number;
-		size: number;
-		stride: number;
-		index: number;
+		texture: Texture;
 		scale?: number;
 	}
 
-	let { path, columns, rows, size, stride, index, scale = 1 }: Props = $props();
+	let { texture, scale = 1 }: Props = $props();
 
-	const col = $derived(index % columns);
-	const row = $derived(Math.floor(index / columns));
-	const style = $derived(
-		`width: ${size * scale}px; height: ${size * scale}px; ` +
-			`background-image: url("${asset(path)}"); ` +
-			`background-size: ${columns * size * scale}px ${rows * stride * scale}px; ` +
-			`background-position: -${col * size * scale}px -${row * stride * scale}px;`,
-	);
+	const src = $derived(frameToDataUrl(texture, scale));
 </script>
 
-<div class="frame" {style}></div>
+<img class="frame" {src} alt="Кадр анимации" />
 
 <style>
 	.frame {
-		flex: none;
+		display: block;
+		width: auto;
+		height: auto;
 		image-rendering: pixelated;
 	}
 </style>
