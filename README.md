@@ -42,7 +42,8 @@ SQLite, привязаны к каналу и переживают переза�
 
 Паки kenmi-art: [itch.io](https://kenmi-art.itch.io/cute-fantasy-rpg). Лицензии
 запрещают перераспределение, поэтому файлы не лежат в git. Скачай или купи паки
-и распакуй их в `static/local-assets/`.
+и распакуй их в `static/local-assets/`. Затем выполни `pnpm assets:player-tools`
+— команда создаст слои инструментов из `Player_Main_All.aseprite`.
 
 ## Разработка
 

@@ -1,5 +1,12 @@
 import { Container, Graphics, Texture } from "pixi.js";
-import { PLAYER_SHEET, type PlayerAction } from "#lib/assets/sheets.js";
+import {
+	PLAYER_ACTIONS,
+	PLAYER_FISH_PHASES,
+	PLAYER_VIEWS,
+	type PlayerAction,
+	type PlayerFishPhase,
+	type PlayerView,
+} from "#lib/assets/sheets.js";
 import type { GameRuntime, GameRuntimeOptions } from "../runtime/context.js";
 import { ensureCamera } from "../sim/camera.js";
 import type { WidgetMode } from "../sim/layout.js";
@@ -72,12 +79,21 @@ export function makeGameAssets(
 ): GameAssets {
 	const textures = options.textures ?? [Texture.EMPTY];
 	return {
-		player: { walkRight: textures, idleFront: textures },
-		playerActions: Object.fromEntries(
-			(Object.keys(PLAYER_SHEET.actionClips) as PlayerAction[]).map(
-				(action) => [action, textures],
-			),
-		) as GameAssets["playerActions"],
+		player: Object.fromEntries(
+			(Object.keys(PLAYER_VIEWS) as PlayerView[]).map((view) => [
+				view,
+				{
+					idle: textures,
+					walk: textures,
+					actions: Object.fromEntries(
+						PLAYER_ACTIONS.map((action) => [action, textures]),
+					) as Record<PlayerAction, Texture[]>,
+					fish: Object.fromEntries(
+						PLAYER_FISH_PHASES.map((phase) => [phase.id, textures]),
+					) as Record<PlayerFishPhase, Texture[]>,
+				},
+			]),
+		) as GameAssets["player"],
 		animals: {
 			chicken: textures,
 			cow: textures,

@@ -20,6 +20,7 @@ export interface AnimatedSpritesOptions<E extends AnimatedEntity> {
 	flip: 1 | -1;
 	scaleFor(entity: E): number;
 	labelFor?(entity: E): BitmapText | undefined;
+	labelOffset?(entity: E): number;
 }
 
 export function createAnimatedSpriteLayer<E extends AnimatedEntity>(
@@ -27,7 +28,15 @@ export function createAnimatedSpriteLayer<E extends AnimatedEntity>(
 	rng: () => number,
 	options: AnimatedSpritesOptions<E>,
 ): System {
-	const { entities, texturesFor, speedFor, flip, scaleFor, labelFor } = options;
+	const {
+		entities,
+		texturesFor,
+		speedFor,
+		flip,
+		scaleFor,
+		labelFor,
+		labelOffset,
+	} = options;
 	const { sprites, labels } = ctx.render.registry;
 	const appliedDirection = new Map<E, 1 | -1>();
 	const appliedClip = new Map<E, Texture[]>();
@@ -94,7 +103,10 @@ export function createAnimatedSpriteLayer<E extends AnimatedEntity>(
 			const label = labels.get(entity);
 			if (label) {
 				label.x = entity.position.x;
-				label.y = entity.position.y - sprite.height / 2 - LABEL_GAP;
+				label.y =
+					entity.position.y -
+					(labelOffset?.(entity) ?? sprite.height / 2) -
+					LABEL_GAP;
 			}
 		}
 	};

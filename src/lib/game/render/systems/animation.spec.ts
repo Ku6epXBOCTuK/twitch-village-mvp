@@ -1,6 +1,7 @@
 import { AnimatedSprite, type BitmapText, Container, Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import { ANIMAL_SCALE } from "../../sim/animals.js";
+import { VIEWER_HEIGHT } from "../../sim/config.js";
 import { createRenderContext, type RenderContext } from "../render-context.js";
 import { spawnAnimal } from "../../sim/spawn.js";
 import { makeEntity, makeGameAssets, makeGameRuntime } from "../../testing.js";
@@ -108,7 +109,7 @@ describe("render animation", () => {
 		expect(label.anchor.x).toBe(0.5);
 		expect(label.anchor.y).toBe(1);
 		expect(label.x).toBe(viewer.position.x);
-		expect(label.y).toBeCloseTo(sprite.y - sprite.height / 2 - LABEL_GAP);
+		expect(label.y).toBeCloseTo(sprite.y - VIEWER_HEIGHT / 2 - LABEL_GAP);
 		system.dispose?.();
 	});
 

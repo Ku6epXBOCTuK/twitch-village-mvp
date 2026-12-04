@@ -3,9 +3,15 @@ import { ASSETS, type AssetPath } from "#lib/assets/manifest.js";
 import {
 	ANIMAL_FRAMES,
 	ANIMAL_SHEETS,
+	PLAYER_ACTIONS,
+	PLAYER_FISH_PHASES,
+	PLAYER_LAYER_PATHS,
 	PLAYER_SHEET,
+	PLAYER_VIEWS,
+	playerClips,
 	type PlayerAction,
-	type PlayerClip,
+	type PlayerFishPhase,
+	type PlayerView,
 } from "#lib/assets/sheets.js";
 import { asset } from "$app/paths";
 import { ANIMAL_KINDS, type AnimalKind } from "../sim/animals.js";
@@ -14,9 +20,15 @@ import { ALL_TILES, TILE_SIZE, type TileId } from "../sim/tiles/index.js";
 const SMALL_TREE_WIDTH = 32;
 const SMALL_TREE_HEIGHT = 48;
 
+export interface PlayerTextures {
+	idle: Texture[];
+	walk: Texture[];
+	actions: Record<PlayerAction, Texture[]>;
+	fish: Record<PlayerFishPhase, Texture[]>;
+}
+
 export interface GameAssets {
-	player: Record<PlayerClip, Texture[]>;
-	playerActions: Record<PlayerAction, Texture[]>;
+	player: Record<PlayerView, PlayerTextures>;
 	animals: Record<AnimalKind, Texture[]>;
 	tiles: Record<TileId, Texture>;
 	trees: { large: Texture; small: Texture[] };
@@ -29,32 +41,67 @@ async function loadTexture(path: AssetPath): Promise<Texture> {
 	return texture;
 }
 
-async function loadComposedPlayer(): Promise<Texture> {
-	const paths = [PLAYER_SHEET.path, ...PLAYER_SHEET.layers];
-	const bitmaps = await Promise.all(
-		paths.map(async (path) => {
-			const response = await fetch(asset(path));
-			if (!response.ok) throw new Error(`Failed to load asset: ${path}`);
-			return createImageBitmap(await response.blob());
-		}),
-	);
-	const first = bitmaps[0];
-	if (!first) throw new Error("Player layers are empty");
-	const canvas = document.createElement("canvas");
-	canvas.width = first.width;
-	canvas.height = first.height;
-	const ctx = canvas.getContext("2d");
-	if (!ctx) throw new Error("2D canvas context unavailable");
-	for (const bitmap of bitmaps) {
-		ctx.drawImage(bitmap, 0, 0);
-		bitmap.close();
-	}
-	const texture = Texture.from(canvas);
-	texture.source.scaleMode = "nearest";
-	return texture;
+interface PlayerSources {
+	plain: HTMLCanvasElement;
+	tooled: HTMLCanvasElement;
 }
 
-function playerFrame(col: number, row: number): Rectangle {
+async function loadBitmap(path: AssetPath): Promise<ImageBitmap> {
+	const response = await fetch(asset(path));
+	if (!response.ok) throw new Error(`Failed to load asset: ${path}`);
+	return createImageBitmap(await response.blob());
+}
+
+async function loadPlayerSources(): Promise<PlayerSources> {
+	const paths = [
+		...new Set([
+			...PLAYER_LAYER_PATHS.outfit,
+			PLAYER_LAYER_PATHS.underTool,
+			PLAYER_LAYER_PATHS.overTool,
+		]),
+	];
+	const bitmaps = new Map(
+		await Promise.all(
+			paths.map(
+				async (path): Promise<[AssetPath, ImageBitmap]> => [
+					path,
+					await loadBitmap(path),
+				],
+			),
+		),
+	);
+	const first = bitmaps.get(PLAYER_LAYER_PATHS.outfit[0]);
+	if (!first) throw new Error("Player layers are empty");
+	const createCanvas = () => {
+		const canvas = document.createElement("canvas");
+		canvas.width = first.width;
+		canvas.height = first.height;
+		return canvas;
+	};
+	const draw = (canvas: HTMLCanvasElement, order: readonly AssetPath[]) => {
+		const ctx = canvas.getContext("2d");
+		if (!ctx) throw new Error("2D canvas context unavailable");
+		for (const path of order) {
+			const bitmap = bitmaps.get(path);
+			if (!bitmap) throw new Error(`Failed to load asset: ${path}`);
+			ctx.drawImage(bitmap, 0, 0);
+		}
+	};
+	const plain = createCanvas();
+	const tooled = createCanvas();
+	draw(plain, PLAYER_LAYER_PATHS.outfit);
+	draw(tooled, [
+		PLAYER_LAYER_PATHS.underTool,
+		...PLAYER_LAYER_PATHS.outfit,
+		PLAYER_LAYER_PATHS.overTool,
+	]);
+	for (const bitmap of bitmaps.values()) bitmap.close();
+	return { plain, tooled };
+}
+
+function playerFrame(index: number): Rectangle {
+	const col = index % PLAYER_SHEET.columns;
+	const row = Math.floor(index / PLAYER_SHEET.columns);
 	return new Rectangle(
 		col * PLAYER_SHEET.stride + PLAYER_SHEET.inset,
 		row * PLAYER_SHEET.stride + PLAYER_SHEET.inset,
@@ -63,34 +110,77 @@ function playerFrame(col: number, row: number): Rectangle {
 	);
 }
 
-export async function loadPlayer(): Promise<GameAssets["player"]> {
-	const base = await loadComposedPlayer();
-
-	const clips = {} as Record<PlayerClip, Texture[]>;
-	for (const clip of Object.keys(PLAYER_SHEET.clips) as PlayerClip[]) {
-		clips[clip] = PLAYER_SHEET.clips[clip].map((frame) => {
-			const col = frame % PLAYER_SHEET.columns;
-			const row = Math.floor(frame / PLAYER_SHEET.columns);
-			return new Texture({ source: base.source, frame: playerFrame(col, row) });
-		});
-	}
-	return clips;
+function texturesFrom(
+	source: Texture["source"],
+	indices: readonly number[],
+): Texture[] {
+	return indices.map(
+		(index) => new Texture({ source, frame: playerFrame(index) }),
+	);
 }
 
-export async function loadPlayerActions(): Promise<
-	GameAssets["playerActions"]
-> {
-	const base = await loadComposedPlayer();
+async function loadPlayerTextureSources(): Promise<{
+	plain: Texture["source"];
+	tooled: Texture["source"];
+}> {
+	const sources = await loadPlayerSources();
+	const plain = Texture.from(sources.plain).source;
+	const tooled = Texture.from(sources.tooled).source;
+	plain.scaleMode = "nearest";
+	tooled.scaleMode = "nearest";
+	return { plain, tooled };
+}
 
-	const clips = {} as Record<PlayerAction, Texture[]>;
-	for (const clip of Object.keys(PLAYER_SHEET.actionClips) as PlayerAction[]) {
-		clips[clip] = PLAYER_SHEET.actionClips[clip].map((frame) => {
-			const col = frame % PLAYER_SHEET.columns;
-			const row = Math.floor(frame / PLAYER_SHEET.columns);
-			return new Texture({ source: base.source, frame: playerFrame(col, row) });
-		});
-	}
-	return clips;
+export async function loadPlayerTextures(): Promise<GameAssets["player"]> {
+	const { plain, tooled } = await loadPlayerTextureSources();
+
+	return Object.fromEntries(
+		(Object.keys(PLAYER_VIEWS) as PlayerView[]).map((view) => {
+			const clips = playerClips(view);
+			const actions = Object.fromEntries(
+				PLAYER_ACTIONS.map((action) => {
+					const clip = clips.actions[action];
+					return [
+						action,
+						texturesFrom(clip.tools ? tooled : plain, clip.frames),
+					];
+				}),
+			) as Record<PlayerAction, Texture[]>;
+			const fish = Object.fromEntries(
+				PLAYER_FISH_PHASES.map((phase) => [
+					phase.id,
+					texturesFrom(
+						PLAYER_SHEET.actionClips.fish.tools ? tooled : plain,
+						phase.frames,
+					),
+				]),
+			) as Record<PlayerFishPhase, Texture[]>;
+			return [
+				view,
+				{
+					idle: texturesFrom(plain, clips.idle),
+					walk: texturesFrom(plain, clips.walk),
+					actions,
+					fish,
+				},
+			];
+		}),
+	) as GameAssets["player"];
+}
+
+export async function loadPlayerSheet(): Promise<{
+	plain: Texture[];
+	tooled: Texture[];
+}> {
+	const { plain, tooled } = await loadPlayerTextureSources();
+	const indices = Array.from(
+		{ length: PLAYER_SHEET.rows * PLAYER_SHEET.columns },
+		(_, index) => index,
+	);
+	return {
+		plain: texturesFrom(plain, indices),
+		tooled: texturesFrom(tooled, indices),
+	};
 }
 
 export async function loadAnimals(): Promise<GameAssets["animals"]> {
@@ -168,14 +258,12 @@ export async function loadProps(): Promise<GameAssets["props"]> {
 }
 
 export async function loadAssets(): Promise<GameAssets> {
-	const [player, playerActions, animals, tiles, trees, props] =
-		await Promise.all([
-			loadPlayer(),
-			loadPlayerActions(),
-			loadAnimals(),
-			loadTiles(),
-			loadTrees(),
-			loadProps(),
-		]);
-	return { player, playerActions, animals, tiles, trees, props };
+	const [player, animals, tiles, trees, props] = await Promise.all([
+		loadPlayerTextures(),
+		loadAnimals(),
+		loadTiles(),
+		loadTrees(),
+		loadProps(),
+	]);
+	return { player, animals, tiles, trees, props };
 }

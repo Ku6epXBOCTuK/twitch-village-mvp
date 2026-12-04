@@ -1,8 +1,6 @@
 export const ASSETS = {
 	player: {
 		base: "local-assets/Cute_Fantasy/Player/Player_Base/Player_Base_animations.png",
-		actions:
-			"local-assets/Cute_Fantasy/Player/Player_Base/Player_Base_animations.png",
 	},
 	playerLayers: {
 		pants: "local-assets/Cute_Fantasy/Player/Legs/OG_Pants/Pants_1_Blue.png",
@@ -10,6 +8,10 @@ export const ASSETS = {
 		shirt: "local-assets/Cute_Fantasy/Player/Chest/OG_Shirt/Shirt_1_Blue.png",
 		hands: "local-assets/Cute_Fantasy/Player/Hands/Hands_1_Bare.png",
 		hair: "local-assets/Cute_Fantasy/Player/Head/Hair_1/Hair_1_Brown.png",
+	},
+	playerTools: {
+		under: "local-assets/Cute_Fantasy/Player/Tools/Player_Tool_Under.png",
+		top: "local-assets/Cute_Fantasy/Player/Tools/Player_Tool_Top.png",
 	},
 	animals: {
 		chicken: "local-assets/Cute_Fantasy/Animals/Chicken/Chicken_01.png",
