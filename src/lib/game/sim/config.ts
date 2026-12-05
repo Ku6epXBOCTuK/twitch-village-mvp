@@ -1,6 +1,6 @@
 import {
-	PLAYER_ACTIONS,
 	PLAYER_ACTION_IDS,
+	PLAYER_ACTIONS,
 	type PlayerAction,
 } from "#lib/domain/player-actions.js";
 import { TILE_SIZE } from "./tiles/types.js";
@@ -27,7 +27,6 @@ export const WALK_MAX_TURN_TIME = 4;
 
 export const WORK_WALK_SPEED = 90;
 export const WORK_ARRIVE_DISTANCE = 4;
-// NOTE: work points are outside the generated forest area
 export const BED_POINTS: Position[] = [
 	{ x: 1628, y: 748 },
 	{ x: 1688, y: 748 },
@@ -52,6 +51,7 @@ export const WORK_POINT_GROUPS: Record<WorkPointKind, Position[]> = {
 	fishing_spot: FISHING_POINTS,
 };
 export const WATER_SOURCE_POSITION: Position = { x: 2368, y: 928 };
+export const WELL_POSITION: Position = { x: 1520, y: 928 };
 export const WORK_FETCH_WATER_DURATION = 5;
 export const WORK_CAMPFIRE_DURATION = 10;
 export const WORKER_MAX_STAMINA = 5;

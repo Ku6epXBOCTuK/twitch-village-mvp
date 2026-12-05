@@ -31,7 +31,7 @@ export interface GameAssets {
 	animals: Record<AnimalKind, Texture[]>;
 	tiles: Record<TileId, Texture>;
 	trees: { large: Texture; small: Texture[] };
-	props: { bridgeWood: Texture };
+	props: { bridgeWood: Texture; well: Texture };
 }
 
 async function loadTexture(path: AssetPath): Promise<Texture> {
@@ -242,8 +242,11 @@ export async function loadTrees(): Promise<GameAssets["trees"]> {
 }
 
 export async function loadProps(): Promise<GameAssets["props"]> {
-	const bridgeWood = await loadTexture(ASSETS.props.bridgeWood);
-	return { bridgeWood };
+	const [bridgeWood, well] = await Promise.all([
+		loadTexture(ASSETS.props.bridgeWood),
+		loadTexture(ASSETS.props.well),
+	]);
+	return { bridgeWood, well };
 }
 
 export async function loadAssets(): Promise<GameAssets> {

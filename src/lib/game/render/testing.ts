@@ -72,7 +72,11 @@ export function makeRenderContext(
 }
 
 export function makeGameAssets(
-	options: { textures?: Texture[]; tiles?: GameAssets["tiles"] } = {},
+	options: {
+		textures?: Texture[];
+		tiles?: GameAssets["tiles"];
+		props?: GameAssets["props"];
+	} = {},
 ): GameAssets {
 	const textures = options.textures ?? [Texture.EMPTY];
 	return {
@@ -96,6 +100,9 @@ export function makeGameAssets(
 		},
 		tiles: options.tiles ?? ({} as GameAssets["tiles"]),
 		trees: { large: Texture.EMPTY, small: textures },
-		props: { bridgeWood: Texture.EMPTY },
+		props: options.props ?? {
+			bridgeWood: Texture.EMPTY,
+			well: Texture.EMPTY,
+		},
 	};
 }

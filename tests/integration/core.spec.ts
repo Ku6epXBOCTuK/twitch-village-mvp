@@ -12,7 +12,7 @@ import {
 	BED_POINTS,
 	CAMPFIRE_POSITION,
 	QUARRY_POINTS,
-	WATER_SOURCE_POSITION,
+	WELL_POSITION,
 	WORK_DURATION,
 	WORK_FETCH_WATER_DURATION,
 	WORK_WALK_SPEED,
@@ -117,7 +117,7 @@ describe("work commands", () => {
 				entity.worker?.action === "idle" && entity.worker.state === "walking",
 			"viewer goes for water",
 		);
-		expect(entity.walker?.target).toEqual(WATER_SOURCE_POSITION);
+		expect(entity.walker?.target).toEqual(WELL_POSITION);
 		stepUntil(
 			core,
 			() =>

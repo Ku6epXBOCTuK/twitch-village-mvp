@@ -5,6 +5,7 @@ import {
 	type TerrainGrid,
 	TILE_SIZE,
 } from "../../sim/tiles/index.js";
+import type { ResourceSourceInstance } from "../../sim/types.js";
 import { makeGameAssets, makeGameRuntime } from "../../testing.js";
 import type { GameAssets } from "../assets.js";
 import { createRenderContext } from "../render-context.js";
@@ -16,15 +17,25 @@ interface RenderCall {
 	clearColor: unknown;
 }
 
-function context(terrain: TerrainGrid) {
+interface ContextOptions {
+	resourceSources?: readonly ResourceSourceInstance[];
+	wellTexture?: Texture;
+}
+
+function context(terrain: TerrainGrid, options: ContextOptions = {}) {
 	const tileCounts: number[] = [];
 	const render = vi.fn((...args: unknown[]) => {
-		const options = args[0] as { container: Container };
-		tileCounts.push(options.container.children.length);
+		const call = args[0] as { container: Container };
+		tileCounts.push(call.container.children.length);
 	});
 	const ctx = createRenderContext(
 		makeGameRuntime([], {
-			level: { terrain, forest: [], resourceSources: [], restSources: [] },
+			level: {
+				terrain,
+				forest: [],
+				resourceSources: options.resourceSources ?? [],
+				restSources: [],
+			},
 		}),
 		{
 			app: { stage: new Container(), renderer: { render } },
@@ -33,6 +44,10 @@ function context(terrain: TerrainGrid) {
 					{},
 					{ get: () => Texture.EMPTY },
 				) as GameAssets["tiles"],
+				props: {
+					bridgeWood: Texture.EMPTY,
+					well: options.wellTexture ?? Texture.EMPTY,
+				},
 			}),
 		},
 	);
@@ -79,6 +94,35 @@ describe("map render", () => {
 		expect(baked.texture.height).toBe(4 * TILE_SIZE);
 
 		system.dispose?.();
+	});
+
+	it("renders a well sprite at every well source", () => {
+		const position = { x: 123, y: 456 };
+		const { ctx } = context(createDefaultTerrain(), {
+			resourceSources: [
+				{
+					id: "well:test",
+					kind: "well",
+					position,
+					yields: [{ resource: "bucket_of_water", extractionCost: 0 }],
+				},
+			],
+			wellTexture: Texture.WHITE,
+		});
+
+		const system = createMapRenderSystem(ctx);
+		const propsLayer = ctx.render.layers.world.children[2] as Container;
+		const well = propsLayer.children.find(
+			(child) => child.x === position.x && child.y === position.y,
+		) as Sprite;
+
+		expect(well).toBeInstanceOf(Sprite);
+		expect(well.texture).toBe(Texture.WHITE);
+		expect(well.anchor.x).toBe(0.5);
+		expect(well.anchor.y).toBe(1);
+
+		system.dispose?.();
+		expect(well.destroyed).toBe(true);
 	});
 
 	it("releases the baked texture on dispose", () => {

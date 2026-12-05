@@ -1,4 +1,4 @@
-import { Container, RenderTexture, Sprite } from "pixi.js";
+import { Container, RenderTexture, Sprite, type Texture } from "pixi.js";
 import { FISHING_POINTS } from "../../sim/config.js";
 import { autotile, TILE_SIZE } from "../../sim/tiles/index.js";
 import type { RenderSystemFactory, System } from "./types.js";
@@ -52,15 +52,27 @@ export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
 	forestLayer.sortChildren();
 	ctx.render.layers.world.addChildAt(forestLayer, 1);
 
-	const fishingLayer = new Container();
-	for (const point of FISHING_POINTS) {
-		const sprite = new Sprite(ctx.render.assets.props.bridgeWood);
+	const propsLayer = new Container();
+	const placeProp = (texture: Texture, x: number, y: number) => {
+		const sprite = new Sprite(texture);
 		sprite.anchor.set(0.5, 1);
-		sprite.position.set(point.x, point.y);
+		sprite.position.set(x, y);
 		sprite.roundPixels = true;
-		fishingLayer.addChild(sprite);
+		propsLayer.addChild(sprite);
+	};
+	for (const point of FISHING_POINTS) {
+		placeProp(ctx.render.assets.props.bridgeWood, point.x, point.y);
 	}
-	ctx.render.layers.world.addChildAt(fishingLayer, 2);
+	for (const source of ctx.game.level.resourceSources) {
+		if (source.kind === "well") {
+			placeProp(
+				ctx.render.assets.props.well,
+				source.position.x,
+				source.position.y,
+			);
+		}
+	}
+	ctx.render.layers.world.addChildAt(propsLayer, 2);
 
 	const system: System = () => {};
 
@@ -68,7 +80,7 @@ export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
 		bakedMap.destroy();
 		texture.destroy(true);
 		forestLayer.destroy({ children: true });
-		fishingLayer.destroy({ children: true });
+		propsLayer.destroy({ children: true });
 	};
 
 	return system;

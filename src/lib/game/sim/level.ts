@@ -1,6 +1,7 @@
 import {
 	CAMPFIRE_POSITION,
 	WATER_SOURCE_POSITION,
+	WELL_POSITION,
 	WORK_CAMPFIRE_DURATION,
 } from "./config.js";
 import { type ForestTree, generateForest } from "./tiles/forest.js";
@@ -20,6 +21,12 @@ export interface GameLevel {
 
 export function createDefaultResourceSources(): ResourceSourceInstance[] {
 	return [
+		{
+			id: "well:main",
+			kind: "well",
+			position: { ...WELL_POSITION },
+			yields: [{ resource: "bucket_of_water", extractionCost: 0 }],
+		},
 		{
 			id: "river:main",
 			kind: "river",

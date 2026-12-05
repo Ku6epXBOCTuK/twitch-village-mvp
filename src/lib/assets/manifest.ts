@@ -35,6 +35,7 @@ export const ASSETS = {
 	},
 	props: {
 		bridgeWood: "local-assets/Cute_Fantasy/Tiles/Bridge/Bridge_Wood.png",
+		well: "local-assets/Cute_Fantasy/Outdoor decoration/Well.png",
 	},
 } as const;
 

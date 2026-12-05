@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { WELL_POSITION } from "./config.js";
 import { createLevel } from "./level.js";
 import { createDefaultTerrain, createRng, generateMap } from "./tiles/index.js";
 
@@ -9,6 +10,16 @@ describe("createLevel", () => {
 
 		expect(level.terrain).toBe(terrain);
 		expect(level.forest.length).toBeGreaterThan(40);
+	});
+
+	it("provides a well source next to the campfire", () => {
+		const level = createLevel(createDefaultTerrain(), { x: 0, y: 0 });
+		const well = level.resourceSources.find((source) => source.kind === "well");
+
+		expect(well).toMatchObject({
+			id: "well:main",
+			position: WELL_POSITION,
+		});
 	});
 
 	it("uses the terrain size as the forest bounds", () => {

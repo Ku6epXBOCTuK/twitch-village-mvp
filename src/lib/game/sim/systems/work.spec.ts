@@ -8,11 +8,11 @@ import {
 	QUARRY_POINTS,
 	VIEWER_HEIGHT,
 	VIEWER_WIDTH,
-	WATER_SOURCE_POSITION,
-	WORKER_MAX_STAMINA,
+	WELL_POSITION,
 	WORK_ARRIVE_DISTANCE,
 	WORK_DURATION,
 	WORK_FETCH_WATER_DURATION,
+	WORKER_MAX_STAMINA,
 } from "../config.js";
 import type {
 	Entity,
@@ -222,9 +222,9 @@ describe("work system", () => {
 
 		expect(entity.worker?.state).toBe("walking");
 		expect(entity.worker?.action).toBe("idle");
-		expect(entity.walker?.target).toEqual(WATER_SOURCE_POSITION);
+		expect(entity.walker?.target).toEqual(WELL_POSITION);
 
-		arrive(entity, WATER_SOURCE_POSITION);
+		arrive(entity, WELL_POSITION);
 		system(0.016);
 		expect(entity.worker?.state).toBe("working");
 		expect(entity.worker?.timer).toBe(WORK_FETCH_WATER_DURATION);
@@ -593,9 +593,9 @@ describe("work system", () => {
 		system(WORK_DURATION.farm + 1);
 
 		expect(entity.worker?.action).toBe("idle");
-		expect(entity.walker?.target).toEqual(WATER_SOURCE_POSITION);
+		expect(entity.walker?.target).toEqual(WELL_POSITION);
 
-		arrive(entity, WATER_SOURCE_POSITION);
+		arrive(entity, WELL_POSITION);
 		system(0.016);
 		system(WORK_FETCH_WATER_DURATION + 1);
 		arrive(entity, BED_POINTS[0]);
