@@ -5,15 +5,15 @@ import { createSessionScope } from "./scope.js";
 
 export async function createGameSession(
 	deps: GameSessionDeps,
-	signal?: AbortSignal,
+	bootstrapSignal?: AbortSignal,
 ): Promise<GameSession> {
-	const boot = await bootstrapSession(deps, signal);
+	const boot = await bootstrapSession(deps, bootstrapSignal);
 	const scope = createSessionScope();
 	scope.defer(() => boot.app.destroy(true));
 
 	try {
-		throwIfAborted(signal);
-		const session = composeSession(deps, boot, signal, scope);
+		throwIfAborted(bootstrapSignal);
+		const session = composeSession(deps, boot, scope);
 		const dispose = scope.move();
 		let disposed = false;
 		return {

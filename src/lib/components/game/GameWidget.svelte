@@ -22,7 +22,7 @@
 	const settings = parseSettings(page.url.searchParams);
 	const mode =
 		page.url.searchParams.get("mode") === "active" ? "active" : "background";
-	const lifecycle = new AbortController();
+	const startupAbort = new AbortController();
 	let session: GameSession | undefined;
 
 	onMount(() => {
@@ -36,7 +36,7 @@
 		window.addEventListener("keydown", onKeydown);
 		return () => {
 			window.removeEventListener("keydown", onKeydown);
-			lifecycle.abort();
+			startupAbort.abort();
 			session?.[Symbol.dispose]();
 			session = undefined;
 			document.documentElement.classList.remove("game-page");
@@ -60,15 +60,15 @@
 						return { [Symbol.dispose]: stop };
 					},
 				},
-				lifecycle.signal,
+				startupAbort.signal,
 			);
-			if (lifecycle.signal.aborted) {
+			if (startupAbort.signal.aborted) {
 				created[Symbol.dispose]();
 				return;
 			}
 			session = created;
 		} catch (error) {
-			if (lifecycle.signal.aborted) return;
+			if (startupAbort.signal.aborted) return;
 			logger.error("[game] failed to start", error);
 		}
 	}

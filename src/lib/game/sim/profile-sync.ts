@@ -1,5 +1,5 @@
-import type { ViewerRecord } from "#lib/domain/viewer-record.js";
 import type { ProfileSyncStore } from "#lib/domain/profile-sync-store.js";
+import type { ViewerRecord } from "#lib/domain/viewer-record.js";
 import { logger } from "#lib/logger.js";
 
 const RETRY_DELAYS_MS = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000] as const;
@@ -10,7 +10,6 @@ export interface ProfileSyncDeps {
 	spawn: (records: readonly ViewerRecord[]) => void;
 	onLoaded?: (records: readonly ViewerRecord[]) => void;
 	snapshot?: () => void;
-	signal?: AbortSignal;
 	flushIntervalMs?: number;
 }
 
@@ -32,8 +31,6 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 	const flushIntervalMs =
 		deps.flushIntervalMs ?? DEFAULT_PROFILE_FLUSH_INTERVAL_MS;
 
-	const stopped = () => disposed || deps.signal?.aborted === true;
-
 	const scheduleRetry = () => {
 		retryIn = RETRY_DELAYS_MS[
 			Math.min(retryIndex, RETRY_DELAYS_MS.length - 1)
@@ -45,7 +42,7 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 	};
 
 	const run = async (): Promise<void> => {
-		if (stopped()) return;
+		if (disposed) return;
 		if (running) {
 			rerun = true;
 			return;
@@ -53,7 +50,7 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 		running = true;
 		try {
 			const result = await deps.store.load();
-			if (stopped()) return;
+			if (disposed) return;
 
 			if (result.isErr()) {
 				logger.error("[profiles] failed to load profiles", result.error.cause);
@@ -67,7 +64,7 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 
 				if (deps.store.hasPending()) {
 					const saved = await deps.store.flush();
-					if (stopped()) return;
+					if (disposed) return;
 
 					if (saved.isErr()) {
 						logger.error(
@@ -87,30 +84,39 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 			running = false;
 		}
 
-		if (rerun && !stopped()) {
+		if (rerun && !disposed) {
 			rerun = false;
 			void run();
 		}
 	};
 
 	const stop = () => {
-		const shouldFlush = !stopped() && loaded && deps.store.hasPending();
+		const shouldFlush = !disposed && deps.store.hasPending();
 		disposed = true;
 		pending = false;
 		rerun = false;
 		retryIn = 0;
-		if (shouldFlush) void deps.store.flush();
+		if (shouldFlush) {
+			void deps.store
+				.flush()
+				.mapErr((error) =>
+					logger.error(
+						"[profiles] failed to save profiles on dispose",
+						error.cause,
+					),
+				);
+		}
 	};
 
 	return {
 		start() {
-			if (stopped()) return;
+			if (disposed) return;
 			pending = true;
 			void run();
 		},
 
 		tick(dt) {
-			if (stopped()) return;
+			if (disposed) return;
 			if (loaded) deps.snapshot?.();
 			if (deps.store.hasPending()) pending = true;
 

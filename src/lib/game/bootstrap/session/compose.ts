@@ -73,7 +73,6 @@ function attachSessionLoop(
 export function composeSession(
 	deps: GameSessionDeps,
 	boot: BootstrappedSession,
-	signal: AbortSignal | undefined,
 	scope: SessionScope,
 ): Omit<GameSession, typeof Symbol.dispose> {
 	const platform = resolvePlatform(deps, boot.app);
@@ -121,7 +120,6 @@ export function composeSession(
 		spawn: (records) => roster.restoreStored(records),
 		onLoaded: (records) => viewerState.restore(ctx, records),
 		snapshot: () => viewerState.snapshot(ctx),
-		signal,
 	});
 	scope.defer(() => sync.dispose());
 	sync.start();

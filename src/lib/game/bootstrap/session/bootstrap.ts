@@ -4,17 +4,17 @@ import type {
 	SessionApp,
 } from "./contracts.js";
 
-export function throwIfAborted(signal: AbortSignal | undefined): void {
-	if (signal?.aborted) {
+export function throwIfAborted(bootstrapSignal: AbortSignal | undefined): void {
+	if (bootstrapSignal?.aborted) {
 		throw new DOMException("Game session aborted", "AbortError");
 	}
 }
 
 export async function bootstrapSession(
 	deps: Pick<GameSessionDeps, "loadAssets" | "createApp" | "canvas">,
-	signal: AbortSignal | undefined,
+	bootstrapSignal: AbortSignal | undefined,
 ): Promise<BootstrappedSession> {
-	throwIfAborted(signal);
+	throwIfAborted(bootstrapSignal);
 	let app: SessionApp | undefined;
 	let failed = false;
 	let appDestroyed = false;
@@ -33,7 +33,7 @@ export async function bootstrapSession(
 				return created;
 			}),
 		]);
-		throwIfAborted(signal);
+		throwIfAborted(bootstrapSignal);
 		return { assets, app: createdApp };
 	} catch (error) {
 		failed = true;

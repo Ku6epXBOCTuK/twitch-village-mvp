@@ -1,14 +1,16 @@
 import { okAsync } from "neverthrow";
 import { Container } from "pixi.js";
 import { describe, expect, test, vi } from "vitest";
-import type { GameAssets } from "#lib/game/render/assets.js";
 import {
 	createGameSession,
 	type GameSessionDeps,
 	type SessionApp,
 } from "#lib/game/bootstrap/session/index.js";
+import type { GameAssets } from "#lib/game/render/assets.js";
 import { defaultSettings } from "#lib/game/sim/settings.js";
 import { makeGameAssets } from "#lib/game/testing.js";
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function fakeApp() {
 	const destroy = vi.fn();
@@ -99,6 +101,39 @@ describe("game session", () => {
 
 		await expect(pending).rejects.toThrow(DOMException);
 		expect(destroy).toHaveBeenCalledTimes(1);
+	});
+
+	test("a disposed session saves pending profiles after bootstrap abort", async () => {
+		const { app } = fakeApp();
+		const save = vi.fn(() => okAsync(undefined));
+		const controller = new AbortController();
+		const session = await createGameSession(
+			makeDeps({
+				createApp: async () => app,
+				profileStorage: {
+					load: () => okAsync([]),
+					save,
+				},
+			}),
+			controller.signal,
+		);
+
+		session.commands.joinViewer({
+			userId: "u1",
+			user: "alice",
+			login: "alice",
+		});
+		controller.abort();
+		session[Symbol.dispose]();
+		await flush();
+
+		expect(save).toHaveBeenCalledTimes(1);
+		expect(save).toHaveBeenCalledWith(
+			"viewers",
+			expect.arrayContaining([
+				expect.objectContaining({ userId: "u1", user: "alice" }),
+			]),
+		);
 	});
 
 	test("disposes chat, renderer and app exactly once", async () => {

@@ -49,22 +49,32 @@ test("a late successful load after dispose is not applied", async () => {
 	expect(spawn).not.toHaveBeenCalled();
 });
 
-test("abort stops retries", async () => {
+test("dispose stops retries", async () => {
 	const load = vi.fn(() => errAsync<ViewerRecord[], StorageError>(loadError));
-	const controller = new AbortController();
 	const sync = createProfileSync({
 		store: makeStore(load),
 		spawn: () => {},
-		signal: controller.signal,
 	});
 
 	sync.start();
 	await flush();
-	controller.abort();
+	sync.dispose();
 	sync.tick(2);
 	await flush();
 
 	expect(load).toHaveBeenCalledTimes(1);
+});
+
+test("dispose flushes pending changes before the initial load", async () => {
+	const save = vi.fn(() => okAsync(undefined));
+	const store = new ViewerStore({ load: () => okAsync([record]), save });
+	store.upsert([data]);
+	const sync = createProfileSync({ store, spawn: () => {} });
+
+	sync.dispose();
+	await flush();
+
+	expect(save).toHaveBeenCalledTimes(1);
 });
 
 test("throttles pending flushes to the configured interval", async () => {
