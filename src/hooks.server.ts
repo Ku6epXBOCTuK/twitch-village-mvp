@@ -1,15 +1,20 @@
+import { resolve } from "node:path";
 import type {
 	Handle,
 	HandleServerError,
 	ServerInit,
 } from "@sveltejs/kit/hooks";
+import { assertAssets } from "#lib/assets/check.ts";
 import { logger } from "#lib/logger.ts";
 import { loadServerConfig } from "#lib/server/config.js";
 import { initServerContext } from "#lib/server/runtime.js";
+import { building, dev } from "$app/env";
 
 const SLOW_REMOTE_MS = 1_000;
 
 export const init: ServerInit = () => {
+	if (!building)
+		assertAssets(resolve(process.cwd(), dev ? "static" : "build-node/client"));
 	initServerContext(loadServerConfig()).purgeStaleViewers();
 };
 
