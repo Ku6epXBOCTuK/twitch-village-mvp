@@ -1,7 +1,7 @@
-import type { ViewerRecord } from "./viewer-record.js";
+import type { ViewerData, ViewerRecord } from "./viewer-record.js";
 
 export interface ViewersRepo {
 	load(): ViewerRecord[];
 	get(userId: string): ViewerRecord | null;
-	upsert(records: ViewerRecord[]): void;
+	upsert(records: ViewerData[]): void;
 }

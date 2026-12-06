@@ -1,8 +1,8 @@
 import { okAsync, type ResultAsync } from "neverthrow";
 import {
 	mergeViewerRecord,
+	type ViewerData,
 	type ViewerRecord,
-	viewerRecordContentKey,
 } from "#lib/domain/viewer-record.js";
 import type { ProfileSyncStore, StorageError, StoragePort } from "./port.js";
 
@@ -12,6 +12,7 @@ export class ViewerStore implements ProfileSyncStore {
 	private loading: ResultAsync<ViewerRecord[], StorageError> | null = null;
 	private readonly stored = new Map<string, ViewerRecord>();
 	private readonly pending = new Map<string, ViewerRecord>();
+	private revision = 0;
 
 	constructor(private readonly storage: StoragePort<ViewerRecord[]>) {}
 
@@ -30,20 +31,13 @@ export class ViewerStore implements ProfileSyncStore {
 		return mergeViewerRecord(stored, pending);
 	}
 
-	upsert(records: readonly ViewerRecord[]): void {
-		for (const record of records) {
-			const existing = this.get(record.userId);
-			const merged = mergeViewerRecord(existing, record);
+	upsert(records: readonly ViewerData[]): void {
+		for (const data of records) {
+			const incoming: ViewerRecord = { ...data, revision: ++this.revision };
+			const existing = this.get(data.userId);
+			const merged = mergeViewerRecord(existing, incoming);
 			if (merged === existing) continue;
-			const pending = this.pending.get(record.userId);
-			if (
-				pending &&
-				pending.updatedAt === merged.updatedAt &&
-				viewerRecordContentKey(pending) === viewerRecordContentKey(merged)
-			) {
-				continue;
-			}
-			this.pending.set(record.userId, merged);
+			this.pending.set(data.userId, merged);
 		}
 	}
 
@@ -69,7 +63,10 @@ export class ViewerStore implements ProfileSyncStore {
 	private fetch(): ResultAsync<ViewerRecord[], StorageError> {
 		return this.storage.load(KEY).map((records) => {
 			this.stored.clear();
-			for (const record of records) this.stored.set(record.userId, record);
+			for (const record of records) {
+				this.stored.set(record.userId, record);
+				if (record.revision > this.revision) this.revision = record.revision;
+			}
 			for (const [userId, pending] of this.pending) {
 				const stored = this.stored.get(userId);
 				if (!pending.state && stored?.state) {

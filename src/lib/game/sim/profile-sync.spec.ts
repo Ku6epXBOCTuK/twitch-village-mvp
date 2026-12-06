@@ -15,13 +15,14 @@ const loadError: StorageError = {
 	cause: new Error("offline"),
 };
 
-const record: ViewerRecord = {
+const data = {
 	userId: "u1",
 	user: "alice",
 	login: "alice",
 	lastSeen: 1_000_000,
-	updatedAt: 1,
 };
+
+const record: ViewerRecord = { ...data, revision: 1 };
 
 function makeStore(load: ViewerStore["load"]) {
 	return new ViewerStore({ load, save: () => okAsync(undefined) });
@@ -79,12 +80,12 @@ test("throttles pending flushes to the configured interval", async () => {
 	await flush();
 	expect(save).not.toHaveBeenCalled();
 
-	store.upsert([{ ...record, updatedAt: 2, user: "alice2" }]);
+	store.upsert([{ ...data, user: "alice2" }]);
 	sync.tick(0.1);
 	await flush();
 	expect(save).toHaveBeenCalledTimes(1);
 
-	store.upsert([{ ...record, updatedAt: 3, user: "alice3" }]);
+	store.upsert([{ ...data, user: "alice3" }]);
 	sync.tick(1);
 	await flush();
 	expect(save).toHaveBeenCalledTimes(1);
@@ -106,12 +107,12 @@ test("flushes pending changes on dispose", async () => {
 
 	sync.start();
 	await flush();
-	store.upsert([{ ...record, updatedAt: 2, user: "alice2" }]);
+	store.upsert([{ ...data, user: "alice2" }]);
 	sync.tick(0.1);
 	await flush();
 	expect(save).toHaveBeenCalledTimes(1);
 
-	store.upsert([{ ...record, updatedAt: 3, user: "alice3" }]);
+	store.upsert([{ ...data, user: "alice3" }]);
 	sync.tick(1);
 	await flush();
 	expect(save).toHaveBeenCalledTimes(1);

@@ -1,10 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import type { ViewerProfile } from "#lib/domain/viewer.js";
-import {
-	upsertViewerRecords,
-	type ViewerRecord,
-} from "#lib/domain/viewer-record.js";
+import type { ViewerData } from "#lib/domain/viewer-record.js";
 import { initDb } from "../db-test-utils.js";
 import {
 	PROFILE_RETENTION_MS,
@@ -22,10 +19,7 @@ const profile = (overrides: Partial<ViewerProfile> = {}): ViewerProfile => ({
 	...overrides,
 });
 
-const entry = (data: ViewerProfile, updatedAt = NOW): ViewerRecord => ({
-	...data,
-	updatedAt,
-});
+const entry = (data: ViewerProfile): ViewerData => ({ ...data });
 
 const openRepo = (channel = "c1", db = new DatabaseSync(":memory:")) => {
 	initDb(db);
@@ -40,38 +34,62 @@ describe("SqliteViewersRepo", () => {
 			entry(profile({ userId: "u2", user: "bob", login: "bob" })),
 		]);
 
-		repo.upsert([entry(profile({ user: "carol" }), NOW + 1)]);
+		repo.upsert([entry(profile({ user: "carol" }))]);
 
 		expect(repo.load()).toHaveLength(2);
 		expect(repo.get("u1")?.user).toBe("carol");
 		expect(repo.get("u2")?.user).toBe("bob");
 	});
 
-	it("rejects a write with an older version and accepts a newer one", () => {
+	it("assigns a distinct increasing revision to every record in a batch", () => {
 		const { repo } = openRepo();
-		repo.upsert([entry(profile({ user: "carol" }), NOW + 10)]);
+		repo.upsert([
+			entry(profile()),
+			entry(profile({ userId: "u2", user: "bob", login: "bob" })),
+		]);
+		expect(repo.get("u1")?.revision).toBe(1);
+		expect(repo.get("u2")?.revision).toBe(2);
 
-		repo.upsert([entry(profile({ user: "dave" }), NOW)]);
+		repo.upsert([entry(profile({ user: "carol" }))]);
+		expect(repo.get("u1")?.revision).toBe(3);
 		expect(repo.get("u1")?.user).toBe("carol");
-
-		repo.upsert([entry(profile({ user: "erin" }), NOW + 11)]);
-		expect(repo.get("u1")?.user).toBe("erin");
 	});
 
-	it("applies the same replace rule as the viewer contract", () => {
-		const { repo } = openRepo();
-		const stored = [
-			entry(profile(), NOW),
-			entry(profile({ userId: "u2", user: "bob", login: "bob" }), NOW + 5),
-		];
-		const incoming = [
-			entry(profile({ user: "carol" }), NOW + 1),
-			entry(profile({ userId: "u2", user: "bea", login: "bea" }), NOW + 5),
-		];
-		repo.upsert(stored);
-		repo.upsert(incoming);
+	it("keeps revisions independent per channel", () => {
+		const { db, repo } = openRepo();
+		const other = new SqliteViewersRepo(db, "c2");
+		repo.upsert([entry(profile())]);
+		other.upsert([entry(profile())]);
 
-		expect(repo.load()).toEqual(upsertViewerRecords(stored, incoming));
+		expect(repo.get("u1")?.revision).toBe(1);
+		expect(other.get("u1")?.revision).toBe(1);
+	});
+
+	it("a stored row with a future version does not block later writes", () => {
+		const { db, repo } = openRepo();
+		db.prepare(
+			"INSERT INTO viewers (channel, user_id, data, updated_at) VALUES (?, ?, ?, ?)",
+		).run("c1", "u1", JSON.stringify(profile()), NOW + 1_000_000);
+
+		repo.upsert([entry(profile({ user: "carol" }))]);
+		expect(repo.get("u1")?.user).toBe("carol");
+		expect(repo.get("u1")?.revision).toBe(NOW + 1_000_001);
+
+		repo.upsert([entry(profile({ user: "dave" }))]);
+		expect(repo.get("u1")?.user).toBe("dave");
+	});
+
+	it("rejects malformed input without consuming a revision", () => {
+		const { repo } = openRepo();
+		expect(() =>
+			repo.upsert([
+				{ userId: "", user: "alice", login: "alice", lastSeen: NOW },
+			]),
+		).toThrow();
+		expect(repo.load()).toEqual([]);
+
+		repo.upsert([entry(profile())]);
+		expect(repo.get("u1")?.revision).toBe(1);
 	});
 
 	it("isolates channels", () => {
@@ -126,14 +144,13 @@ describe("SqliteViewersRepo", () => {
 
 	it("round-trips viewer state", () => {
 		const { repo } = openRepo();
-		const record: ViewerRecord = {
+		const data: ViewerData = {
 			...profile(),
 			state: { version: 1, job: "mine" },
-			updatedAt: NOW,
 		};
 
-		repo.upsert([record]);
+		repo.upsert([data]);
 
-		expect(repo.get("u1")).toEqual(record);
+		expect(repo.get("u1")).toEqual({ ...data, revision: 1 });
 	});
 });

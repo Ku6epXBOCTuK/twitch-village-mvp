@@ -10,16 +10,19 @@ import {
 	viewerStateSchema,
 } from "./viewer-state.js";
 
-export const viewerRecordSchema = v.object({
+export const viewerDataSchema = v.object({
 	...viewerProfileSchema.entries,
 	state: v.optional(viewerStateSchema),
-	updatedAt: v.number(),
 });
 
-export const viewerRecordInputSchema = v.strictObject(
-	viewerRecordSchema.entries,
-);
+export const viewerRecordSchema = v.object({
+	...viewerDataSchema.entries,
+	revision: v.number(),
+});
 
+export const viewerDataInputSchema = v.strictObject(viewerDataSchema.entries);
+
+export type ViewerData = v.InferOutput<typeof viewerDataSchema>;
 export type ViewerRecord = v.InferOutput<typeof viewerRecordSchema>;
 
 export type { ViewerState };
@@ -30,7 +33,7 @@ export function toViewerProfile(
 	return v.parse(viewerProfileSchema, value);
 }
 
-export function viewerRecordContentKey(record: ViewerRecord): string {
+export function viewerRecordContentKey(record: ViewerData): string {
 	return JSON.stringify([
 		profileContentKey(record),
 		record.state ? viewerStateContentKey(record.state) : null,
@@ -41,7 +44,7 @@ export function shouldReplace(
 	prev: ViewerRecord | undefined,
 	next: ViewerRecord,
 ): boolean {
-	return !prev || next.updatedAt >= prev.updatedAt;
+	return !prev || next.revision >= prev.revision;
 }
 
 export function mergeViewerRecord(
@@ -66,6 +69,11 @@ export function upsertViewerRecords(
 		}
 	}
 	return [...records.values()];
+}
+
+export function parseViewerData(raw: unknown): ViewerData | null {
+	const result = v.safeParse(viewerDataSchema, raw);
+	return result.success ? result.output : null;
 }
 
 export function parseViewerRecord(raw: unknown): ViewerRecord | null {

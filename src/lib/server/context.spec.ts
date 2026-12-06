@@ -30,7 +30,6 @@ describe("createServerContext", () => {
 				user: "alice",
 				login: "alice",
 				lastSeen: now,
-				updatedAt: now,
 			},
 		]);
 
@@ -59,7 +58,6 @@ describe("createServerContext", () => {
 				user: "old",
 				login: "old",
 				lastSeen: 1,
-				updatedAt: 1,
 			},
 		]);
 		seed[Symbol.dispose]();
@@ -80,14 +78,12 @@ describe("createServerContext", () => {
 				user: "fresh",
 				login: "fresh",
 				lastSeen: now - 1_000,
-				updatedAt: now,
 			},
 			{
 				userId: "old",
 				user: "old",
 				login: "old",
 				lastSeen: 1,
-				updatedAt: now,
 			},
 		]);
 		seed[Symbol.dispose]();
@@ -99,7 +95,6 @@ describe("createServerContext", () => {
 				user: "other",
 				login: "other",
 				lastSeen: 1,
-				updatedAt: now,
 			},
 		]);
 		other[Symbol.dispose]();

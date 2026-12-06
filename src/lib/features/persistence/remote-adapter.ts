@@ -1,4 +1,8 @@
-import type { ViewerRecord } from "#lib/domain/viewer-record.js";
+import * as v from "valibot";
+import {
+	type ViewerRecord,
+	viewerDataSchema,
+} from "#lib/domain/viewer-record.js";
 import { withRetry } from "#lib/features/remote/retry.js";
 import {
 	viewersLoad,
@@ -16,7 +20,8 @@ export class RemoteStorageAdapter extends QueuedStoragePort<ViewerRecord[]> {
 
 	protected async write(key: string, value: ViewerRecord[]): Promise<void> {
 		this.assertKey(key);
-		await withRetry(() => viewersSave({ viewers: value }));
+		const viewers = value.map((record) => v.parse(viewerDataSchema, record));
+		await withRetry(() => viewersSave({ viewers }));
 	}
 
 	private assertKey(key: string): void {

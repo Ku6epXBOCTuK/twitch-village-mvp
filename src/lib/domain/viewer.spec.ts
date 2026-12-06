@@ -16,8 +16,8 @@ import {
 	toViewerProfile,
 	upsertViewerRecords,
 	type ViewerRecord,
+	viewerDataInputSchema,
 	viewerRecordContentKey,
-	viewerRecordInputSchema,
 } from "./viewer-record.js";
 
 const profile: ViewerProfile = {
@@ -27,7 +27,7 @@ const profile: ViewerProfile = {
 	lastSeen: 1_000,
 };
 
-const record: ViewerRecord = { ...profile, updatedAt: 42 };
+const record: ViewerRecord = { ...profile, revision: 42 };
 
 describe("viewer contract", () => {
 	it("derives profile and chat fields from the identity schema", () => {
@@ -80,27 +80,22 @@ describe("viewer contract", () => {
 
 	it("replaces a record only when the incoming version is not older", () => {
 		expect(shouldReplace(undefined, record)).toBe(true);
-		expect(shouldReplace(record, { ...record, updatedAt: 41 })).toBe(false);
-		expect(shouldReplace(record, { ...record, updatedAt: 42 })).toBe(true);
-		expect(shouldReplace(record, { ...record, updatedAt: 43 })).toBe(true);
+		expect(shouldReplace(record, { ...record, revision: 41 })).toBe(false);
+		expect(shouldReplace(record, { ...record, revision: 42 })).toBe(true);
+		expect(shouldReplace(record, { ...record, revision: 43 })).toBe(true);
 	});
 
 	it("upserts records by user and keeps the ones absent from the batch", () => {
 		const idle = { ...record, userId: "u2", user: "bob", login: "bob" };
-		const incoming = { ...record, user: "alice2", updatedAt: 43 };
+		const incoming = { ...record, user: "alice2", revision: 43 };
 
 		expect(
-			upsertViewerRecords(
-				[record, idle],
-				[incoming, { ...idle, updatedAt: 1 }],
-			),
+			upsertViewerRecords([record, idle], [incoming, { ...idle, revision: 1 }]),
 		).toEqual([incoming, idle]);
 	});
 
 	it("mergeViewerRecord keeps the previous record when incoming is older", () => {
-		expect(mergeViewerRecord(record, { ...record, updatedAt: 41 })).toBe(
-			record,
-		);
+		expect(mergeViewerRecord(record, { ...record, revision: 41 })).toBe(record);
 	});
 
 	it("mergeViewerRecord preserves previous state for a profile-only update", () => {
@@ -111,7 +106,7 @@ describe("viewer contract", () => {
 		const incoming: ViewerRecord = {
 			...record,
 			user: "alice2",
-			updatedAt: 43,
+			revision: 43,
 		};
 
 		expect(mergeViewerRecord(prev, incoming)).toEqual({
@@ -128,21 +123,31 @@ describe("viewer contract", () => {
 		const incoming: ViewerRecord = {
 			...record,
 			state: { version: 1 },
-			updatedAt: 43,
+			revision: 43,
 		};
 
 		expect(mergeViewerRecord(prev, incoming)).toEqual(incoming);
 	});
 
 	it("mergeViewerRecord returns incoming when there is no previous record", () => {
-		const incoming: ViewerRecord = { ...record, updatedAt: 43 };
+		const incoming: ViewerRecord = { ...record, revision: 43 };
 		expect(mergeViewerRecord(undefined, incoming)).toBe(incoming);
 	});
 
 	it("rejects unknown fields in a remote record", () => {
 		expect(
-			v.safeParse(viewerRecordInputSchema, { ...record, extra: true }).success,
+			v.safeParse(viewerDataInputSchema, { ...profile, extra: true }).success,
 		).toBe(false);
+	});
+
+	it("rejects a client-supplied revision", () => {
+		expect(
+			v.safeParse(viewerDataInputSchema, { ...profile, revision: 42 }).success,
+		).toBe(false);
+	});
+
+	it("accepts profile data without a revision", () => {
+		expect(v.safeParse(viewerDataInputSchema, profile).success).toBe(true);
 	});
 
 	it("drops invalid records when decoding storage", () => {

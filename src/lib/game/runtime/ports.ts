@@ -1,5 +1,5 @@
 import type { World } from "miniplex";
-import type { ViewerRecord } from "#lib/domain/viewer-record.js";
+import type { ViewerData, ViewerRecord } from "#lib/domain/viewer-record.js";
 import type { LayoutView } from "../sim/layout.js";
 import type { GameLevel } from "../sim/level.js";
 import type { GameSettings } from "../sim/settings.js";
@@ -20,7 +20,7 @@ export interface Viewport {
 }
 
 export interface ViewerProfileStore {
-	upsert(records: readonly ViewerRecord[]): void;
+	upsert(records: readonly ViewerData[]): void;
 	get(userId: string): ViewerRecord | undefined;
 }
 

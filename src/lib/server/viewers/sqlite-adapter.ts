@@ -1,9 +1,10 @@
 import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
 import * as v from "valibot";
 import {
-	parseViewerRecord,
+	parseViewerData,
+	type ViewerData,
 	type ViewerRecord,
-	viewerRecordSchema,
+	viewerDataSchema,
 } from "#lib/domain/viewer-record.js";
 import type { ViewersRepo } from "#lib/domain/viewers-repo.js";
 import { logger } from "#lib/logger.js";
@@ -14,8 +15,8 @@ type Row = Record<string, SQLOutputValue>;
 
 function decode(row: Row): ViewerRecord | null {
 	try {
-		const record = parseViewerRecord(JSON.parse(String(row.data)) as unknown);
-		return record ? { ...record, updatedAt: Number(row.updated_at) } : null;
+		const data = parseViewerData(JSON.parse(String(row.data)) as unknown);
+		return data ? { ...data, revision: Number(row.updated_at) } : null;
 	} catch {
 		return null;
 	}
@@ -23,7 +24,7 @@ function decode(row: Row): ViewerRecord | null {
 
 function decodeData(raw: string) {
 	try {
-		return parseViewerRecord(JSON.parse(raw) as unknown);
+		return parseViewerData(JSON.parse(raw) as unknown);
 	} catch {
 		return null;
 	}
@@ -88,28 +89,40 @@ export class SqliteViewersRepo implements ViewersRepo {
 		return row ? decode(row) : null;
 	}
 
-	upsert(records: ViewerRecord[]): void {
+	upsert(records: ViewerData[]): void {
 		if (records.length === 0) return;
+		const seed = this.db.prepare(`
+			INSERT INTO viewer_revisions (channel, revision)
+			SELECT ?, COALESCE(MAX(updated_at), 0) FROM viewers WHERE channel = ?
+			ON CONFLICT (channel) DO NOTHING
+		`);
+		const advance = this.db.prepare(
+			"UPDATE viewer_revisions SET revision = revision + ? WHERE channel = ? RETURNING revision",
+		);
 		const insert = this.db.prepare(`
 			INSERT INTO viewers (channel, user_id, data, updated_at)
 			VALUES (?, ?, ?, ?)
 			ON CONFLICT (channel, user_id) DO UPDATE SET
 				data = excluded.data,
 				updated_at = excluded.updated_at
-			WHERE excluded.updated_at >= viewers.updated_at
 		`);
 
 		this.db.exec("BEGIN");
 		try {
-			for (const record of records) {
-				const stored = v.parse(viewerRecordSchema, record);
+			seed.run(this.channel, this.channel);
+			const row = advance.get(records.length, this.channel) as {
+				revision: SQLOutputValue;
+			};
+			const base = Number(row.revision) - records.length;
+			records.forEach((record, index) => {
+				const data = v.parse(viewerDataSchema, record);
 				insert.run(
 					this.channel,
-					stored.userId,
-					JSON.stringify(stored),
-					stored.updatedAt,
+					data.userId,
+					JSON.stringify(data),
+					base + index + 1,
 				);
-			}
+			});
 			this.db.exec("COMMIT");
 		} catch (error) {
 			this.db.exec("ROLLBACK");

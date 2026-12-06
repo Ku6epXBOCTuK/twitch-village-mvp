@@ -8,6 +8,11 @@ export function initSchema(db: DatabaseSync): void {
 			data TEXT NOT NULL,
 			updated_at INTEGER NOT NULL DEFAULT 0,
 			PRIMARY KEY (channel, user_id)
+		);
+
+		CREATE TABLE IF NOT EXISTS viewer_revisions (
+			channel TEXT PRIMARY KEY,
+			revision INTEGER NOT NULL DEFAULT 0
 		)
 	`);
 }

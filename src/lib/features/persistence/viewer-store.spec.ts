@@ -1,16 +1,17 @@
 import { errAsync, okAsync, ResultAsync } from "neverthrow";
 import { describe, expect, it, vi } from "vitest";
-import type { ViewerRecord } from "#lib/domain/viewer-record.js";
+import type { ViewerData, ViewerRecord } from "#lib/domain/viewer-record.js";
 import { type StorageError, toStorageError } from "./port.js";
 import { ViewerStore } from "./viewer-store.js";
 
-const record: ViewerRecord = {
+const data: ViewerData = {
 	userId: "u1",
 	user: "alice",
 	login: "alice",
 	lastSeen: 1_000_000,
-	updatedAt: 1,
 };
+
+const record: ViewerRecord = { ...data, revision: 1 };
 
 const storageError: StorageError = {
 	operation: "load",
@@ -31,7 +32,7 @@ describe("ViewerStore", () => {
 		const save = vi.fn(() => okAsync(undefined));
 		const store = new ViewerStore({ load, save });
 
-		store.upsert([record]);
+		store.upsert([data]);
 		const pending = store.flush();
 		await Promise.resolve();
 		expect(save).not.toHaveBeenCalled();
@@ -73,8 +74,8 @@ describe("ViewerStore", () => {
 	});
 
 	it("writes every changed viewer in one flush", async () => {
-		const second: ViewerRecord = {
-			...record,
+		const second: ViewerData = {
+			...data,
 			userId: "u2",
 			user: "bob",
 			login: "bob",
@@ -85,11 +86,14 @@ describe("ViewerStore", () => {
 			save,
 		});
 
-		store.upsert([record]);
+		store.upsert([data]);
 		store.upsert([second]);
 		await store.flush();
 
-		expect(save).toHaveBeenCalledWith("viewers", [record, second]);
+		expect(save).toHaveBeenCalledWith("viewers", [
+			expect.objectContaining({ userId: "u1", user: "alice", revision: 1 }),
+			expect.objectContaining({ userId: "u2", user: "bob", revision: 2 }),
+		]);
 		expect(store.hasPending()).toBe(false);
 	});
 
@@ -100,22 +104,22 @@ describe("ViewerStore", () => {
 		});
 
 		await store.load();
-		const updated: ViewerRecord = {
-			...record,
+		const updated: ViewerData = {
+			...data,
 			state: { version: 1, job: "chop" },
-			updatedAt: 2,
 		};
 		store.upsert([updated]);
 		await store.flush();
 
-		expect(store.get("u1")).toEqual(updated);
+		expect(store.get("u1")).toEqual({ ...updated, revision: 2 });
 		expect(store.hasPending()).toBe(false);
 	});
 
 	it("keeps stored state when a profile update has no state", async () => {
 		const withState: ViewerRecord = {
-			...record,
+			...data,
 			state: { version: 1, job: "chop" },
+			revision: 1,
 		};
 		const save = vi.fn(() => okAsync(undefined));
 		const store = new ViewerStore({
@@ -124,7 +128,7 @@ describe("ViewerStore", () => {
 		});
 
 		await store.load();
-		store.upsert([{ ...record, user: "alice2", updatedAt: 2 }]);
+		store.upsert([{ ...data, user: "alice2" }]);
 		await store.flush();
 
 		expect(save).toHaveBeenCalledWith("viewers", [
@@ -132,6 +136,7 @@ describe("ViewerStore", () => {
 				userId: "u1",
 				user: "alice2",
 				state: { version: 1, job: "chop" },
+				revision: 2,
 			}),
 		]);
 	});
@@ -148,7 +153,7 @@ describe("ViewerStore", () => {
 			.mockImplementation(() => okAsync(undefined));
 		const store = new ViewerStore({ load: () => okAsync([]), save });
 
-		store.upsert([record]);
+		store.upsert([data]);
 		expect((await store.flush()).isErr()).toBe(true);
 		expect(store.hasPending()).toBe(true);
 		expect((await store.flush()).isOk()).toBe(true);
@@ -165,25 +170,28 @@ describe("ViewerStore", () => {
 		);
 		const store = new ViewerStore({ load: () => okAsync([]), save });
 
-		store.upsert([record]);
+		store.upsert([data]);
 		const first = store.flush();
-		store.upsert([{ ...record, user: "alice2" }]);
+		store.upsert([{ ...data, user: "alice2" }]);
 		await first;
 
 		expect(store.hasPending()).toBe(true);
 		expect(save).toHaveBeenCalledTimes(1);
 	});
 
-	it("does not downgrade a newer pending record with an older incoming one", async () => {
+	it("assigns revisions above the highest loaded record", async () => {
 		const save = vi.fn(() => okAsync(undefined));
-		const store = new ViewerStore({ load: () => okAsync([]), save });
+		const store = new ViewerStore({
+			load: () => okAsync([{ ...data, revision: 100 }]),
+			save,
+		});
 
-		store.upsert([{ ...record, updatedAt: 10, user: "new" }]);
-		store.upsert([{ ...record, updatedAt: 5, user: "old" }]);
+		await store.load();
+		store.upsert([{ ...data, user: "alice2" }]);
 		await store.flush();
 
 		expect(save).toHaveBeenCalledWith("viewers", [
-			expect.objectContaining({ userId: "u1", user: "new", updatedAt: 10 }),
+			expect.objectContaining({ user: "alice2", revision: 101 }),
 		]);
 	});
 });

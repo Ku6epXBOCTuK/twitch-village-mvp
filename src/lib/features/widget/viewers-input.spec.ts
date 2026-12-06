@@ -11,7 +11,7 @@ describe("viewersSaveInput", () => {
 		expect(result.success).toBe(false);
 	});
 
-	it("accepts validated viewer records", () => {
+	it("rejects a client-supplied revision", () => {
 		const result = v.safeParse(viewersSaveInput, {
 			viewers: [
 				{
@@ -19,7 +19,21 @@ describe("viewersSaveInput", () => {
 					user: "alice",
 					login: "alice",
 					lastSeen: 1_700_000_000_000,
-					updatedAt: 1_700_000_000_000,
+					revision: 1_700_000_000_000,
+				},
+			],
+		});
+		expect(result.success).toBe(false);
+	});
+
+	it("accepts validated viewer data", () => {
+		const result = v.safeParse(viewersSaveInput, {
+			viewers: [
+				{
+					userId: "u1",
+					user: "alice",
+					login: "alice",
+					lastSeen: 1_700_000_000_000,
 				},
 			],
 		});
