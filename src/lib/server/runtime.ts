@@ -18,7 +18,12 @@ function getHolder(): ServerHolder {
 }
 
 function sameConfig(a: ServerConfig, b: ServerConfig): boolean {
-	return a.dbPath === b.dbPath && a.channel === b.channel;
+	if (a.dbPath !== b.dbPath || a.channel !== b.channel) return false;
+	if (a.writerAccess.mode !== b.writerAccess.mode) return false;
+	if (a.writerAccess.mode === "token" && b.writerAccess.mode === "token") {
+		return a.writerAccess.token === b.writerAccess.token;
+	}
+	return true;
 }
 
 export function initServerContext(config: ServerConfig): ServerContext {

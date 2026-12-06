@@ -23,4 +23,9 @@ export const variables = defineEnvVars({
 			"data/app.db",
 		),
 	},
+	OVERLAY_TOKEN: {
+		description:
+			"Shared token that authorizes viewer profile writes when the overlay is published",
+		schema: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
+	},
 });

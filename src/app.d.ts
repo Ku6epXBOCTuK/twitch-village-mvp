@@ -6,6 +6,7 @@ declare global {
 		interface Locals {
 			viewersRepo: ViewersRepo;
 			channel: string;
+			canWriteViewers: boolean;
 		}
 	}
 }

@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { redirect } from "@sveltejs/kit";
 import type {
 	Handle,
 	HandleServerError,
@@ -7,6 +8,10 @@ import type {
 import { assertAssets } from "#lib/assets/check.ts";
 import { logger } from "#lib/logger.ts";
 import { loadServerConfig } from "#lib/server/config.js";
+import {
+	decideWriterSession,
+	OVERLAY_SESSION_COOKIE,
+} from "#lib/server/overlay-access.js";
 import { initServerContext } from "#lib/server/runtime.js";
 import { building, dev } from "$app/env";
 
@@ -19,9 +24,39 @@ export const init: ServerInit = () => {
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
-	const ctx = initServerContext(loadServerConfig());
+	const config = loadServerConfig();
+	const ctx = initServerContext(config);
 	event.locals.viewersRepo = ctx.viewers();
-	event.locals.channel = ctx.config.channel;
+	event.locals.channel = config.channel;
+
+	const decision = decideWriterSession(config.writerAccess, {
+		cookie: event.cookies.get(OVERLAY_SESSION_COOKIE),
+		token: event.isRemoteRequest
+			? undefined
+			: event.url.searchParams.get("token"),
+		isRemote: event.isRemoteRequest,
+		routeId: event.route.id,
+		protocol: event.url.protocol,
+	});
+
+	if (decision.kind === "invalid-token") {
+		return new Response("Invalid overlay token", { status: 401 });
+	}
+
+	if (decision.kind === "exchange") {
+		event.cookies.set(OVERLAY_SESSION_COOKIE, decision.cookieValue, {
+			httpOnly: true,
+			sameSite: "strict",
+			secure: decision.secure,
+			path: "/",
+		});
+		event.locals.canWriteViewers = true;
+		const url = new URL(event.url);
+		url.searchParams.delete("token");
+		redirect(307, url.href);
+	}
+
+	event.locals.canWriteViewers = decision.kind === "authorized";
 	if (!event.isRemoteRequest) return resolve(event);
 
 	const started = performance.now();

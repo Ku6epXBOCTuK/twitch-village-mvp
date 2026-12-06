@@ -7,14 +7,21 @@ import type { ServerConfig } from "./config.js";
 import { closeServerContext, initServerContext } from "./runtime.js";
 
 const dir = mkdtempSync(join(tmpdir(), "twivil-runtime-"));
-const first: ServerConfig = { dbPath: join(dir, "first.db"), channel: "c1" };
+const local = { mode: "local" } as const;
+const first: ServerConfig = {
+	dbPath: join(dir, "first.db"),
+	channel: "c1",
+	writerAccess: local,
+};
 const secondPath: ServerConfig = {
 	dbPath: join(dir, "second.db"),
 	channel: "c1",
+	writerAccess: local,
 };
 const secondChannel: ServerConfig = {
 	dbPath: join(dir, "first.db"),
 	channel: "c2",
+	writerAccess: local,
 };
 const close = vi.spyOn(DatabaseSync.prototype, "close");
 
@@ -68,6 +75,21 @@ describe("server runtime", () => {
 		initServerContext(first);
 
 		expect(() => initServerContext(secondChannel)).toThrow(/different config/i);
+		expect(close).not.toHaveBeenCalled();
+	});
+
+	it("rejects reinitialization with a different writer token", () => {
+		initServerContext({
+			...first,
+			writerAccess: { mode: "token", token: "old" },
+		});
+
+		expect(() =>
+			initServerContext({
+				...first,
+				writerAccess: { mode: "token", token: "new" },
+			}),
+		).toThrow(/different config/i);
 		expect(close).not.toHaveBeenCalled();
 	});
 });

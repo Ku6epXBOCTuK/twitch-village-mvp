@@ -7,10 +7,12 @@ import type { ServerConfig } from "./config.js";
 import { createServerContext } from "./context.js";
 
 const dir = mkdtempSync(join(tmpdir(), "twivil-context-"));
+const local = { mode: "local" } as const;
 
 const config = (name: string, channel = "c1"): ServerConfig => ({
 	dbPath: join(dir, name),
 	channel,
+	writerAccess: local,
 });
 
 describe("createServerContext", () => {
@@ -51,7 +53,11 @@ describe("createServerContext", () => {
 	it("does not purge stale viewers on creation", () => {
 		const path = join(dir, "no-purge.db");
 		const channel = "c1";
-		const seed = createServerContext({ dbPath: path, channel });
+		const seed = createServerContext({
+			dbPath: path,
+			channel,
+			writerAccess: local,
+		});
 		seed.viewers().upsert([
 			{
 				userId: "old",
@@ -62,7 +68,11 @@ describe("createServerContext", () => {
 		]);
 		seed[Symbol.dispose]();
 
-		using context = createServerContext({ dbPath: path, channel });
+		using context = createServerContext({
+			dbPath: path,
+			channel,
+			writerAccess: local,
+		});
 		expect(context.viewers().get("old")).toEqual(
 			expect.objectContaining({ userId: "old" }),
 		);
@@ -71,7 +81,11 @@ describe("createServerContext", () => {
 	it("purges stale viewers for its channel on demand", () => {
 		const path = join(dir, "purge.db");
 		const now = 1_700_000_000_000;
-		const seed = createServerContext({ dbPath: path, channel: "c1" });
+		const seed = createServerContext({
+			dbPath: path,
+			channel: "c1",
+			writerAccess: local,
+		});
 		seed.viewers().upsert([
 			{
 				userId: "fresh",
@@ -88,7 +102,11 @@ describe("createServerContext", () => {
 		]);
 		seed[Symbol.dispose]();
 
-		const other = createServerContext({ dbPath: path, channel: "c2" });
+		const other = createServerContext({
+			dbPath: path,
+			channel: "c2",
+			writerAccess: local,
+		});
 		other.viewers().upsert([
 			{
 				userId: "other-old",
@@ -99,7 +117,11 @@ describe("createServerContext", () => {
 		]);
 		other[Symbol.dispose]();
 
-		using context = createServerContext({ dbPath: path, channel: "c1" });
+		using context = createServerContext({
+			dbPath: path,
+			channel: "c1",
+			writerAccess: local,
+		});
 		context.purgeStaleViewers(now);
 
 		expect(context.viewers().get("fresh")).toEqual(
@@ -107,7 +129,11 @@ describe("createServerContext", () => {
 		);
 		expect(context.viewers().get("old")).toBeNull();
 
-		using otherAfter = createServerContext({ dbPath: path, channel: "c2" });
+		using otherAfter = createServerContext({
+			dbPath: path,
+			channel: "c2",
+			writerAccess: local,
+		});
 		expect(otherAfter.viewers().get("other-old")).toEqual(
 			expect.objectContaining({ userId: "other-old" }),
 		);
@@ -115,7 +141,11 @@ describe("createServerContext", () => {
 
 	it("compacts archived viewers only on demand", () => {
 		const path = join(dir, "compact.db");
-		const seed = createServerContext({ dbPath: path, channel: "c1" });
+		const seed = createServerContext({
+			dbPath: path,
+			channel: "c1",
+			writerAccess: local,
+		});
 		seed.viewers().upsert([
 			{
 				userId: "old",
@@ -127,7 +157,11 @@ describe("createServerContext", () => {
 		seed[Symbol.dispose]();
 
 		const now = 1_700_000_000_000;
-		using context = createServerContext({ dbPath: path, channel: "c1" });
+		using context = createServerContext({
+			dbPath: path,
+			channel: "c1",
+			writerAccess: local,
+		});
 		context.purgeStaleViewers(now);
 		expect(context.viewers().get("old")).toBeNull();
 
