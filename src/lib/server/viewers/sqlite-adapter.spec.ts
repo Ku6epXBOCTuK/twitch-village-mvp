@@ -1,10 +1,12 @@
 import { DatabaseSync } from "node:sqlite";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ViewerProfile } from "#lib/domain/viewer.js";
 import type { ViewerData } from "#lib/domain/viewer-record.js";
+import { logger } from "#lib/logger.js";
 import { initDb } from "../db-test-utils.js";
 import {
 	PROFILE_RETENTION_MS,
+	compactViewers,
 	purgeViewers,
 	SqliteViewersRepo,
 } from "./sqlite-adapter.js";
@@ -26,7 +28,33 @@ const openRepo = (channel = "c1", db = new DatabaseSync(":memory:")) => {
 	return { db, repo: new SqliteViewersRepo(db, channel) };
 };
 
+function seedRow(
+	db: DatabaseSync,
+	channel: string,
+	data: ViewerData,
+	updatedAt = 1,
+	stateRaw = data.state === undefined ? null : JSON.stringify(data.state),
+): void {
+	db.prepare(`
+		INSERT INTO viewers (channel, user_id, user, login, last_seen, bot, state, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+	`).run(
+		channel,
+		data.userId,
+		data.user,
+		data.login,
+		data.lastSeen,
+		data.bot ? 1 : 0,
+		stateRaw,
+		updatedAt,
+	);
+}
+
 describe("SqliteViewersRepo", () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
 	it("merges by userId and keeps profiles missing from the payload", () => {
 		const { repo } = openRepo();
 		repo.upsert([
@@ -67,9 +95,7 @@ describe("SqliteViewersRepo", () => {
 
 	it("a stored row with a future version does not block later writes", () => {
 		const { db, repo } = openRepo();
-		db.prepare(
-			"INSERT INTO viewers (channel, user_id, data, updated_at) VALUES (?, ?, ?, ?)",
-		).run("c1", "u1", JSON.stringify(profile()), NOW + 1_000_000);
+		seedRow(db, "c1", profile(), NOW + 1_000_000);
 
 		repo.upsert([entry(profile({ user: "carol" }))]);
 		expect(repo.get("u1")?.user).toBe("carol");
@@ -103,43 +129,98 @@ describe("SqliteViewersRepo", () => {
 		expect(new SqliteViewersRepo(db, "c3").load()).toEqual([]);
 	});
 
-	it("purges only its own channel", () => {
-		const db = new DatabaseSync(":memory:");
-		const { repo } = openRepo("c1", db);
+	it("archives stale and bot rows without deleting them", () => {
+		const { db, repo } = openRepo();
 		repo.upsert([
 			entry(profile()),
 			entry(
-				profile({
-					userId: "old",
-					lastSeen: NOW - PROFILE_RETENTION_MS - 1,
-				}),
+				profile({ userId: "old", lastSeen: NOW - PROFILE_RETENTION_MS - 1 }),
 			),
 			entry(profile({ userId: "bot-1", bot: true })),
 		]);
-		const other = new SqliteViewersRepo(db, "c2");
-		other.upsert([entry(profile({ userId: "other" }))]);
 
 		purgeViewers(db, "c1", NOW);
 
 		expect(repo.load()).toEqual([expect.objectContaining({ userId: "u1" })]);
-		expect(other.load()).toEqual([
-			expect.objectContaining({ userId: "other" }),
+		const archived = db
+			.prepare(
+				"SELECT user_id, deleted_at FROM viewers WHERE deleted_at IS NOT NULL ORDER BY user_id",
+			)
+			.all() as { user_id: string; deleted_at: number }[];
+		expect(archived).toEqual([
+			{ user_id: "bot-1", deleted_at: NOW },
+			{ user_id: "old", deleted_at: NOW },
 		]);
 	});
 
-	it("drops malformed rows on load", () => {
-		const { db, repo } = openRepo();
-		db.prepare(
-			"INSERT INTO viewers (channel, user_id, data, updated_at) VALUES (?, ?, ?, ?)",
-		).run(
-			"c1",
-			"invalid",
-			JSON.stringify({ ...profile(), lastSeen: "bad" }),
-			NOW,
-		);
+	it("keeps archived rows archived on later purges", () => {
+		const { db } = openRepo();
+		seedRow(db, "c1", profile({ userId: "old", lastSeen: 1 }));
 
-		expect(repo.load()).toEqual([]);
-		expect(repo.get("invalid")).toBeNull();
+		purgeViewers(db, "c1", NOW);
+		purgeViewers(db, "c1", NOW + 10_000);
+
+		const row = db
+			.prepare("SELECT deleted_at FROM viewers WHERE user_id = ?")
+			.get("old") as { deleted_at: number };
+		expect(row.deleted_at).toBe(NOW);
+	});
+
+	it("compacts only archived rows older than the cutoff", () => {
+		const { db, repo } = openRepo();
+		repo.upsert([
+			entry(profile()),
+			entry(profile({ userId: "old", lastSeen: 1 })),
+		]);
+		const other = new SqliteViewersRepo(db, "c2");
+		other.upsert([entry(profile({ userId: "other-old", lastSeen: 1 }))]);
+
+		purgeViewers(db, "c1", NOW);
+		purgeViewers(db, "c2", NOW);
+		compactViewers(db, "c1", NOW + 1);
+
+		const remaining = db
+			.prepare("SELECT channel, user_id FROM viewers ORDER BY channel, user_id")
+			.all() as { channel: string; user_id: string }[];
+		expect(remaining).toEqual([
+			{ channel: "c1", user_id: "u1" },
+			{ channel: "c2", user_id: "other-old" },
+		]);
+	});
+
+	it("restores an archived profile on upsert", () => {
+		const { db, repo } = openRepo();
+		repo.upsert([entry(profile())]);
+		purgeViewers(db, "c1", NOW + PROFILE_RETENTION_MS + 2_000);
+		expect(repo.get("u1")).toBeNull();
+
+		repo.upsert([entry(profile({ user: "carol" }))]);
+		expect(repo.get("u1")).toEqual(expect.objectContaining({ user: "carol" }));
+		const row = db
+			.prepare("SELECT deleted_at FROM viewers WHERE user_id = ?")
+			.get("u1") as { deleted_at: number | null };
+		expect(row.deleted_at).toBeNull();
+	});
+
+	it("keeps a profile with an invalid state", () => {
+		const { db, repo } = openRepo();
+		const warn = vi.spyOn(logger, "warn").mockImplementation(() => {});
+		seedRow(db, "c1", profile(), 1, JSON.stringify({ version: 2 }));
+
+		expect(repo.get("u1")).toEqual(
+			expect.objectContaining({ userId: "u1", user: "alice" }),
+		);
+		expect(repo.get("u1")?.state).toBeUndefined();
+		expect(warn).toHaveBeenCalled();
+	});
+
+	it("keeps a profile with unparseable state JSON", () => {
+		const { db, repo } = openRepo();
+		const warn = vi.spyOn(logger, "warn").mockImplementation(() => {});
+		seedRow(db, "c1", profile(), 1, "{broken");
+
+		expect(repo.get("u1")?.state).toBeUndefined();
+		expect(warn).toHaveBeenCalled();
 	});
 
 	it("round-trips viewer state", () => {

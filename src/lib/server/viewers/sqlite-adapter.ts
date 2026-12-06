@@ -1,11 +1,11 @@
 import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
 import * as v from "valibot";
 import {
-	parseViewerData,
 	type ViewerData,
 	type ViewerRecord,
 	viewerDataSchema,
 } from "#lib/domain/viewer-record.js";
+import { viewerStateSchema } from "#lib/domain/viewer-state.js";
 import type { ViewersRepo } from "#lib/domain/viewers-repo.js";
 import { logger } from "#lib/logger.js";
 
@@ -13,21 +13,41 @@ export const PROFILE_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
 type Row = Record<string, SQLOutputValue>;
 
-function decode(row: Row): ViewerRecord | null {
+const SELECT_COLUMNS =
+	"user_id, user, login, last_seen, bot, state, updated_at";
+
+function decodeState(raw: string) {
+	let parsed: unknown;
 	try {
-		const data = parseViewerData(JSON.parse(String(row.data)) as unknown);
-		return data ? { ...data, revision: Number(row.updated_at) } : null;
-	} catch {
-		return null;
+		parsed = JSON.parse(raw);
+	} catch (cause) {
+		logger.warn(
+			"[viewers] invalid state JSON, keeping profile without it",
+			cause,
+		);
+		return undefined;
 	}
+	const result = v.safeParse(viewerStateSchema, parsed);
+	if (!result.success) {
+		logger.warn(
+			"[viewers] invalid state, keeping profile without it",
+			result.issues,
+		);
+		return undefined;
+	}
+	return result.output;
 }
 
-function decodeData(raw: string) {
-	try {
-		return parseViewerData(JSON.parse(raw) as unknown);
-	} catch {
-		return null;
-	}
+function decode(row: Row): ViewerRecord {
+	return {
+		userId: String(row.user_id),
+		user: String(row.user),
+		login: String(row.login),
+		lastSeen: Number(row.last_seen),
+		bot: row.bot === 1 ? true : undefined,
+		state: row.state === null ? undefined : decodeState(String(row.state)),
+		revision: Number(row.updated_at),
+	};
 }
 
 export function purgeViewers(
@@ -35,33 +55,32 @@ export function purgeViewers(
 	channel: string,
 	now: number = Date.now(),
 ): void {
-	const rows = db
-		.prepare("SELECT user_id, data FROM viewers WHERE channel = ?")
-		.all(channel) as { user_id: string; data: string }[];
-	const stale = rows.filter((row) => {
-		const profile = decodeData(row.data);
-		if (!profile) return true;
-		if (profile.bot) return true;
-		return now - profile.lastSeen > PROFILE_RETENTION_MS;
-	});
-	if (stale.length === 0) return;
+	const result = db
+		.prepare(`
+			UPDATE viewers
+			SET deleted_at = ?
+			WHERE channel = ?
+				AND deleted_at IS NULL
+				AND last_seen IS NOT NULL
+				AND (last_seen < ? OR bot = 1)
+		`)
+		.run(now, channel, now - PROFILE_RETENTION_MS);
+	if (result.changes === 0) return;
+	logger.info(`[viewers] archived ${result.changes} profiles`);
+}
 
-	const remove = db.prepare(
-		"DELETE FROM viewers WHERE channel = ? AND user_id = ?",
-	);
-	db.exec("BEGIN");
-	try {
-		for (const row of stale) remove.run(channel, row.user_id);
-		db.exec("COMMIT");
-	} catch (error) {
-		db.exec("ROLLBACK");
-		throw error;
-	}
-	logger.info(
-		`[viewers] purged ${stale.length} profiles: ${stale
-			.map((row) => row.user_id)
-			.join(", ")}`,
-	);
+export function compactViewers(
+	db: DatabaseSync,
+	channel: string,
+	before: number,
+): void {
+	const result = db
+		.prepare(
+			"DELETE FROM viewers WHERE channel = ? AND deleted_at IS NOT NULL AND deleted_at < ?",
+		)
+		.run(channel, before);
+	if (result.changes === 0) return;
+	logger.info(`[viewers] compacted ${result.changes} profiles`);
 }
 
 export class SqliteViewersRepo implements ViewersRepo {
@@ -72,18 +91,18 @@ export class SqliteViewersRepo implements ViewersRepo {
 
 	load(): ViewerRecord[] {
 		const rows = this.db
-			.prepare("SELECT data, updated_at FROM viewers WHERE channel = ?")
+			.prepare(
+				`SELECT ${SELECT_COLUMNS} FROM viewers WHERE channel = ? AND deleted_at IS NULL`,
+			)
 			.all(this.channel) as Row[];
-		return rows.flatMap((row) => {
-			const record = decode(row);
-			return record ? [record] : [];
-		});
+		return rows.map(decode);
 	}
 
 	get(userId: string): ViewerRecord | null {
 		const row = this.db
 			.prepare(
-				"SELECT data, updated_at FROM viewers WHERE channel = ? AND user_id = ?",
+				`SELECT ${SELECT_COLUMNS} FROM viewers
+				WHERE channel = ? AND user_id = ? AND deleted_at IS NULL`,
 			)
 			.get(this.channel, userId) as Row | undefined;
 		return row ? decode(row) : null;
@@ -100,11 +119,16 @@ export class SqliteViewersRepo implements ViewersRepo {
 			"UPDATE viewer_revisions SET revision = revision + ? WHERE channel = ? RETURNING revision",
 		);
 		const insert = this.db.prepare(`
-			INSERT INTO viewers (channel, user_id, data, updated_at)
-			VALUES (?, ?, ?, ?)
+			INSERT INTO viewers (channel, user_id, user, login, last_seen, bot, state, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 			ON CONFLICT (channel, user_id) DO UPDATE SET
-				data = excluded.data,
-				updated_at = excluded.updated_at
+				user = excluded.user,
+				login = excluded.login,
+				last_seen = excluded.last_seen,
+				bot = excluded.bot,
+				state = excluded.state,
+				updated_at = excluded.updated_at,
+				deleted_at = NULL
 		`);
 
 		this.db.exec("BEGIN");
@@ -119,7 +143,11 @@ export class SqliteViewersRepo implements ViewersRepo {
 				insert.run(
 					this.channel,
 					data.userId,
-					JSON.stringify(data),
+					data.user,
+					data.login,
+					data.lastSeen,
+					data.bot ? 1 : 0,
+					data.state === undefined ? null : JSON.stringify(data.state),
 					base + index + 1,
 				);
 			});

@@ -112,4 +112,33 @@ describe("createServerContext", () => {
 			expect.objectContaining({ userId: "other-old" }),
 		);
 	});
+
+	it("compacts archived viewers only on demand", () => {
+		const path = join(dir, "compact.db");
+		const seed = createServerContext({ dbPath: path, channel: "c1" });
+		seed.viewers().upsert([
+			{
+				userId: "old",
+				user: "old",
+				login: "old",
+				lastSeen: 1,
+			},
+		]);
+		seed[Symbol.dispose]();
+
+		const now = 1_700_000_000_000;
+		using context = createServerContext({ dbPath: path, channel: "c1" });
+		context.purgeStaleViewers(now);
+		expect(context.viewers().get("old")).toBeNull();
+
+		context.compactViewers(now + 1);
+		const db = new DatabaseSync(path);
+		const count = (
+			db.prepare("SELECT COUNT(*) AS count FROM viewers").get() as {
+				count: number;
+			}
+		).count;
+		db.close();
+		expect(count).toBe(0);
+	});
 });
