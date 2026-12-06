@@ -1,6 +1,10 @@
 import type { With } from "miniplex";
 import type { LevelPort, WorldPort } from "../../runtime/ports.js";
-import { WORK_ARRIVE_DISTANCE, WORKER_MAX_STAMINA } from "../config.js";
+import {
+	WORK_ACQUISITION_REST_DURATION,
+	WORK_ARRIVE_DISTANCE,
+	WORKER_MAX_STAMINA,
+} from "../config.js";
 import { applyInventoryEffect, canApplyInventoryEffect } from "../inventory.js";
 import type {
 	Entity,
@@ -113,7 +117,15 @@ function ensureAcquisition(
 	if (!missing) return;
 	const candidate = resolveAcquisition(ctx, entity, missing);
 	if (!candidate) {
-		throw new Error(`No acquisition source for resource "${missing}"`);
+		const source = resolveRestSource(ctx, entity);
+		if (!source) throw new Error("No rest source available");
+		enterSubroutine(
+			worker,
+			restPhases(source, WORK_ACQUISITION_REST_DURATION),
+			worker.phaseIndex,
+			restTarget(source),
+		);
+		return;
 	}
 	enterSubroutine(
 		worker,

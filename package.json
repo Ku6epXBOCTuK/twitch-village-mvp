@@ -19,6 +19,7 @@
 		"start": "pnpm build:deploy && node --env-file-if-exists=.env build-node",
 		"prepare": "svelte-kit sync || echo ''",
 		"assets:player-tools": "node scripts/export-player-tools.mjs",
+		"resources:unused": "node scripts/list-unused-resources.ts",
 		"db:migrate": "node scripts/db-migrate.ts up",
 		"db:rollback": "node scripts/db-migrate.ts down",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",

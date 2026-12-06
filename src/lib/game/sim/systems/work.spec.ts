@@ -6,7 +6,9 @@ import {
 	VIEWER_HEIGHT,
 	VIEWER_WIDTH,
 	WELL_POSITION,
+	WORK_ACQUISITION_REST_DURATION,
 	WORK_ARRIVE_DISTANCE,
+	WORK_CAMPFIRE_DURATION,
 	WORK_DURATION,
 	WORK_FETCH_WATER_DURATION,
 	WORKER_MAX_STAMINA,
@@ -253,6 +255,56 @@ describe("work system", () => {
 		expect(entity.worker?.carrying.items).toEqual({});
 		expect(entity.worker?.pointIndex).not.toBe(0);
 		expect(entity.walker?.target).toEqual(BED_POINTS[1]);
+	});
+
+	it("rests at the campfire when both water sources are claimed", () => {
+		const workers = [0, 1, 2].map((index) =>
+			workerEntity("plant", {
+				viewer: {
+					userId: `u${index}`,
+					user: `u${index}`,
+					login: `u${index}`,
+					lastSeen: 0,
+				},
+			}),
+		);
+		const system = createWorkSystem(makeGameRuntime(workers));
+
+		system(0.016);
+		for (const worker of workers) {
+			arrive(worker, worker.worker?.target as Position);
+		}
+		system(0.016);
+		system(WORK_DURATION.farm + 1);
+
+		const waiting = workers[2];
+		expect(workers[0].worker?.subroutine?.targetRef?.claimId).toBe("well:main");
+		expect(workers[1].worker?.subroutine?.targetRef?.claimId).toBe(
+			"river:main",
+		);
+		expect(waiting.worker?.target).toEqual(CAMPFIRE_POSITION);
+		expect(waiting.worker?.action).toBe("idle");
+
+		for (const worker of workers.slice(0, 2)) {
+			arrive(worker, worker.worker?.target as Position);
+			system(0.016);
+		}
+		system(WORK_FETCH_WATER_DURATION + 1);
+		expect(workers[0].worker?.carrying.items).toEqual({ bucket_of_water: 1 });
+		expect(workers[1].worker?.carrying.items).toEqual({ bucket_of_water: 1 });
+
+		arrive(waiting, CAMPFIRE_POSITION);
+		system(0.016);
+		expect(waiting.worker?.state).toBe("working");
+		expect(waiting.worker?.timer).toBe(WORK_ACQUISITION_REST_DURATION);
+
+		system(WORK_ACQUISITION_REST_DURATION + 1);
+		expect(waiting.worker?.target).toEqual(WELL_POSITION);
+
+		arrive(waiting, WELL_POSITION);
+		system(0.016);
+		system(WORK_FETCH_WATER_DURATION + 1);
+		expect(waiting.worker?.carrying.items).toEqual({ bucket_of_water: 1 });
 	});
 
 	it("gives log to inventory and selects another tree after chopping", () => {
@@ -567,7 +619,7 @@ describe("work system", () => {
 		arrive(entity, CAMPFIRE_POSITION);
 		system(0.016);
 		expect(entity.worker?.state).toBe("working");
-		system(10 + 1);
+		system(WORK_CAMPFIRE_DURATION + 1);
 
 		expect(entity.worker?.stamina).toBe(WORKER_MAX_STAMINA);
 		expect(entity.worker?.subroutine).toBeUndefined();
@@ -666,7 +718,7 @@ describe("work system", () => {
 		const pointIndexAfterRest = entity.worker?.pointIndex;
 		arrive(entity, CAMPFIRE_POSITION);
 		system(0.016);
-		system(10 + 1);
+		system(WORK_CAMPFIRE_DURATION + 1);
 
 		expect(entity.worker?.phaseIndex).toBe(0);
 		expect(entity.worker?.subroutine).toBeUndefined();

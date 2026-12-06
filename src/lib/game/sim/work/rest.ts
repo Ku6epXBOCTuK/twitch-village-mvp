@@ -42,12 +42,15 @@ export function restTarget(source: RestSourceInstance): RestSourceTarget {
 	};
 }
 
-export function restPhases(source: RestSourceInstance): WorkPhase[] {
+export function restPhases(
+	source: RestSourceInstance,
+	duration = source.duration,
+): WorkPhase[] {
 	return [
 		{
 			action: "idle",
 			target: "rest_source",
-			duration: source.duration,
+			duration,
 			staminaEffect: { restore: "full" },
 		},
 	];

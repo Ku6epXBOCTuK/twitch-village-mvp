@@ -102,7 +102,8 @@ export const WORK_SURFACES: Record<WorkSurfaceKind, WorkSurfaceSpec> = {
 export const WATER_SOURCE_POSITION: Position = { x: 2368, y: 928 };
 export const WELL_POSITION: Position = { x: 1520, y: 928 };
 export const WORK_FETCH_WATER_DURATION = 5;
-export const WORK_CAMPFIRE_DURATION = 10;
+export const WORK_CAMPFIRE_DURATION = 60;
+export const WORK_ACQUISITION_REST_DURATION = 20;
 export const WORKER_MAX_STAMINA = 5;
 const actionValues = <T>(read: (action: PlayerAction) => T) =>
 	Object.fromEntries(
