@@ -1,13 +1,13 @@
 import { AnimatedSprite, BitmapText, Texture } from "pixi.js";
 import { VIEWER_LABEL_FONT_SIZE } from "../../sim/config.js";
-import type { RenderContext } from "../render-context.js";
 import {
 	SPOTLIGHT_LABEL_GAP,
 	spotlightDisplayHeight,
 } from "../../sim/spotlight.js";
 import type { EffectTarget, ViewerEntity } from "../../sim/types.js";
+import { ensureViewerLabelFont, viewerLabelStyle } from "../fonts.js";
+import type { RenderContext } from "../render-context.js";
 import type { System } from "./types.js";
-import { VIEWER_LABEL_FONT } from "./viewer-render.js";
 
 interface SpotlightView {
 	sprite: AnimatedSprite;
@@ -19,6 +19,7 @@ function isViewerTarget(target: EffectTarget): target is ViewerEntity {
 }
 
 export function createSpotlightSystem(ctx: RenderContext): System {
+	ensureViewerLabelFont();
 	let view: SpotlightView | undefined;
 
 	function clear(): void {
@@ -34,11 +35,7 @@ export function createSpotlightSystem(ctx: RenderContext): System {
 		sprite.anchor.set(0.5);
 		const label = new BitmapText({
 			text: "",
-			style: {
-				fontFamily: VIEWER_LABEL_FONT,
-				fontSize: VIEWER_LABEL_FONT_SIZE,
-				fill: "#ffffff",
-			},
+			style: viewerLabelStyle(),
 		});
 		label.anchor.set(0.5, 1);
 		ctx.render.layers.spotlight.addChild(sprite);

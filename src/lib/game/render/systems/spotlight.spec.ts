@@ -1,21 +1,10 @@
-import { AnimatedSprite, BitmapFont, BitmapText, Texture } from "pixi.js";
+import { AnimatedSprite, BitmapText, Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
-import { VIEWER_LABEL_FONT_SIZE } from "../../sim/config.js";
 import { makeEntity, makeRenderContext } from "../../testing.js";
 import { createSpotlightSystem } from "./spotlight.js";
-import { VIEWER_LABEL_FONT } from "./viewer-render.js";
 
 describe("spotlight system", () => {
 	it("shows a focused viewer in the window layer", () => {
-		BitmapFont.install({
-			name: VIEWER_LABEL_FONT,
-			style: {
-				fontFamily: "sans-serif",
-				fontSize: VIEWER_LABEL_FONT_SIZE,
-				fill: "#ffffff",
-			},
-			chars: [["\u0020", "\u007e"], ["\u0400", "\u04ff"], " "],
-		});
 		const ctx = makeRenderContext([], {
 			screen: { width: 1920, height: 1080 },
 			mode: "background",
