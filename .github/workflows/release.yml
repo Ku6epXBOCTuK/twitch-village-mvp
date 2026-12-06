@@ -3,15 +3,23 @@ name: Deploy release
 on:
   workflow_call:
     inputs:
-      version:
-        required: true
+      bump:
+        description: "Release type: auto | major | minor | patch"
+        required: false
         type: string
+        default: "auto"
   workflow_dispatch:
     inputs:
-      version:
-        description: "Версия для релиза (например, 0.1.0)"
+      bump:
+        description: "Release type"
         required: true
-        type: string
+        type: choice
+        default: "auto"
+        options:
+          - auto
+          - major
+          - minor
+          - patch
 
 permissions:
   contents: write
@@ -20,7 +28,18 @@ jobs:
   release:
     runs-on: ubuntu-latest
 
+    env:
+      BUMP: ${{ inputs.bump }}
+
     steps:
+      - name: Validate bump
+        shell: bash
+        run: |
+          case "$BUMP" in
+            auto|major|minor|patch) ;;
+            *) echo "::error title=Invalid bump::Expected auto, major, minor or patch"; exit 1 ;;
+          esac
+
       - name: Generate Token
         id: generate_token
         uses: actions/create-github-app-token@v1
@@ -37,26 +56,43 @@ jobs:
       - name: Setup Cocogitto
         uses: ./.github/actions/setup-cocogitto
 
-      - name: Sync and Reset
+      - name: Prepare main
+        shell: bash
         run: |
           git fetch origin main --tags --force
-          git reset --hard origin/main
+          git checkout -B main origin/main
+
+      - name: Bump version
+        id: bump
+        shell: bash
+        run: |
+          cog bump "--$BUMP"
+          VERSION=$(git describe --tags --exact-match HEAD)
+          printf 'version=%s\n' "$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Get Changelog
-        id: version_info
+        shell: bash
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
         run: |
-          VERSION=${{ inputs.version }}
-          echo "Get changelog for $VERSION"
-          cog changelog $VERSION > GITHUB_CHANGELOG.md
+          cog changelog --at "$VERSION" > GITHUB_CHANGELOG.md
           if [ ! -s GITHUB_CHANGELOG.md ]; then
-            echo "Release version $VERSION" > GITHUB_CHANGELOG.md
+            printf 'Release version %s\n' "$VERSION" > GITHUB_CHANGELOG.md
             echo "::warning title=Changelog::Changelog was empty, used default text."
           fi
+
+      - name: Push version commit and tag
+        shell: bash
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          git push origin main
+          git push origin "$VERSION"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.version }}
-          name: Release ${{ inputs.version }}
+          tag_name: ${{ steps.bump.outputs.version }}
+          name: Release ${{ steps.bump.outputs.version }}
           body_path: GITHUB_CHANGELOG.md
           token: ${{ steps.generate_token.outputs.token }}
