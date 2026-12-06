@@ -6,9 +6,9 @@
 		createGameSession,
 		createPixiApp,
 		type GameSession,
-	} from "#lib/game/bootstrap/session/index.js";
-	import { loadAssets } from "#lib/game/render/assets.js";
-	import { parseSettings } from "#lib/game/sim/settings.js";
+		loadAssets,
+		parseSettings,
+	} from "#lib/game/index.js";
 	import { logger } from "#lib/logger.js";
 	import { page } from "$app/state";
 	import PixiOverlay from "./PixiOverlay.svelte";

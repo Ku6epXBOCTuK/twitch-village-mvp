@@ -4,11 +4,11 @@
 	import ClipCard from "#lib/components/frames/ClipCard.svelte";
 	import FrameClipPanel from "#lib/components/frames/FrameClipPanel.svelte";
 	import FrameNav from "#lib/components/frames/FrameNav.svelte";
-	import { loadAnimals } from "#lib/game/render/assets.js";
 	import {
 		ANIMAL_ANIMATION_SPEED,
 		ANIMAL_KINDS,
-	} from "#lib/game/sim/animals.js";
+		loadAnimals,
+	} from "#lib/game/index.js";
 	import "../../../lib/styles/debug-page.css";
 
 	type Animals = Awaited<ReturnType<typeof loadAnimals>>;

@@ -4,8 +4,10 @@
 	import ClipCard from "#lib/components/frames/ClipCard.svelte";
 	import FrameClipPanel from "#lib/components/frames/FrameClipPanel.svelte";
 	import FrameNav from "#lib/components/frames/FrameNav.svelte";
-	import { loadPlayerTextures } from "#lib/game/render/assets.js";
-	import { PLAYER_ANIMATION_SPEED } from "#lib/game/sim/player.js";
+	import {
+		loadPlayerTextures,
+		PLAYER_ANIMATION_SPEED,
+	} from "#lib/game/index.js";
 	import "../../../lib/styles/debug-page.css";
 
 	type PlayerTextures = Awaited<ReturnType<typeof loadPlayerTextures>>["side"];

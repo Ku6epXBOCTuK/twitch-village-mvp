@@ -6,7 +6,14 @@ export {
 	type SessionApp,
 	type SessionPlatform,
 } from "./bootstrap/session/index.js";
-export type { GameAssets } from "./render/assets.js";
+export {
+	type GameAssets,
+	loadAnimals,
+	loadAssets,
+	loadPlayerSheet,
+	loadPlayerTextures,
+} from "./render/assets.js";
+export { frameToDataUrl } from "./render/framePreview.js";
 export {
 	createRenderContext,
 	type RenderApp,
@@ -31,7 +38,13 @@ export {
 	type ViewportPort,
 	type WorldPort,
 } from "./runtime/context.js";
+export { ANIMAL_ANIMATION_SPEED, ANIMAL_KINDS } from "./sim/animals.js";
 export { createGameCore, type GameCore } from "./sim/core.js";
+export {
+	PLAYER_ACTION_ANIMATION_SPEED,
+	PLAYER_ANIMATION_SPEED,
+} from "./sim/player.js";
+export { parseSettings } from "./sim/settings.js";
 export type {
 	System,
 	SystemFactory,

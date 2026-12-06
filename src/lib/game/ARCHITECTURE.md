@@ -27,6 +27,13 @@ by `dependency-cruiser` (`pnpm run lint:arch`, included in
 - Cross-layer contracts belong in narrow files (`runtime/ports`,
   `effects/types`, `render/registry`) instead of importing whole owners.
 
+## Public API
+
+Code outside `src/lib/game` imports `#lib/game/index.js` or the curated
+`#lib/game/sim/tiles/index.js` barrel. `lint:arch` reports other game modules
+imported from outside the game. A new public entry point requires updating
+`GAME_ENTRY` in `.dependency-cruiser.cjs` together with the barrel.
+
 ## Checks
 
 ```sh

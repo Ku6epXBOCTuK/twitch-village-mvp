@@ -2,12 +2,14 @@
 	import { onMount } from "svelte";
 	import { ACTION_TOOLS } from "#lib/assets/frame-groups.js";
 	import { PLAYER_SHEET } from "#lib/assets/sheets.js";
-	import type { PlayerAction } from "#lib/domain/player-actions.js";
 	import ClipCard from "#lib/components/frames/ClipCard.svelte";
 	import FrameClipPanel from "#lib/components/frames/FrameClipPanel.svelte";
 	import FrameNav from "#lib/components/frames/FrameNav.svelte";
-	import { loadPlayerTextures } from "#lib/game/render/assets.js";
-	import { PLAYER_ACTION_ANIMATION_SPEED } from "#lib/game/sim/player.js";
+	import type { PlayerAction } from "#lib/domain/player-actions.js";
+	import {
+		loadPlayerTextures,
+		PLAYER_ACTION_ANIMATION_SPEED,
+	} from "#lib/game/index.js";
 	import "../../../lib/styles/debug-page.css";
 
 	type PlayerSide = Awaited<ReturnType<typeof loadPlayerTextures>>["side"];

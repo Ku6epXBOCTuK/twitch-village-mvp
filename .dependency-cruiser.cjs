@@ -1,4 +1,6 @@
 const SPEC = "\\.(spec|test)\\.ts$";
+const GAME_ENTRY =
+	"^src/lib/game/(index|testing)\\.ts$|^src/lib/game/sim/tiles/index\\.ts$";
 
 module.exports = {
 	forbidden: [
@@ -17,6 +19,14 @@ module.exports = {
 			to: {
 				path: "^src/lib/game/(?!index\\.ts$|testing\\.ts$|sim/|render/|runtime/|effects/|bootstrap/|systems/)",
 			},
+		},
+		{
+			name: "game-public-api-only",
+			severity: "error",
+			comment:
+				"Only game code may depend on game internals; consumers use curated barrels.",
+			from: { path: "^src/", pathNot: "^src/lib/game/" },
+			to: { path: "^src/lib/game/", pathNot: GAME_ENTRY },
 		},
 		{
 			name: "sim-no-pixi",

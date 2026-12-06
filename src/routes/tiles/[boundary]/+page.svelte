@@ -3,20 +3,20 @@
 	import TileGrid from "#lib/components/tiles/TileGrid.svelte";
 	import TileImage from "#lib/components/tiles/TileImage.svelte";
 	import {
-		BOUNDARY_BY_ID,
-		PRESETS_BY_BOUNDARY,
-		TILE_DEFS,
 		autotile,
+		BOUNDARY_BY_ID,
 		borderMask,
 		describeMask,
 		getTileDef,
 		middleTile,
-		tileNumber,
+		PRESETS_BY_BOUNDARY,
 		type TerrainGrid,
+		TILE_DEFS,
+		TILE_REASON_NOTES,
 		type TileId,
+		type TileReason,
+		tileNumber,
 	} from "#lib/game/sim/tiles/index.js";
-	import { TILE_REASON_NOTES } from "#lib/game/sim/tiles/reasons.js";
-	import type { TileReason } from "#lib/game/sim/tiles/types.js";
 	import "../../../lib/styles/debug-page.css";
 
 	let { data } = $props();

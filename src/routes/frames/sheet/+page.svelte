@@ -2,11 +2,11 @@
 	import { onMount } from "svelte";
 	import { ACTION_TOOLS } from "#lib/assets/frame-groups.js";
 	import { PLAYER_SHEET, type PlayerClip } from "#lib/assets/sheets.js";
-	import type { PlayerAction } from "#lib/domain/player-actions.js";
 	import FrameImage from "#lib/components/frames/FrameImage.svelte";
 	import FrameNav from "#lib/components/frames/FrameNav.svelte";
 	import PlayerSheetGrid from "#lib/components/frames/PlayerSheetGrid.svelte";
-	import { loadPlayerSheet } from "#lib/game/render/assets.js";
+	import type { PlayerAction } from "#lib/domain/player-actions.js";
+	import { loadPlayerSheet } from "#lib/game/index.js";
 	import "../../../lib/styles/debug-page.css";
 
 	type Sheet = Awaited<ReturnType<typeof loadPlayerSheet>>;

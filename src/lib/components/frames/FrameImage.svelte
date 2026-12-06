@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Texture } from "pixi.js";
-	import { frameToDataUrl } from "#lib/game/render/framePreview.js";
+	import { frameToDataUrl } from "#lib/game/index.js";
 
 	interface Props {
 		texture: Texture;
