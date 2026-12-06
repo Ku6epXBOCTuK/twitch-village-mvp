@@ -1,10 +1,6 @@
 import type { With } from "miniplex";
 import type { LevelPort, WorldPort } from "../../runtime/ports.js";
-import {
-	CAMPFIRE_POSITION,
-	CHOP_STANDOFF,
-	WORK_POINT_GROUPS,
-} from "../config.js";
+import { CAMPFIRE_POSITION, CHOP_STANDOFF } from "../config.js";
 import { physicalSizeOf } from "../geometry.js";
 import type {
 	DynamicTargetKind,
@@ -26,7 +22,7 @@ interface FixedSpec {
 
 interface PointsSpec {
 	kind: "points";
-	points: readonly Position[];
+	points: (ctx: WorkTargetPort) => readonly Position[];
 }
 
 interface NearestSpec {
@@ -94,23 +90,25 @@ function pickTreeTarget(
 	let fallback: { position: Position; claimId: string } | undefined;
 	let fallbackBest = Infinity;
 
-	for (const tree of ctx.level.forest) {
-		const claimId = `tree:${tree.x}:${tree.y}`;
+	for (const tree of ctx.level.surfaces) {
+		if (tree.kind !== "tree") continue;
+		const { x, y } = tree.position;
+		const claimId = `tree:${x}:${y}`;
 		const distance = Math.hypot(
-			tree.x - (entity.position?.x ?? 0),
-			tree.y - (entity.position?.y ?? 0),
+			x - (entity.position?.x ?? 0),
+			y - (entity.position?.y ?? 0),
 		);
 		if (worker.lastClaimId === claimId) continue;
 		if (claimed.has(claimId)) {
 			if (distance < fallbackBest) {
 				fallbackBest = distance;
-				fallback = { position: { x: tree.x, y: tree.y }, claimId };
+				fallback = { position: { x, y }, claimId };
 			}
 			continue;
 		}
 		if (distance < best) {
 			best = distance;
-			nearest = { x: tree.x, y: tree.y };
+			nearest = { x, y };
 			nearestClaimId = claimId;
 		}
 	}
@@ -138,11 +136,14 @@ const TARGET_SPECS: Record<
 	Exclude<WorkTargetKind, DynamicTargetKind>,
 	TargetSpec
 > = {
-	bed: { kind: "points", points: WORK_POINT_GROUPS.bed },
-	quarry: { kind: "points", points: WORK_POINT_GROUPS.quarry },
+	bed: { kind: "points", points: (ctx) => ctx.level.workPoints.bed },
+	quarry: { kind: "points", points: (ctx) => ctx.level.workPoints.quarry },
 	tree: { kind: "nearest", pick: pickTreeTarget },
 	campfire: { kind: "fixed", position: CAMPFIRE_POSITION },
-	fishing_spot: { kind: "points", points: WORK_POINT_GROUPS.fishing_spot },
+	fishing_spot: {
+		kind: "points",
+		points: (ctx) => ctx.level.workPoints.fishing_spot,
+	},
 };
 
 function isDynamicTargetKind(kind: WorkTargetKind): kind is DynamicTargetKind {
@@ -166,7 +167,7 @@ export function resolveWorkTarget(
 	const claimed = claimedIds(ctx, entity, phase.target);
 	const target =
 		spec.kind === "points"
-			? pickPointsTarget(phase.target, spec.points, worker, claimed)
+			? pickPointsTarget(phase.target, spec.points(ctx), worker, claimed)
 			: spec.pick(ctx, entity, worker, claimed);
 	if (target?.claimId) worker.targetRef = target;
 	return target;

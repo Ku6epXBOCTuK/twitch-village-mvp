@@ -1,6 +1,6 @@
 import { Container, RenderTexture, Sprite, type Texture } from "pixi.js";
-import { FISHING_POINTS } from "../../sim/config.js";
 import { autotile, TILE_SIZE } from "../../sim/tiles/index.js";
+import type { Position, WorkSurfaceKind } from "../../sim/types.js";
 import type { RenderSystemFactory, System } from "./types.js";
 
 export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
@@ -34,42 +34,37 @@ export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
 	const bakedMap = new Sprite(texture);
 	ctx.render.layers.world.addChildAt(bakedMap, 0);
 
-	const forestLayer = new Container();
-	forestLayer.sortableChildren = false;
-	for (const tree of ctx.game.level.forest) {
-		const texture =
-			tree.kind === "large"
-				? ctx.render.assets.trees.large
-				: ctx.render.assets.trees.small[tree.frame];
-		const sprite = new Sprite(texture);
+	const surfaceTextures: Record<WorkSurfaceKind, Texture[]> = {
+		tree: [ctx.render.assets.trees.large, ...ctx.render.assets.trees.small],
+		quarry: ctx.render.assets.props.ore,
+		bed: [ctx.render.assets.props.farmSoil],
+		fishing_spot: [ctx.render.assets.props.bridgeWood],
+	};
+	const surfaceLayer = new Container();
+	for (const surface of ctx.game.level.surfaces) {
+		const textures = surfaceTextures[surface.kind];
+		const sprite = new Sprite(textures[surface.variant % textures.length]);
 		sprite.anchor.set(0.5, 1);
-		sprite.position.set(tree.x, tree.y);
-		sprite.scale.set(tree.scale);
-		sprite.zIndex = tree.y;
+		sprite.position.set(surface.position.x, surface.position.y);
+		sprite.scale.set(surface.scale);
+		sprite.zIndex = surface.position.y;
 		sprite.roundPixels = true;
-		forestLayer.addChild(sprite);
+		surfaceLayer.addChild(sprite);
 	}
-	forestLayer.sortChildren();
-	ctx.render.layers.world.addChildAt(forestLayer, 1);
+	surfaceLayer.sortChildren();
+	ctx.render.layers.world.addChildAt(surfaceLayer, 1);
 
 	const propsLayer = new Container();
-	const placeProp = (texture: Texture, x: number, y: number) => {
+	const placeProp = (texture: Texture, position: Position) => {
 		const sprite = new Sprite(texture);
 		sprite.anchor.set(0.5, 1);
-		sprite.position.set(x, y);
+		sprite.position.set(position.x, position.y);
 		sprite.roundPixels = true;
 		propsLayer.addChild(sprite);
 	};
-	for (const point of FISHING_POINTS) {
-		placeProp(ctx.render.assets.props.bridgeWood, point.x, point.y);
-	}
 	for (const source of ctx.game.level.resourceSources) {
 		if (source.kind === "well") {
-			placeProp(
-				ctx.render.assets.props.well,
-				source.position.x,
-				source.position.y,
-			);
+			placeProp(ctx.render.assets.props.well, source.position);
 		}
 	}
 	ctx.render.layers.world.addChildAt(propsLayer, 2);
@@ -79,7 +74,7 @@ export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
 	system.dispose = () => {
 		bakedMap.destroy();
 		texture.destroy(true);
-		forestLayer.destroy({ children: true });
+		surfaceLayer.destroy({ children: true });
 		propsLayer.destroy({ children: true });
 	};
 

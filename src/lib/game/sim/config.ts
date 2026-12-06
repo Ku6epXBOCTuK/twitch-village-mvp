@@ -3,8 +3,9 @@ import {
 	PLAYER_ACTIONS,
 	type PlayerAction,
 } from "#lib/domain/player-actions.js";
+import type { PlacementArea } from "./tiles/placement.js";
 import { TILE_SIZE } from "./tiles/types.js";
-import type { Position, WorkPointKind } from "./types.js";
+import type { Position, WorkPointKind, WorkSurfaceKind } from "./types.js";
 
 export {
 	BACKGROUND_STRIP_HEIGHT,
@@ -27,28 +28,76 @@ export const WALK_MAX_TURN_TIME = 4;
 
 export const WORK_WALK_SPEED = 90;
 export const WORK_ARRIVE_DISTANCE = 4;
-export const BED_POINTS: Position[] = [
-	{ x: 1628, y: 748 },
-	{ x: 1688, y: 748 },
-	{ x: 1748, y: 748 },
-	{ x: 1628, y: 808 },
-	{ x: 1688, y: 808 },
-	{ x: 1748, y: 808 },
-];
-export const QUARRY_POINTS: Position[] = [
-	{ x: 1628, y: 1088 },
-	{ x: 1688, y: 1088 },
-	{ x: 1748, y: 1088 },
-	{ x: 1628, y: 1148 },
-	{ x: 1688, y: 1148 },
-	{ x: 1748, y: 1148 },
-];
-export const FISHING_POINTS: Position[] = [{ x: 2304, y: 928 }];
+interface SurfaceFields {
+	readonly seed: number;
+	readonly variants: number;
+	readonly scaleMin: number;
+	readonly scaleMax: number;
+	readonly pointGroup?: WorkPointKind;
+}
 
-export const WORK_POINT_GROUPS: Record<WorkPointKind, Position[]> = {
-	bed: BED_POINTS,
-	quarry: QUARRY_POINTS,
-	fishing_spot: FISHING_POINTS,
+export type WorkSurfaceSpec = SurfaceFields &
+	(
+		| { readonly layout: "scatter"; readonly area: PlacementArea }
+		| { readonly layout: "grid"; readonly area: PlacementArea }
+		| { readonly layout: "fixed"; readonly positions: readonly Position[] }
+	);
+
+export const WORK_SURFACES: Record<WorkSurfaceKind, WorkSurfaceSpec> = {
+	tree: {
+		layout: "scatter",
+		area: {
+			origin: { x: 3 * TILE_SIZE, y: 7.5 * TILE_SIZE },
+			columns: 12,
+			rows: 8,
+			step: 3.5 * TILE_SIZE,
+			jitter: 0.6 * TILE_SIZE,
+			skipChance: 0.12,
+			edgeSkipChance: 0.4,
+		},
+		seed: 0x466f7265,
+		variants: 3,
+		scaleMin: 1,
+		scaleMax: 1.4,
+	},
+	quarry: {
+		layout: "scatter",
+		area: {
+			origin: { x: 1500, y: 960 },
+			columns: 3,
+			rows: 2,
+			step: 60,
+			jitter: 20,
+		},
+		seed: 0x0f7265,
+		variants: 3,
+		scaleMin: 3,
+		scaleMax: 3,
+		pointGroup: "quarry",
+	},
+	bed: {
+		layout: "grid",
+		area: {
+			origin: { x: 1500, y: 620 },
+			columns: 3,
+			rows: 2,
+			step: 60,
+		},
+		seed: 0,
+		variants: 1,
+		scaleMin: 4,
+		scaleMax: 4,
+		pointGroup: "bed",
+	},
+	fishing_spot: {
+		layout: "fixed",
+		positions: [{ x: 2304, y: 928 }],
+		seed: 0,
+		variants: 1,
+		scaleMin: 1,
+		scaleMax: 1,
+		pointGroup: "fishing_spot",
+	},
 };
 export const WATER_SOURCE_POSITION: Position = { x: 2368, y: 928 };
 export const WELL_POSITION: Position = { x: 1520, y: 928 };

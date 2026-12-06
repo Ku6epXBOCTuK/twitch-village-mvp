@@ -5,7 +5,12 @@ import {
 	type TerrainGrid,
 	TILE_SIZE,
 } from "../../sim/tiles/index.js";
-import type { ResourceSourceInstance } from "../../sim/types.js";
+import type {
+	Position,
+	ResourceSourceInstance,
+	WorkSurfaceKind,
+} from "../../sim/types.js";
+import { generateWorkSurfaces } from "../../sim/work-surfaces.js";
 import { makeGameAssets, makeGameRuntime } from "../../testing.js";
 import type { GameAssets } from "../assets.js";
 import { createRenderContext } from "../render-context.js";
@@ -19,7 +24,19 @@ interface RenderCall {
 
 interface ContextOptions {
 	resourceSources?: readonly ResourceSourceInstance[];
-	wellTexture?: Texture;
+	positions?: Partial<Record<WorkSurfaceKind, readonly Position[]>>;
+	trees?: GameAssets["trees"];
+	props?: Partial<GameAssets["props"]>;
+}
+
+function makeProps(overrides: Partial<GameAssets["props"]> = {}) {
+	return {
+		bridgeWood: Texture.EMPTY,
+		well: Texture.EMPTY,
+		farmSoil: Texture.EMPTY,
+		ore: [Texture.EMPTY],
+		...overrides,
+	};
 }
 
 function context(terrain: TerrainGrid, options: ContextOptions = {}) {
@@ -28,13 +45,19 @@ function context(terrain: TerrainGrid, options: ContextOptions = {}) {
 		const call = args[0] as { container: Container };
 		tileCounts.push(call.container.children.length);
 	});
+	const { surfaces, workPoints } = generateWorkSurfaces(
+		terrain,
+		{ x: 0, y: 0 },
+		options.positions,
+	);
 	const ctx = createRenderContext(
 		makeGameRuntime([], {
 			level: {
 				terrain,
-				forest: [],
+				surfaces,
 				resourceSources: options.resourceSources ?? [],
 				restSources: [],
+				workPoints,
 			},
 		}),
 		{
@@ -44,14 +67,24 @@ function context(terrain: TerrainGrid, options: ContextOptions = {}) {
 					{},
 					{ get: () => Texture.EMPTY },
 				) as GameAssets["tiles"],
-				props: {
-					bridgeWood: Texture.EMPTY,
-					well: options.wellTexture ?? Texture.EMPTY,
+				trees: options.trees ?? {
+					large: Texture.EMPTY,
+					small: [Texture.EMPTY],
 				},
+				props: makeProps(options.props),
 			}),
 		},
 	);
 	return { ctx, render, tileCounts };
+}
+
+function spritesIn(container: Container): Sprite[] {
+	const sprites: Sprite[] = [];
+	for (const child of container.children) {
+		if (child instanceof Sprite) sprites.push(child);
+		else sprites.push(...spritesIn(child));
+	}
+	return sprites;
 }
 
 describe("map render", () => {
@@ -107,22 +140,53 @@ describe("map render", () => {
 					yields: [{ resource: "bucket_of_water", extractionCost: 0 }],
 				},
 			],
-			wellTexture: Texture.WHITE,
+			props: { well: Texture.WHITE },
 		});
 
 		const system = createMapRenderSystem(ctx);
-		const propsLayer = ctx.render.layers.world.children[2] as Container;
-		const well = propsLayer.children.find(
+		const well = spritesIn(ctx.render.layers.world).find(
 			(child) => child.x === position.x && child.y === position.y,
-		) as Sprite;
+		);
 
-		expect(well).toBeInstanceOf(Sprite);
-		expect(well.texture).toBe(Texture.WHITE);
-		expect(well.anchor.x).toBe(0.5);
-		expect(well.anchor.y).toBe(1);
+		expect(well?.texture).toBe(Texture.WHITE);
+		expect(well?.anchor.x).toBe(0.5);
+		expect(well?.anchor.y).toBe(1);
 
 		system.dispose?.();
-		expect(well.destroyed).toBe(true);
+		expect(well?.destroyed).toBe(true);
+	});
+
+	it("renders a sprite for every work surface", () => {
+		const treeTexture = new Texture({ source: Texture.WHITE.source });
+		const oreTexture = new Texture({ source: Texture.WHITE.source });
+		const soilTexture = new Texture({ source: Texture.WHITE.source });
+		const tree = { x: 100, y: 200 };
+		const ore = { x: 300, y: 400 };
+		const bed = { x: 500, y: 600 };
+		const { ctx } = context(createDefaultTerrain(), {
+			positions: { tree: [tree], quarry: [ore], bed: [bed] },
+			trees: { large: treeTexture, small: [] },
+			props: { farmSoil: soilTexture, ore: [oreTexture] },
+		});
+
+		const system = createMapRenderSystem(ctx);
+		const sprites = spritesIn(ctx.render.layers.world);
+		const at = (position: { x: number; y: number }) =>
+			sprites.find((child) => child.x === position.x && child.y === position.y);
+
+		const treeSprite = at(tree);
+		expect(treeSprite?.texture).toBe(treeTexture);
+		const oreSprite = at(ore);
+		expect(oreSprite?.texture).toBe(oreTexture);
+		expect(oreSprite?.scale.x).toBe(3);
+		const bedSprite = at(bed);
+		expect(bedSprite?.texture).toBe(soilTexture);
+		expect(bedSprite?.scale.x).toBe(4);
+
+		system.dispose?.();
+		expect(treeSprite?.destroyed).toBe(true);
+		expect(oreSprite?.destroyed).toBe(true);
+		expect(bedSprite?.destroyed).toBe(true);
 	});
 
 	it("releases the baked texture on dispose", () => {

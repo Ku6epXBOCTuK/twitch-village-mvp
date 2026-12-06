@@ -9,9 +9,7 @@ import {
 	createViewportController,
 } from "#lib/game/runtime/context.js";
 import {
-	BED_POINTS,
 	CAMPFIRE_POSITION,
-	QUARRY_POINTS,
 	WELL_POSITION,
 	WORK_DURATION,
 	WORK_FETCH_WATER_DURATION,
@@ -32,6 +30,10 @@ import { makeGameAssets } from "#lib/game/testing.js";
 function makeLevel() {
 	return createLevel(createDefaultTerrain(), { x: 0, y: 0 });
 }
+
+const WORK_POINTS = makeLevel().workPoints;
+const BED_POINTS = WORK_POINTS.bed;
+const QUARRY_POINTS = WORK_POINTS.quarry;
 
 function makeCore() {
 	const ctx = createGameRuntime({

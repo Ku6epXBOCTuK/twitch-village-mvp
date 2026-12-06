@@ -1,10 +1,6 @@
 import type { With } from "miniplex";
 import type { LevelPort, WorldPort } from "../../runtime/ports.js";
-import {
-	WORK_ARRIVE_DISTANCE,
-	WORK_POINT_GROUPS,
-	WORKER_MAX_STAMINA,
-} from "../config.js";
+import { WORK_ARRIVE_DISTANCE, WORKER_MAX_STAMINA } from "../config.js";
 import { applyInventoryEffect, canApplyInventoryEffect } from "../inventory.js";
 import type {
 	Entity,
@@ -58,7 +54,7 @@ function applyEffects(entity: Entity, worker: Worker, phase: WorkPhase) {
 	}
 }
 
-function advance(worker: Worker, recipe: JobRecipe) {
+function advance(ctx: WorkSystemPort, worker: Worker, recipe: JobRecipe) {
 	const sub = worker.subroutine;
 	if (sub) {
 		if (sub.index + 1 < sub.phases.length) {
@@ -79,7 +75,7 @@ function advance(worker: Worker, recipe: JobRecipe) {
 	const pointKind = nextPointKind[recipe.nextTarget];
 	if (pointKind) {
 		worker.pointIndex =
-			(worker.pointIndex + 1) % WORK_POINT_GROUPS[pointKind].length;
+			(worker.pointIndex + 1) % ctx.level.workPoints[pointKind].length;
 	}
 	worker.stamina = Math.max(0, worker.stamina - (recipe.staminaCost ?? 1));
 }
@@ -186,7 +182,7 @@ export const createWorkSystem: SystemFactory<WorkSystemPort> = (ctx) => {
 			if (worker.timer > 0) continue;
 
 			applyEffects(entity, worker, phase);
-			advance(worker, recipe);
+			advance(ctx, worker, recipe);
 			beginPhase(ctx, entity, worker);
 		}
 	};

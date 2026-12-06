@@ -36,6 +36,8 @@ export const ASSETS = {
 	props: {
 		bridgeWood: "local-assets/Cute_Fantasy/Tiles/Bridge/Bridge_Wood.png",
 		well: "local-assets/Cute_Fantasy/Outdoor decoration/Well.png",
+		farmSoil: "local-assets/Cute_Fantasy/Tiles/FarmLand/FarmLand_Tile.png",
+		ore: "local-assets/Cute_Fantasy/Outdoor decoration/Ores.png",
 	},
 } as const;
 

@@ -62,6 +62,8 @@ export type WorkTargetKind =
 export type DynamicTargetKind = "resource_source" | "rest_source";
 export type StaticTargetKind = Exclude<WorkTargetKind, DynamicTargetKind>;
 export type WorkPointKind = "bed" | "quarry" | "fishing_spot";
+export type WorkPointGroups = Record<WorkPointKind, readonly Position[]>;
+export type WorkSurfaceKind = "tree" | "quarry" | "bed" | "fishing_spot";
 
 export interface StaminaEffect {
 	restore: "full";

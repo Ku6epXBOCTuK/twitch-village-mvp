@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { makeEntity, makeGameLevel, makeGameRuntime } from "../../testing.js";
 import {
-	BED_POINTS,
 	CAMPFIRE_POSITION,
 	CHOP_STANDOFF,
-	FISHING_POINTS,
-	QUARRY_POINTS,
 	VIEWER_HEIGHT,
 	VIEWER_WIDTH,
 	WELL_POSITION,
@@ -23,6 +20,11 @@ import type {
 } from "../types.js";
 import { JOB_RECIPES } from "../work/recipes.js";
 import { createWorkSystem } from "./work.js";
+
+const WORK_POINTS = makeGameLevel().workPoints;
+const BED_POINTS = WORK_POINTS.bed;
+const QUARRY_POINTS = WORK_POINTS.quarry;
+const FISHING_POINTS = WORK_POINTS.fishing_spot;
 
 function workerEntity(kind: WorkKind, overrides: Partial<Entity> = {}): Entity {
 	return makeEntity({
@@ -148,10 +150,12 @@ describe("work system", () => {
 			position: { x: 1050, y: 700 },
 		});
 		const ctx = makeGameRuntime([first, second], {
-			level: makeGameLevel([
-				{ x: 1150, y: 700, kind: "small", frame: 0, scale: 1 },
-				{ x: 1250, y: 740, kind: "small", frame: 0, scale: 1 },
-			]),
+			level: makeGameLevel({
+				tree: [
+					{ x: 1150, y: 700 },
+					{ x: 1250, y: 740 },
+				],
+			}),
 		});
 		const system = createWorkSystem(ctx);
 
@@ -165,13 +169,7 @@ describe("work system", () => {
 	});
 
 	it("falls back deterministically when trees are exhausted", () => {
-		const tree = {
-			x: 1150,
-			y: 700,
-			kind: "small" as const,
-			frame: 0,
-			scale: 1,
-		};
+		const tree = { x: 1150, y: 700 };
 		const first = workerEntity("chop", { position: { x: 1050, y: 700 } });
 		const second = workerEntity("chop", {
 			viewer: {
@@ -183,7 +181,7 @@ describe("work system", () => {
 			position: { x: 1050, y: 700 },
 		});
 		const ctx = makeGameRuntime([first, second], {
-			level: makeGameLevel([tree]),
+			level: makeGameLevel({ tree: [tree] }),
 		});
 		const system = createWorkSystem(ctx);
 
@@ -209,6 +207,17 @@ describe("work system", () => {
 
 		expect(miner.worker?.target).toEqual(QUARRY_POINTS[0]);
 		expect(planter.worker?.target).toEqual(BED_POINTS[0]);
+	});
+
+	it("walks to the bed supplied by the level surfaces", () => {
+		const bed = { x: 420, y: 240 };
+		const entity = workerEntity("plant");
+		const level = makeGameLevel({ bed: [bed] });
+		const system = createWorkSystem(makeGameRuntime([entity], { level }));
+
+		system(0.016);
+
+		expect(entity.walker?.target).toEqual(bed);
 	});
 
 	it("fetches water before watering the same point and moves on", () => {
@@ -255,10 +264,7 @@ describe("work system", () => {
 			inventory: { items: {} },
 		});
 		const ctx = makeGameRuntime([entity], {
-			level: makeGameLevel([
-				{ ...firstTree, kind: "small", frame: 0, scale: 1 },
-				{ ...secondTree, kind: "small", frame: 0, scale: 1 },
-			]),
+			level: makeGameLevel({ tree: [firstTree, secondTree] }),
 		});
 		const system = createWorkSystem(ctx);
 		system(0.016);
@@ -293,7 +299,7 @@ describe("work system", () => {
 			position: { x: tree.x - 8, y: tree.y },
 		});
 		const ctx = makeGameRuntime([entity], {
-			level: makeGameLevel([{ ...tree, kind: "small", frame: 0, scale: 1 }]),
+			level: makeGameLevel({ tree: [tree] }),
 		});
 
 		createWorkSystem(ctx)(0.016);
@@ -311,7 +317,7 @@ describe("work system", () => {
 			position: { x: tree.x + 8, y: tree.y },
 		});
 		const ctx = makeGameRuntime([entity], {
-			level: makeGameLevel([{ ...tree, kind: "small", frame: 0, scale: 1 }]),
+			level: makeGameLevel({ tree: [tree] }),
 		});
 
 		createWorkSystem(ctx)(0.016);
@@ -456,7 +462,7 @@ describe("work system", () => {
 		});
 		const system = createWorkSystem(
 			makeGameRuntime([entity], {
-				level: makeGameLevel([], [well, river]),
+				level: makeGameLevel({}, [well, river]),
 			}),
 		);
 
@@ -487,7 +493,7 @@ describe("work system", () => {
 		});
 		const system = createWorkSystem(
 			makeGameRuntime([entity], {
-				level: makeGameLevel([], [farWell, nearWell]),
+				level: makeGameLevel({}, [farWell, nearWell]),
 			}),
 		);
 
@@ -511,7 +517,7 @@ describe("work system", () => {
 		});
 		const system = createWorkSystem(
 			makeGameRuntime([entity], {
-				level: makeGameLevel([], [well]),
+				level: makeGameLevel({}, [well]),
 			}),
 		);
 
@@ -636,7 +642,7 @@ describe("work system", () => {
 		});
 		const system = createWorkSystem(
 			makeGameRuntime([entity], {
-				level: makeGameLevel([], [], [far, near]),
+				level: makeGameLevel({}, [], [far, near]),
 			}),
 		);
 

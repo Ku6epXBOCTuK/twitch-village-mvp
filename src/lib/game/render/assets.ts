@@ -6,8 +6,8 @@ import {
 	PLAYER_LAYER_PATHS,
 	PLAYER_SHEET,
 	PLAYER_VIEWS,
-	playerClips,
 	type PlayerView,
+	playerClips,
 } from "#lib/assets/sheets.js";
 import {
 	PLAYER_ACTION_IDS,
@@ -19,6 +19,13 @@ import { ALL_TILES, TILE_SIZE, type TileId } from "../sim/tiles/index.js";
 
 const SMALL_TREE_WIDTH = 32;
 const SMALL_TREE_HEIGHT = 48;
+const FARM_SOIL_FRAME = { x: 0, y: 0, width: 16, height: 16 };
+const ORE_FRAMES = [0, 1, 2].map((row) => ({
+	x: 0,
+	y: row * 16,
+	width: 16,
+	height: 16,
+}));
 
 export interface PlayerTextures {
 	idle: Texture[];
@@ -31,13 +38,29 @@ export interface GameAssets {
 	animals: Record<AnimalKind, Texture[]>;
 	tiles: Record<TileId, Texture>;
 	trees: { large: Texture; small: Texture[] };
-	props: { bridgeWood: Texture; well: Texture };
+	props: {
+		bridgeWood: Texture;
+		well: Texture;
+		farmSoil: Texture;
+		ore: Texture[];
+	};
 }
 
 async function loadTexture(path: AssetPath): Promise<Texture> {
 	const texture = await Assets.load<Texture>(asset(path));
 	texture.source.scaleMode = "nearest";
 	return texture;
+}
+
+async function loadPropFrame(
+	path: AssetPath,
+	frame: { x: number; y: number; width: number; height: number },
+): Promise<Texture> {
+	const base = await loadTexture(path);
+	return new Texture({
+		source: base.source,
+		frame: new Rectangle(frame.x, frame.y, frame.width, frame.height),
+	});
 }
 
 interface PlayerSources {
@@ -242,11 +265,15 @@ export async function loadTrees(): Promise<GameAssets["trees"]> {
 }
 
 export async function loadProps(): Promise<GameAssets["props"]> {
-	const [bridgeWood, well] = await Promise.all([
+	const [bridgeWood, well, farmSoil, ore] = await Promise.all([
 		loadTexture(ASSETS.props.bridgeWood),
 		loadTexture(ASSETS.props.well),
+		loadPropFrame(ASSETS.props.farmSoil, FARM_SOIL_FRAME),
+		Promise.all(
+			ORE_FRAMES.map((frame) => loadPropFrame(ASSETS.props.ore, frame)),
+		),
 	]);
-	return { bridgeWood, well };
+	return { bridgeWood, well, farmSoil, ore };
 }
 
 export async function loadAssets(): Promise<GameAssets> {

@@ -16,15 +16,17 @@ import {
 	type GameSettingsOverrides,
 	resolveSettings,
 } from "./settings.js";
-import type { ForestTree } from "./tiles/forest.js";
-import { createRng, generateMap } from "./tiles/index.js";
+import { createDefaultTerrain, createRng, generateMap } from "./tiles/index.js";
 import type {
 	BodyEntity,
 	Entity,
+	Position,
 	ResourceSourceInstance,
 	RestSourceInstance,
 	Size,
+	WorkSurfaceKind,
 } from "./types.js";
+import { generateWorkSurfaces } from "./work-surfaces.js";
 
 export function makeEntity(overrides: Partial<Entity> = {}): BodyEntity {
 	return {
@@ -37,15 +39,21 @@ export function makeEntity(overrides: Partial<Entity> = {}): BodyEntity {
 }
 
 export function makeGameLevel(
-	forest: readonly ForestTree[] = [],
+	positionsByKind: Partial<Record<WorkSurfaceKind, readonly Position[]>> = {},
 	resourceSources: readonly ResourceSourceInstance[] = createDefaultResourceSources(),
 	restSources: readonly RestSourceInstance[] = createDefaultRestSources(),
 ): GameLevel {
+	const { surfaces, workPoints } = generateWorkSurfaces(
+		createDefaultTerrain(),
+		{ x: 0, y: 0 },
+		positionsByKind,
+	);
 	return {
 		terrain: generateMap(16, 16, createRng(1)),
-		forest,
+		surfaces,
 		resourceSources,
 		restSources,
+		workPoints,
 	};
 }
 

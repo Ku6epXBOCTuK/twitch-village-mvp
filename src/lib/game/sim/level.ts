@@ -4,19 +4,24 @@ import {
 	WELL_POSITION,
 	WORK_CAMPFIRE_DURATION,
 } from "./config.js";
-import { type ForestTree, generateForest } from "./tiles/forest.js";
 import type { TerrainGrid } from "./tiles/types.js";
 import type {
 	Position,
 	ResourceSourceInstance,
 	RestSourceInstance,
+	WorkPointGroups,
 } from "./types.js";
+import {
+	generateWorkSurfaces,
+	type WorkSurfaceInstance,
+} from "./work-surfaces.js";
 
 export interface GameLevel {
 	readonly terrain: TerrainGrid;
-	readonly forest: readonly ForestTree[];
+	readonly surfaces: readonly WorkSurfaceInstance[];
 	readonly resourceSources: readonly ResourceSourceInstance[];
 	readonly restSources: readonly RestSourceInstance[];
+	readonly workPoints: WorkPointGroups;
 }
 
 export function createDefaultResourceSources(): ResourceSourceInstance[] {
@@ -48,15 +53,12 @@ export function createDefaultRestSources(): RestSourceInstance[] {
 }
 
 export function createLevel(terrain: TerrainGrid, origin: Position): GameLevel {
+	const { surfaces, workPoints } = generateWorkSurfaces(terrain, origin);
 	return {
 		terrain,
-		forest: generateForest(
-			{ width: terrain.width, height: terrain.height },
-			origin,
-			undefined,
-			terrain,
-		),
+		surfaces,
 		resourceSources: createDefaultResourceSources(),
 		restSources: createDefaultRestSources(),
+		workPoints,
 	};
 }

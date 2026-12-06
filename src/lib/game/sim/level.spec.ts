@@ -9,7 +9,9 @@ describe("createLevel", () => {
 		const level = createLevel(terrain, { x: 0, y: 0 });
 
 		expect(level.terrain).toBe(terrain);
-		expect(level.forest.length).toBeGreaterThan(40);
+		expect(
+			level.surfaces.filter((item) => item.kind === "tree").length,
+		).toBeGreaterThan(40);
 	});
 
 	it("provides a well source next to the campfire", () => {
@@ -22,9 +24,24 @@ describe("createLevel", () => {
 		});
 	});
 
+	it("derives work points from the generated surfaces", () => {
+		const level = createLevel(createDefaultTerrain(), { x: 0, y: 0 });
+		const positions = (kind: "tree" | "quarry" | "bed") =>
+			level.surfaces
+				.filter((item) => item.kind === kind)
+				.map((item) => item.position);
+
+		expect(level.workPoints.bed).toEqual(positions("bed"));
+		expect(level.workPoints.quarry).toEqual(positions("quarry"));
+	});
+
 	it("uses the terrain size as the forest bounds", () => {
 		const terrain = generateMap(4, 4, createRng(1));
 
-		expect(createLevel(terrain, { x: 0, y: 0 }).forest).toHaveLength(0);
+		expect(
+			createLevel(terrain, { x: 0, y: 0 }).surfaces.filter(
+				(item) => item.kind === "tree",
+			),
+		).toHaveLength(0);
 	});
 });

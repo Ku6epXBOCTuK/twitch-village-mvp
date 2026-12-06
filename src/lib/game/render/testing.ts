@@ -75,6 +75,7 @@ export function makeGameAssets(
 	options: {
 		textures?: Texture[];
 		tiles?: GameAssets["tiles"];
+		trees?: GameAssets["trees"];
 		props?: GameAssets["props"];
 	} = {},
 ): GameAssets {
@@ -99,10 +100,12 @@ export function makeGameAssets(
 			sheep: textures,
 		},
 		tiles: options.tiles ?? ({} as GameAssets["tiles"]),
-		trees: { large: Texture.EMPTY, small: textures },
+		trees: options.trees ?? { large: Texture.EMPTY, small: textures },
 		props: options.props ?? {
 			bridgeWood: Texture.EMPTY,
 			well: Texture.EMPTY,
+			farmSoil: Texture.EMPTY,
+			ore: [Texture.EMPTY],
 		},
 	};
 }
