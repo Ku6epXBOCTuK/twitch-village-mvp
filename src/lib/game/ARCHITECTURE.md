@@ -8,8 +8,8 @@ by `dependency-cruiser` (`pnpm run lint:arch`, included in
 
 | Layer        | Responsibility                                                                                                             | May depend on                                                                       | Must not depend on                                                              |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `runtime/`   | Shared ports and runtime infrastructure (`GameRuntime`, viewport controller, clock/rng/text ports, easing).                | `#lib/domain/*`, std/lib packages                                                   | `sim/`, `render/`, `effects/`, `bootstrap/`, `pixi.js`, chat/server/persistence |
-| `sim/`       | Simulation/domain: world state, ECS logic, rules, data, logic systems.                                                     | `runtime/`, `#lib/domain/*`, std/lib packages                                       | `render/`, `effects/`, `bootstrap/`, `pixi.js`, chat/server/persistence         |
+| `runtime/`   | Shared infrastructure ports and helpers (viewport controller, layout, clock/rng/text ports, easing).                       | `#lib/domain/*`, std/lib packages                                                   | `sim/`, `render/`, `effects/`, `bootstrap/`, `pixi.js`, chat/server/persistence |
+| `sim/`       | Simulation/domain: world state, ECS logic, rules, data, logic systems, concrete game runtime and its ports.                | `runtime/`, `#lib/domain/*`, std/lib packages                                       | `render/`, `effects/`, `bootstrap/`, `pixi.js`, chat/server/persistence         |
 | `render/`    | Pixi rendering: renderer, render context, assets, render systems, visual perf/testing helpers.                             | `runtime/`, `sim/`, `effects/` contracts/runner, `pixi.js`                          | `bootstrap/`, chat/server/persistence                                           |
 | `effects/`   | Visual effect definitions, runner, actions, fx bridge.                                                                     | `runtime/`, `sim/`, `pixi.js`, pixelfx, narrow render contracts (`render/registry`) | `bootstrap/`, chat/server/persistence, full `render/render-context`             |
 | `bootstrap/` | Composition root/session wiring. The only game layer allowed to wire chat, persistence, Pixi app, sim and render together. | All game layers, chat/persistence ports, `pixi.js`                                  | `#lib/server/*` by default                                                      |
@@ -26,6 +26,10 @@ by `dependency-cruiser` (`pnpm run lint:arch`, included in
   `EffectRunnerDeps`/contracts.
 - Cross-layer contracts belong in narrow files (`runtime/ports`,
   `effects/types`, `render/registry`) instead of importing whole owners.
+- `runtime/ports` holds infrastructure contracts only. The concrete
+  `GameRuntime` and its data ports live in `sim/context`, so runtime never
+  imports simulation data types. Shared geometry primitives (`Position`, `Size`)
+  are owned by `#lib/domain/geometry`.
 
 ## Public API
 

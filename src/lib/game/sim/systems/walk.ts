@@ -1,4 +1,3 @@
-import type { RngPort, WorldPort } from "../../runtime/ports.js";
 import {
 	CAMPFIRE_POSITION,
 	CAMPFIRE_WANDER_FREE_RADIUS,
@@ -13,6 +12,7 @@ import {
 	WALK_MIN_SPEED,
 	WALK_MIN_TURN_TIME,
 } from "../config.js";
+import type { RngPort, WorldPort } from "../context.js";
 import type { SystemFactory } from "./types.js";
 
 type WalkPort = WorldPort & RngPort;

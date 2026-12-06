@@ -1,4 +1,4 @@
-import type { Position } from "../sim/types.js";
+import type { Position } from "#lib/domain/geometry.js";
 
 export interface Tween<T> {
 	readonly value: T;

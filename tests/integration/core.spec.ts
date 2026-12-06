@@ -4,10 +4,7 @@ import { campfireEffect } from "#lib/game/effects/catalog.js";
 import { fxModules } from "#lib/game/effects/fx/catalog.js";
 import { createRenderContext } from "#lib/game/render/render-context.js";
 import { createGameRenderer } from "#lib/game/render/renderer.js";
-import {
-	createGameRuntime,
-	createViewportController,
-} from "#lib/game/runtime/context.js";
+import { createViewportController } from "#lib/game/runtime/context.js";
 import {
 	CAMPFIRE_POSITION,
 	WELL_POSITION,
@@ -15,6 +12,7 @@ import {
 	WORK_FETCH_WATER_DURATION,
 	WORK_WALK_SPEED,
 } from "#lib/game/sim/config.js";
+import { createGameRuntime } from "#lib/game/sim/context.js";
 import { createGameCore } from "#lib/game/sim/core.js";
 import { createLevel } from "#lib/game/sim/level.js";
 import { defaultSettings } from "#lib/game/sim/settings.js";

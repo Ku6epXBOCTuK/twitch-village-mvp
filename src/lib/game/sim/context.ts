@@ -1,15 +1,40 @@
 import { World } from "miniplex";
-import type { GameLevel } from "../sim/level.js";
-import type { GameSettings } from "../sim/settings.js";
-import type { Entity, Size } from "../sim/types.js";
+import type { Size } from "#lib/domain/geometry.js";
 import type {
 	Clock,
-	GameRuntime,
+	ClockPort,
+	ProfilePort,
 	Rng,
+	RngPort,
+	RuntimeInfra,
 	TextMeasure,
 	ViewerProfileStore,
 	Viewport,
-} from "./ports.js";
+	ViewportPort,
+} from "../runtime/ports.js";
+import type { GameLevel } from "./level.js";
+import type { GameSettings } from "./settings.js";
+import type { Entity } from "./types.js";
+
+export type {
+	Clock,
+	ClockPort,
+	ProfilePort,
+	Rng,
+	RngPort,
+	RuntimeInfra,
+	TextMeasure,
+	TextPort,
+	ViewerProfileStore,
+	Viewport,
+	ViewportPort,
+} from "../runtime/ports.js";
+
+export interface GameRuntime extends RuntimeInfra {
+	readonly world: World<Entity>;
+	readonly settings: Readonly<GameSettings>;
+	readonly level: Readonly<GameLevel>;
+}
 
 export interface GameRuntimeOptions {
 	viewport: Viewport;
@@ -54,3 +79,15 @@ export function createGameRuntime(options: GameRuntimeOptions): GameRuntime {
 		text: createTextMeasure(options.measureText),
 	};
 }
+
+export type WorldPort = Pick<GameRuntime, "world">;
+export type LevelPort = Pick<GameRuntime, "level">;
+export type SettingsPort = Pick<GameRuntime, "settings">;
+
+export type RenderGamePort = WorldPort & ViewportPort & LevelPort;
+export type CorePort = WorldPort &
+	ClockPort &
+	RngPort &
+	ViewportPort &
+	ProfilePort &
+	SettingsPort;

@@ -1,6 +1,6 @@
 import type { World } from "miniplex";
-import type { CorePort } from "../runtime/ports.js";
 import { randomAnimalKind } from "./animals.js";
+import type { CorePort } from "./context.js";
 import { spawnAnimal as createAnimal } from "./spawn.js";
 import type { System } from "./systems/types.js";
 import type { AnimalKind, Entity, ViewerIdentity, WorkKind } from "./types.js";

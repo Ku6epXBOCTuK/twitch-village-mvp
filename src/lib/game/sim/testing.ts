@@ -1,10 +1,12 @@
 import {
-	createGameRuntime,
 	createViewportController,
-	type GameRuntime,
-	type GameRuntimeOptions,
 	type ViewportController,
 } from "../runtime/context.js";
+import {
+	createGameRuntime,
+	type GameRuntime,
+	type GameRuntimeOptions,
+} from "./context.js";
 import type { WidgetMode } from "./layout.js";
 import {
 	createDefaultResourceSources,

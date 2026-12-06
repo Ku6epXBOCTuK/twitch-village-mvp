@@ -1,6 +1,6 @@
 import type { With } from "miniplex";
-import type { LevelPort, WorldPort } from "../../runtime/ports.js";
 import { CAMPFIRE_POSITION, CHOP_STANDOFF } from "../config.js";
+import type { LevelPort, WorldPort } from "../context.js";
 import { physicalSizeOf } from "../geometry.js";
 import type {
 	DynamicTargetKind,

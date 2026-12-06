@@ -1,10 +1,6 @@
 import { logger } from "#lib/logger.js";
+import type { ClockPort, SettingsPort, WorldPort } from "../context.js";
 import { currentWorkInterest } from "../interest/signals.js";
-import type {
-	ClockPort,
-	SettingsPort,
-	WorldPort,
-} from "../../runtime/ports.js";
 import type { SystemFactory } from "./types.js";
 
 type InterestPort = WorldPort & ClockPort & SettingsPort;

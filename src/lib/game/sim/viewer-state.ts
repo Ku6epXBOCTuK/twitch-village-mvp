@@ -4,7 +4,7 @@ import {
 	type ViewerState,
 	viewerStateContentKey,
 } from "#lib/domain/viewer-state.js";
-import type { ProfilePort, WorldPort } from "../runtime/ports.js";
+import type { ProfilePort, WorldPort } from "./context.js";
 import type { ViewerEntity } from "./types.js";
 import { assignWorker, cancelWorker } from "./work/assign.js";
 

@@ -1,4 +1,4 @@
-import type { GameRuntime } from "../../runtime/context.js";
+import type { GameRuntime } from "../context.js";
 
 export type System = ((dt: number) => void) & { dispose?: () => void };
 export type SystemFactory<TDeps> = (deps: TDeps) => System;

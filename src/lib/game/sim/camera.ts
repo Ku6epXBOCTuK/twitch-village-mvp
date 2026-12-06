@@ -1,7 +1,7 @@
 import type { World } from "miniplex";
-import { MAP_HEIGHT_PX, MAP_WIDTH_PX } from "./config.js";
 import { easeInOut } from "../runtime/tween.js";
-import type { ViewportPort, WorldPort } from "../runtime/ports.js";
+import { MAP_HEIGHT_PX, MAP_WIDTH_PX } from "./config.js";
+import type { ViewportPort, WorldPort } from "./context.js";
 import type {
 	CameraEntity,
 	CameraState,

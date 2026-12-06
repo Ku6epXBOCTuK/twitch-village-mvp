@@ -1,4 +1,4 @@
-import type { GameRuntime } from "../../runtime/context.js";
+import type { GameRuntime } from "../context.js";
 import { createCameraDirectorSystem } from "./camera-director.js";
 import { createInterestSystem } from "./interest.js";
 import { createMeasureSystem } from "./measure.js";

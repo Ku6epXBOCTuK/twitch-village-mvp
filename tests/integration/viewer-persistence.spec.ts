@@ -6,11 +6,9 @@ import {
 	toStorageError,
 } from "#lib/features/persistence/port.js";
 import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
-import {
-	createGameRuntime,
-	createViewportController,
-} from "#lib/game/runtime/context.js";
+import { createViewportController } from "#lib/game/runtime/context.js";
 import { VIEWER_TIMEOUT_MS } from "#lib/game/sim/config.js";
+import { createGameRuntime } from "#lib/game/sim/context.js";
 import { createGameCore } from "#lib/game/sim/core.js";
 import { createProfileSync } from "#lib/game/sim/profile-sync.js";
 import { defaultSettings } from "#lib/game/sim/settings.js";

@@ -1,6 +1,6 @@
 import { VIEWER_LABEL_FONT_SIZE } from "../config.js";
+import type { TextPort, WorldPort } from "../context.js";
 import { physicalSizeOf } from "../geometry.js";
-import type { TextPort, WorldPort } from "../../runtime/ports.js";
 import type { Entity } from "../types.js";
 import type { SystemFactory } from "./types.js";
 

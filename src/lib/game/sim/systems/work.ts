@@ -1,10 +1,10 @@
 import type { With } from "miniplex";
-import type { LevelPort, WorldPort } from "../../runtime/ports.js";
 import {
 	WORK_ACQUISITION_REST_DURATION,
 	WORK_ARRIVE_DISTANCE,
 	WORKER_MAX_STAMINA,
 } from "../config.js";
+import type { LevelPort, WorldPort } from "../context.js";
 import { applyInventoryEffect, canApplyInventoryEffect } from "../inventory.js";
 import type {
 	Entity,

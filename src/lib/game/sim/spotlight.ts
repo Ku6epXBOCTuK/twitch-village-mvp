@@ -1,5 +1,5 @@
 import { VIEWER_LABEL_FONT_SIZE } from "./config.js";
-import type { Viewport } from "../runtime/ports.js";
+import type { Viewport } from "./context.js";
 import type { Position } from "./types.js";
 
 export const SPOTLIGHT_HEIGHT_RATIO = 0.42;

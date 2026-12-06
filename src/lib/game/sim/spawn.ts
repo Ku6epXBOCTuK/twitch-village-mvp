@@ -9,6 +9,7 @@ import {
 	WALK_MAX_TURN_TIME,
 	WALK_MIN_SPEED,
 } from "./config.js";
+import type { RngPort, SettingsPort, WorldPort } from "./context.js";
 import {
 	animalBody,
 	type BodyShape,
@@ -16,7 +17,6 @@ import {
 	walkExtent,
 } from "./geometry.js";
 import { createInventory } from "./inventory.js";
-import type { RngPort, SettingsPort, WorldPort } from "../runtime/ports.js";
 import type {
 	BodyEntity,
 	Entity,

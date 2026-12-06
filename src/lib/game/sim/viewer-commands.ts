@@ -1,4 +1,4 @@
-import type { ClockPort, ProfilePort, WorldPort } from "../runtime/ports.js";
+import type { ClockPort, ProfilePort, WorldPort } from "./context.js";
 import { reactToViewer } from "./interest/signals.js";
 import type { WorkKind } from "./types.js";
 import type { ViewerStateController } from "./viewer-state.js";

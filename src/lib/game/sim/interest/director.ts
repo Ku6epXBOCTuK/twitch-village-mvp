@@ -1,5 +1,5 @@
 import type { World } from "miniplex";
-import type { ClockPort, WorldPort } from "../../runtime/ports.js";
+import type { ClockPort, WorldPort } from "../context.js";
 import type { Director, DirectorEntity, Entity } from "../types.js";
 
 export function createDirectorState(now: number): Director {

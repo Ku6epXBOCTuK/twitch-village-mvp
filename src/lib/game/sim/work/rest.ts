@@ -1,5 +1,5 @@
 import type { With } from "miniplex";
-import type { LevelPort } from "../../runtime/ports.js";
+import type { LevelPort } from "../context.js";
 import type {
 	Entity,
 	RestSourceInstance,

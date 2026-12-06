@@ -1,10 +1,10 @@
+import type { Size } from "#lib/domain/geometry.js";
 import {
 	DEFAULT_DESIGN,
 	deriveLayout,
 	type LayoutView,
 	type WidgetMode,
 } from "./layout.js";
-import type { Size } from "../sim/types.js";
 import type { Viewport } from "./ports.js";
 
 export interface ViewportController {

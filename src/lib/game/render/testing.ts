@@ -4,8 +4,8 @@ import {
 	PLAYER_ACTION_IDS,
 	type PlayerAction,
 } from "#lib/domain/player-actions.js";
-import type { GameRuntime, GameRuntimeOptions } from "../runtime/context.js";
 import { ensureCamera } from "../sim/camera.js";
+import type { GameRuntime, GameRuntimeOptions } from "../sim/context.js";
 import type { WidgetMode } from "../sim/layout.js";
 import type { GameSettingsOverrides } from "../sim/settings.js";
 import { makeGameRuntime } from "../sim/testing.js";

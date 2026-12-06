@@ -1,6 +1,6 @@
 import type { With } from "miniplex";
-import type { LevelPort, WorldPort } from "../../runtime/ports.js";
 import { WORK_FETCH_WATER_DURATION } from "../config.js";
+import type { LevelPort, WorldPort } from "../context.js";
 import { countItem } from "../inventory.js";
 import type { ResourceId } from "../resources.js";
 import type {

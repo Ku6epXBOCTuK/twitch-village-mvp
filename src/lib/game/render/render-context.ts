@@ -1,11 +1,12 @@
 import { type Application, Container, Graphics } from "pixi.js";
-import type { GameAssets } from "./assets.js";
-import { ensureCamera } from "../sim/camera.js";
 import { createEffectRunner } from "../effects/runner.js";
 import type { EffectRunner } from "../effects/types.js";
-import type { RenderGamePort, Viewport } from "../runtime/ports.js";
+import type { Viewport } from "../runtime/ports.js";
 import type { ViewportController } from "../runtime/viewport-controller.js";
+import { ensureCamera } from "../sim/camera.js";
+import type { RenderGamePort } from "../sim/context.js";
 import type { CameraEntity } from "../sim/types.js";
+import type { GameAssets } from "./assets.js";
 import { createRenderRegistry, type RenderRegistry } from "./registry.js";
 
 export type { RenderRegistry };

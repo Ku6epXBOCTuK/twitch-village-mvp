@@ -7,15 +7,13 @@ import {
 	createGameRenderer,
 	type GameRenderer,
 } from "../../render/renderer.js";
-import {
-	createGameRuntime,
-	createViewportController,
-} from "../../runtime/context.js";
+import { createViewportController } from "../../runtime/context.js";
 import {
 	ANIMAL_COUNT,
 	CAMPFIRE_POSITION,
 	MAP_BORDER_PX,
 } from "../../sim/config.js";
+import { createGameRuntime } from "../../sim/context.js";
 import { createGameCore, type GameCore } from "../../sim/core.js";
 import { createLevel } from "../../sim/level.js";
 import { createProfileSync, type ProfileSync } from "../../sim/profile-sync.js";

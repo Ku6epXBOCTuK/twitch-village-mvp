@@ -23,22 +23,24 @@ export {
 	type RenderRuntime,
 } from "./render/render-context.js";
 export { createGameRenderer, type GameRenderer } from "./render/renderer.js";
+export type {
+	ClockPort,
+	ProfilePort,
+	RngPort,
+	TextPort,
+	ViewportPort,
+} from "./runtime/context.js";
+export { ANIMAL_ANIMATION_SPEED, ANIMAL_KINDS } from "./sim/animals.js";
 export {
-	type ClockPort,
 	type CorePort,
 	createGameRuntime,
 	type GameRuntime,
 	type GameRuntimeOptions,
 	type LevelPort,
-	type ProfilePort,
 	type RenderGamePort,
-	type RngPort,
 	type SettingsPort,
-	type TextPort,
-	type ViewportPort,
 	type WorldPort,
-} from "./runtime/context.js";
-export { ANIMAL_ANIMATION_SPEED, ANIMAL_KINDS } from "./sim/animals.js";
+} from "./sim/context.js";
 export { createGameCore, type GameCore } from "./sim/core.js";
 export {
 	PLAYER_ACTION_ANIMATION_SPEED,

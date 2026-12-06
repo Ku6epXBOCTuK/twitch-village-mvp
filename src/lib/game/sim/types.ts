@@ -1,4 +1,5 @@
 import type { With } from "miniplex";
+import type { Position, Size } from "#lib/domain/geometry.js";
 import type { ViewerProfile as Viewer } from "#lib/domain/viewer.js";
 import type { WorkKind } from "#lib/domain/viewer-state.js";
 import type { AnimalKind } from "./animals.js";
@@ -6,17 +7,13 @@ import type { Inventory, InventoryEffect } from "./inventory.js";
 import type { PlayerAction } from "./player.js";
 import type { ResourceId } from "./resources.js";
 
+export type { Position, Size } from "#lib/domain/geometry.js";
 export type {
 	ViewerIdentity,
 	ViewerProfile as Viewer,
 } from "#lib/domain/viewer.js";
 export type { WorkKind } from "#lib/domain/viewer-state.js";
 export type { AnimalKind } from "./animals.js";
-
-export interface Position {
-	x: number;
-	y: number;
-}
 
 export interface ResourceYield {
 	readonly resource: ResourceId;
@@ -35,11 +32,6 @@ export interface RestSourceInstance {
 	readonly kind: "campfire";
 	readonly position: Position;
 	readonly duration: number;
-}
-
-export interface Size {
-	width: number;
-	height: number;
 }
 
 export interface Walker {

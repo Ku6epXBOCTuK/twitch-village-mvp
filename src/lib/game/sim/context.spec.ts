@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createGameRuntime, createViewportController } from "./context.js";
-import { defaultSettings, resolveSettings } from "../sim/settings.js";
-import { makeGameLevel } from "../testing.js";
+import { createViewportController } from "../runtime/context.js";
+import { createGameRuntime } from "./context.js";
+import { defaultSettings, resolveSettings } from "./settings.js";
+import { makeGameLevel } from "./testing.js";
 
 describe("createGameRuntime", () => {
 	it("keeps the injected level instead of creating terrain", () => {

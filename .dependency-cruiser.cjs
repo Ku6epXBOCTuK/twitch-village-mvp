@@ -50,10 +50,7 @@ module.exports = {
 			name: "runtime-no-upper-layers",
 			severity: "error",
 			from: { path: "^src/lib/game/runtime", pathNot: SPEC },
-			to: {
-				path: "^src/lib/game/(sim|render|effects|bootstrap)",
-				dependencyTypesNot: ["type-only"],
-			},
+			to: { path: "^src/lib/game/(sim|render|effects|bootstrap)" },
 		},
 		{
 			name: "runtime-no-pixi-chat-server-persistence",
