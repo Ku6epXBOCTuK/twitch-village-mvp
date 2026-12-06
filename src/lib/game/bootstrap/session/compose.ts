@@ -1,5 +1,5 @@
 import type { Ticker } from "pixi.js";
-import type { ViewerCommands } from "#lib/chat/commands.js";
+import type { ViewerCommands } from "#lib/domain/chat-command.js";
 import { createViewerStore } from "#lib/features/persistence/index.js";
 import { campfireEffect } from "../../effects/catalog.js";
 import { createRenderContext } from "../../render/render-context.js";
@@ -133,7 +133,6 @@ export function composeSession(
 	attachSessionLoop(boot.app, core, renderer, sync, scope);
 
 	return {
-		commands,
 		setMode(mode) {
 			viewport.setMode(mode);
 		},

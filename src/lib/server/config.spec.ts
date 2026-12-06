@@ -6,6 +6,7 @@ describe("loadServerConfig", () => {
 		expect(loadServerConfig({ TWITCH_CHANNEL: "chan" })).toEqual({
 			dbPath: "data/app.db",
 			channel: "chan",
+			donors: new Set(),
 			writerAccess: { mode: "local" },
 		});
 	});
@@ -16,6 +17,7 @@ describe("loadServerConfig", () => {
 		).toEqual({
 			dbPath: "tmp/app.db",
 			channel: "chan",
+			donors: new Set(),
 			writerAccess: { mode: "local" },
 		});
 	});
@@ -29,6 +31,7 @@ describe("loadServerConfig", () => {
 		).toEqual({
 			dbPath: "tmp/app.db",
 			channel: "chan",
+			donors: new Set(),
 			writerAccess: { mode: "local" },
 		});
 	});
@@ -39,6 +42,7 @@ describe("loadServerConfig", () => {
 		).toEqual({
 			dbPath: "data/app.db",
 			channel: "chan",
+			donors: new Set(),
 			writerAccess: { mode: "token", token: "secret" },
 		});
 	});
@@ -47,6 +51,14 @@ describe("loadServerConfig", () => {
 		expect(
 			loadServerConfig({ TWITCH_CHANNEL: "chan", OVERLAY_TOKEN: "   " }),
 		).toMatchObject({ writerAccess: { mode: "local" } });
+	});
+
+	it("normalizes donor logins", () => {
+		const config = loadServerConfig({
+			TWITCH_CHANNEL: "chan",
+			TWITCH_DONORS: " Alice ,BOB,,alice ",
+		});
+		expect(config.donors).toEqual(new Set(["alice", "bob"]));
 	});
 
 	it("fails fast when channel is missing", () => {

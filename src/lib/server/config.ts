@@ -1,4 +1,9 @@
-import { OVERLAY_TOKEN, SQLITE_PATH, TWITCH_CHANNEL } from "$app/env/private";
+import {
+	OVERLAY_TOKEN,
+	SQLITE_PATH,
+	TWITCH_CHANNEL,
+	TWITCH_DONORS,
+} from "$app/env/private";
 
 export type WriterAccess =
 	| { readonly mode: "local" }
@@ -7,6 +12,7 @@ export type WriterAccess =
 export interface ServerConfig {
 	readonly dbPath: string;
 	readonly channel: string;
+	readonly donors: ReadonlySet<string>;
 	readonly writerAccess: WriterAccess;
 }
 
@@ -14,10 +20,26 @@ interface EnvSource {
 	TWITCH_CHANNEL?: string;
 	SQLITE_PATH?: string;
 	OVERLAY_TOKEN?: string;
+	TWITCH_DONORS?: string;
+}
+
+function parseDonors(raw: string | undefined): ReadonlySet<string> {
+	const donors = new Set(
+		(raw ?? "")
+			.split(",")
+			.map((login) => login.trim().toLowerCase())
+			.filter((login) => login.length > 0),
+	);
+	return donors;
 }
 
 export function loadServerConfig(env?: EnvSource): ServerConfig {
-	const source = env ?? { TWITCH_CHANNEL, SQLITE_PATH, OVERLAY_TOKEN };
+	const source = env ?? {
+		TWITCH_CHANNEL,
+		SQLITE_PATH,
+		OVERLAY_TOKEN,
+		TWITCH_DONORS,
+	};
 	const channel = source.TWITCH_CHANNEL?.trim();
 	if (!channel) {
 		throw new Error(
@@ -30,5 +52,10 @@ export function loadServerConfig(env?: EnvSource): ServerConfig {
 	const writerAccess: WriterAccess = token
 		? { mode: "token", token }
 		: { mode: "local" };
-	return { dbPath, channel, writerAccess };
+	return {
+		dbPath,
+		channel,
+		donors: parseDonors(source.TWITCH_DONORS),
+		writerAccess,
+	};
 }

@@ -1,5 +1,5 @@
 import type { Ticker } from "pixi.js";
-import type { ViewerCommands } from "#lib/chat/commands.js";
+import type { ViewerCommands } from "#lib/domain/chat-command.js";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
 import type { StoragePort } from "#lib/features/persistence/index.js";
 import type { GameAssets } from "../../render/assets.js";
@@ -28,7 +28,6 @@ export interface SessionPlatform {
 
 export interface GameSessionDeps {
 	canvas: HTMLCanvasElement;
-	channel: string;
 	settings: GameSettings;
 	mode?: WidgetMode;
 	profileStorage: StoragePort<ViewerRecord[]>;
@@ -41,7 +40,6 @@ export interface GameSessionDeps {
 }
 
 export interface GameSession extends Disposable {
-	readonly commands: ViewerCommands;
 	setMode(mode: WidgetMode): void;
 	toggleMode(): void;
 }

@@ -12,6 +12,7 @@ const local = { mode: "local" } as const;
 const config = (name: string, channel = "c1"): ServerConfig => ({
 	dbPath: join(dir, name),
 	channel,
+	donors: new Set<string>(),
 	writerAccess: local,
 });
 
@@ -56,6 +57,7 @@ describe("createServerContext", () => {
 		const seed = createServerContext({
 			dbPath: path,
 			channel,
+			donors: new Set<string>(),
 			writerAccess: local,
 		});
 		seed.viewers().upsert([
@@ -71,6 +73,7 @@ describe("createServerContext", () => {
 		using context = createServerContext({
 			dbPath: path,
 			channel,
+			donors: new Set<string>(),
 			writerAccess: local,
 		});
 		expect(context.viewers().get("old")).toEqual(
@@ -84,6 +87,7 @@ describe("createServerContext", () => {
 		const seed = createServerContext({
 			dbPath: path,
 			channel: "c1",
+			donors: new Set<string>(),
 			writerAccess: local,
 		});
 		seed.viewers().upsert([
@@ -105,6 +109,7 @@ describe("createServerContext", () => {
 		const other = createServerContext({
 			dbPath: path,
 			channel: "c2",
+			donors: new Set<string>(),
 			writerAccess: local,
 		});
 		other.viewers().upsert([
@@ -120,6 +125,7 @@ describe("createServerContext", () => {
 		using context = createServerContext({
 			dbPath: path,
 			channel: "c1",
+			donors: new Set<string>(),
 			writerAccess: local,
 		});
 		context.purgeStaleViewers(now);
@@ -132,6 +138,7 @@ describe("createServerContext", () => {
 		using otherAfter = createServerContext({
 			dbPath: path,
 			channel: "c2",
+			donors: new Set<string>(),
 			writerAccess: local,
 		});
 		expect(otherAfter.viewers().get("other-old")).toEqual(
@@ -144,6 +151,7 @@ describe("createServerContext", () => {
 		const seed = createServerContext({
 			dbPath: path,
 			channel: "c1",
+			donors: new Set<string>(),
 			writerAccess: local,
 		});
 		seed.viewers().upsert([
@@ -160,6 +168,7 @@ describe("createServerContext", () => {
 		using context = createServerContext({
 			dbPath: path,
 			channel: "c1",
+			donors: new Set<string>(),
 			writerAccess: local,
 		});
 		context.purgeStaleViewers(now);

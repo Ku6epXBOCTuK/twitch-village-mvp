@@ -20,7 +20,9 @@ const SLOW_REMOTE_MS = 1_000;
 export const init: ServerInit = () => {
 	if (!building)
 		assertAssets(resolve(process.cwd(), dev ? "static" : "build-node/client"));
-	initServerContext(loadServerConfig()).purgeStaleViewers();
+	const context = initServerContext(loadServerConfig());
+	context.purgeStaleViewers();
+	if (!building) context.chat.connect();
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -28,6 +30,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const ctx = initServerContext(config);
 	event.locals.viewersRepo = ctx.viewers();
 	event.locals.channel = config.channel;
+	event.locals.chatEvents = ctx.chat;
 
 	const decision = decideWriterSession(config.writerAccess, {
 		cookie: event.cookies.get(OVERLAY_SESSION_COOKIE),

@@ -13,12 +13,6 @@
 	import { page } from "$app/state";
 	import PixiOverlay from "./PixiOverlay.svelte";
 
-	interface Props {
-		channel: string;
-	}
-
-	let { channel }: Props = $props();
-
 	const settings = parseSettings(page.url.searchParams);
 	const mode =
 		page.url.searchParams.get("mode") === "active" ? "active" : "background";
@@ -49,14 +43,13 @@
 			const created = await createGameSession(
 				{
 					canvas,
-					channel,
 					settings,
 					mode,
 					profileStorage: new RemoteStorageAdapter(),
 					createApp: createPixiApp,
 					loadAssets,
 					connectChat: (commands) => {
-						const stop = startChatFlow(() => commands, channel);
+						const stop = startChatFlow(() => commands);
 						return { [Symbol.dispose]: stop };
 					},
 				},
