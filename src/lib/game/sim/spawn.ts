@@ -1,6 +1,5 @@
 import type { AnimalKind } from "./animals.js";
 import {
-	CAMPFIRE_POSITION,
 	MAP_HEIGHT_PX,
 	MAP_WIDTH_PX,
 	SPAWN_RADIUS,
@@ -9,7 +8,7 @@ import {
 	WALK_MAX_TURN_TIME,
 	WALK_MIN_SPEED,
 } from "./config.js";
-import type { RngPort, SettingsPort, WorldPort } from "./context.js";
+import type { LevelPort, RngPort, SettingsPort, WorldPort } from "./context.js";
 import {
 	animalBody,
 	type BodyShape,
@@ -25,18 +24,20 @@ import type {
 	Walker,
 } from "./types.js";
 
-type SpawnPort = WorldPort & RngPort & SettingsPort;
+type SpawnPort = WorldPort & RngPort & SettingsPort & LevelPort;
 
 function randomWalkStart(ctx: SpawnPort, extent: number) {
+	const home = ctx.level.restSources[0]?.position;
+	if (!home) throw new Error("No rest source available");
 	const angle = ctx.rng.next() * Math.PI * 2;
 	const radius = SPAWN_RADIUS * Math.sqrt(ctx.rng.next());
 	const margin = extent / 2 + WALK_EDGE_MARGIN;
 	const x = Math.min(
-		Math.max(CAMPFIRE_POSITION.x + Math.cos(angle) * radius, margin),
+		Math.max(home.x + Math.cos(angle) * radius, margin),
 		MAP_WIDTH_PX - margin,
 	);
 	const y = Math.min(
-		Math.max(CAMPFIRE_POSITION.y + Math.sin(angle) * radius, margin),
+		Math.max(home.y + Math.sin(angle) * radius, margin),
 		MAP_HEIGHT_PX - margin,
 	);
 	return { x, y, heading: ctx.rng.next() * Math.PI * 2 };

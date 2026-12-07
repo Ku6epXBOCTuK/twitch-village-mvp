@@ -6,7 +6,7 @@ export const JOB_RECIPES: Record<WorkKind, JobRecipe> = {
 		phases: [
 			{ action: "mine", target: "quarry", duration: WORK_DURATION.mine },
 		],
-		nextTarget: "nextQuarry",
+		nextPoint: "quarry",
 		staminaCost: 1,
 	},
 	plant: {
@@ -21,7 +21,7 @@ export const JOB_RECIPES: Record<WorkKind, JobRecipe> = {
 				},
 			},
 		],
-		nextTarget: "nextBed",
+		nextPoint: "bed",
 		staminaCost: 1,
 	},
 	chop: {
@@ -33,7 +33,6 @@ export const JOB_RECIPES: Record<WorkKind, JobRecipe> = {
 				inventoryEffect: { outputs: [{ resource: "log", count: 1 }] },
 			},
 		],
-		nextTarget: "nextTree",
 		staminaCost: 1,
 	},
 	fish: {
@@ -52,7 +51,21 @@ export const JOB_RECIPES: Record<WorkKind, JobRecipe> = {
 				},
 			},
 		],
-		nextTarget: "nextFishingSpot",
+		nextPoint: "fishing_spot",
+		staminaCost: 1,
+	},
+	cook: {
+		phases: [
+			{
+				action: "cook",
+				target: "kitchen",
+				duration: WORK_DURATION.cook,
+				inventoryEffect: {
+					inputs: [{ resource: "raw_fish", count: 1 }],
+					outputs: [{ resource: "cooked_fish", count: 1 }],
+				},
+			},
+		],
 		staminaCost: 1,
 	},
 };

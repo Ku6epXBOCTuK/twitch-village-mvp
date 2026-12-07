@@ -67,6 +67,9 @@ export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
 			placeProp(ctx.render.assets.props.well, source.position);
 		}
 	}
+	for (const station of ctx.game.level.cookingStations) {
+		placeProp(ctx.render.assets.props.fireplace, station.position);
+	}
 	ctx.render.layers.world.addChildAt(propsLayer, 2);
 
 	const system: System = () => {};

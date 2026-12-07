@@ -43,6 +43,7 @@ export interface GameAssets {
 		well: Texture;
 		farmSoil: Texture;
 		ore: Texture[];
+		fireplace: Texture;
 	};
 }
 
@@ -264,16 +265,19 @@ export async function loadTrees(): Promise<GameAssets["trees"]> {
 	return { large, small };
 }
 
+const FIREPLACE_FRAME = { x: 0, y: 0, width: 24, height: 48 };
+
 export async function loadProps(): Promise<GameAssets["props"]> {
-	const [bridgeWood, well, farmSoil, ore] = await Promise.all([
+	const [bridgeWood, well, farmSoil, ore, fireplace] = await Promise.all([
 		loadTexture(ASSETS.props.bridgeWood),
 		loadTexture(ASSETS.props.well),
 		loadPropFrame(ASSETS.props.farmSoil, FARM_SOIL_FRAME),
 		Promise.all(
 			ORE_FRAMES.map((frame) => loadPropFrame(ASSETS.props.ore, frame)),
 		),
+		loadPropFrame(ASSETS.props.fireplaces, FIREPLACE_FRAME),
 	]);
-	return { bridgeWood, well, farmSoil, ore };
+	return { bridgeWood, well, farmSoil, ore, fireplace };
 }
 
 export async function loadAssets(): Promise<GameAssets> {

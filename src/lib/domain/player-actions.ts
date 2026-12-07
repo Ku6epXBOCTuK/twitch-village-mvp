@@ -5,6 +5,7 @@ export const PLAYER_ACTIONS = {
 	water: { duration: 30, interest: 0.2 },
 	fishCast: { duration: 20, interest: 0.35 },
 	fishPull: { duration: 25, interest: 0.35 },
+	cook: { duration: 30, interest: 0.35 },
 } as const;
 
 export type PlayerAction = keyof typeof PLAYER_ACTIONS;

@@ -6,6 +6,7 @@ import {
 	TILE_SIZE,
 } from "../../sim/tiles/index.js";
 import type {
+	CookingStationInstance,
 	Position,
 	ResourceSourceInstance,
 	WorkSurfaceKind,
@@ -24,6 +25,7 @@ interface RenderCall {
 
 interface ContextOptions {
 	resourceSources?: readonly ResourceSourceInstance[];
+	cookingStations?: readonly CookingStationInstance[];
 	positions?: Partial<Record<WorkSurfaceKind, readonly Position[]>>;
 	trees?: GameAssets["trees"];
 	props?: Partial<GameAssets["props"]>;
@@ -35,6 +37,7 @@ function makeProps(overrides: Partial<GameAssets["props"]> = {}) {
 		well: Texture.EMPTY,
 		farmSoil: Texture.EMPTY,
 		ore: [Texture.EMPTY],
+		fireplace: Texture.EMPTY,
 		...overrides,
 	};
 }
@@ -57,6 +60,7 @@ function context(terrain: TerrainGrid, options: ContextOptions = {}) {
 				surfaces,
 				resourceSources: options.resourceSources ?? [],
 				restSources: [],
+				cookingStations: options.cookingStations ?? [],
 				workPoints,
 			},
 		}),
@@ -154,6 +158,26 @@ describe("map render", () => {
 
 		system.dispose?.();
 		expect(well?.destroyed).toBe(true);
+	});
+
+	it("renders a fireplace sprite at every cooking station", () => {
+		const position = { x: 123, y: 456 };
+		const { ctx } = context(createDefaultTerrain(), {
+			cookingStations: [{ id: "kitchen:test", position }],
+			props: { fireplace: Texture.WHITE },
+		});
+
+		const system = createMapRenderSystem(ctx);
+		const fireplace = spritesIn(ctx.render.layers.world).find(
+			(child) => child.x === position.x && child.y === position.y,
+		);
+
+		expect(fireplace?.texture).toBe(Texture.WHITE);
+		expect(fireplace?.anchor.x).toBe(0.5);
+		expect(fireplace?.anchor.y).toBe(1);
+
+		system.dispose?.();
+		expect(fireplace?.destroyed).toBe(true);
 	});
 
 	it("renders a sprite for every work surface", () => {

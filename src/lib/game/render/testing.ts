@@ -106,6 +106,7 @@ export function makeGameAssets(
 			well: Texture.EMPTY,
 			farmSoil: Texture.EMPTY,
 			ore: [Texture.EMPTY],
+			fireplace: Texture.EMPTY,
 		},
 	};
 }

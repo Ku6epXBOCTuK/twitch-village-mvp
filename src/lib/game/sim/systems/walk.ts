@@ -1,5 +1,4 @@
 import {
-	CAMPFIRE_POSITION,
 	CAMPFIRE_WANDER_FREE_RADIUS,
 	CAMPFIRE_WANDER_INNER_RADIUS,
 	CAMPFIRE_WANDER_OUTER_RADIUS,
@@ -12,10 +11,11 @@ import {
 	WALK_MIN_SPEED,
 	WALK_MIN_TURN_TIME,
 } from "../config.js";
-import type { RngPort, WorldPort } from "../context.js";
+import type { LevelPort, RngPort, WorldPort } from "../context.js";
+import { resolveRestSource } from "../work/rest.js";
 import type { SystemFactory } from "./types.js";
 
-type WalkPort = WorldPort & RngPort;
+type WalkPort = WorldPort & RngPort & LevelPort;
 
 export const createWalkSystem: SystemFactory<WalkPort> = (ctx) => {
 	const walkers = ctx.world.with("walker", "position", "size");
@@ -45,8 +45,10 @@ export const createWalkSystem: SystemFactory<WalkPort> = (ctx) => {
 			entity.walker.timer -= dt;
 
 			if (entity.walker.timer <= 0) {
-				const dx = CAMPFIRE_POSITION.x - entity.position.x;
-				const dy = CAMPFIRE_POSITION.y - entity.position.y;
+				const home = resolveRestSource(ctx, entity);
+				if (!home) continue;
+				const dx = home.position.x - entity.position.x;
+				const dy = home.position.y - entity.position.y;
 				const dist = Math.hypot(dx, dy);
 				const pull = Math.min(
 					Math.max(
@@ -61,8 +63,8 @@ export const createWalkSystem: SystemFactory<WalkPort> = (ctx) => {
 					(CAMPFIRE_WANDER_RETURN_RADIUS - CAMPFIRE_WANDER_FREE_RADIUS) * pull;
 				const angle = ctx.rng.next() * Math.PI * 2;
 				const radius = wanderRadius * Math.sqrt(ctx.rng.next());
-				const destX = CAMPFIRE_POSITION.x + Math.cos(angle) * radius;
-				const destY = CAMPFIRE_POSITION.y + Math.sin(angle) * radius;
+				const destX = home.position.x + Math.cos(angle) * radius;
+				const destY = home.position.y + Math.sin(angle) * radius;
 				entity.walker.heading = Math.atan2(
 					destY - entity.position.y,
 					destX - entity.position.x,

@@ -9,6 +9,7 @@ import {
 } from "./context.js";
 import type { WidgetMode } from "./layout.js";
 import {
+	createDefaultCookingStations,
 	createDefaultResourceSources,
 	createDefaultRestSources,
 	type GameLevel,
@@ -21,6 +22,7 @@ import {
 import { createDefaultTerrain, createRng, generateMap } from "./tiles/index.js";
 import type {
 	BodyEntity,
+	CookingStationInstance,
 	Entity,
 	Position,
 	ResourceSourceInstance,
@@ -44,6 +46,7 @@ export function makeGameLevel(
 	positionsByKind: Partial<Record<WorkSurfaceKind, readonly Position[]>> = {},
 	resourceSources: readonly ResourceSourceInstance[] = createDefaultResourceSources(),
 	restSources: readonly RestSourceInstance[] = createDefaultRestSources(),
+	cookingStations: readonly CookingStationInstance[] = createDefaultCookingStations(),
 ): GameLevel {
 	const { surfaces, workPoints } = generateWorkSurfaces(
 		createDefaultTerrain(),
@@ -55,6 +58,7 @@ export function makeGameLevel(
 		surfaces,
 		resourceSources,
 		restSources,
+		cookingStations,
 		workPoints,
 	};
 }

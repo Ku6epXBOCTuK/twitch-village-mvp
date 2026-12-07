@@ -86,6 +86,7 @@ export type SettingsPort = Pick<GameRuntime, "settings">;
 
 export type RenderGamePort = WorldPort & ViewportPort & LevelPort;
 export type CorePort = WorldPort &
+	LevelPort &
 	ClockPort &
 	RngPort &
 	ViewportPort &

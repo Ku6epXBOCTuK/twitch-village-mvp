@@ -7,6 +7,7 @@ import {
 	matchChatCommand,
 	resolveViewerCommand,
 } from "./chat-command.js";
+import { JOB_COMMANDS } from "./job-commands.js";
 import type { ChatMessage } from "./viewer.js";
 
 function commands(): ViewerCommands {
@@ -81,9 +82,22 @@ describe("chat command catalog", () => {
 			kind: "bots",
 			count: BOT_LIMIT,
 		});
-		expect(resolveViewerCommand(CHAT_COMMANDS[6], "")).toEqual({ kind: "me" });
+		const me = CHAT_COMMANDS.find((command) => command.id === "me");
+		expect(me && resolveViewerCommand(me, "")).toEqual({ kind: "me" });
 		const donor = CHAT_COMMANDS.find((c) => c.id === "donor-add");
 		expect(donor && resolveViewerCommand(donor, "alice")).toBeNull();
+	});
+
+	it("resolves every job command into a typed job event", () => {
+		for (const job of JOB_COMMANDS) {
+			const matched = matchChatCommand(job.name);
+			if (!matched) throw new Error(`No match for ${job.name}`);
+			expect(matched.command.id).toBe(job.kind);
+			expect(resolveViewerCommand(matched.command, "")).toEqual({
+				kind: "job",
+				work: job.kind,
+			});
+		}
 	});
 
 	it("applies viewer commands through the viewer port", () => {

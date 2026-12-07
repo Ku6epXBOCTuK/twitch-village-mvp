@@ -6,7 +6,6 @@ import { createRenderContext } from "#lib/game/render/render-context.js";
 import { createGameRenderer } from "#lib/game/render/renderer.js";
 import { createViewportController } from "#lib/game/runtime/context.js";
 import {
-	CAMPFIRE_POSITION,
 	WELL_POSITION,
 	WORK_DURATION,
 	WORK_FETCH_WATER_DURATION,
@@ -14,7 +13,7 @@ import {
 } from "#lib/game/sim/config.js";
 import { createGameRuntime } from "#lib/game/sim/context.js";
 import { createGameCore } from "#lib/game/sim/core.js";
-import { createLevel } from "#lib/game/sim/level.js";
+import { createLevel, DEFAULT_CAMPFIRE_POSITION } from "#lib/game/sim/level.js";
 import { defaultSettings } from "#lib/game/sim/settings.js";
 import { createDefaultTerrain } from "#lib/game/sim/tiles/index.js";
 import type { Entity } from "#lib/game/sim/types.js";
@@ -227,7 +226,7 @@ describe("ambient effects", () => {
 			createViewerCommandService(ctx, viewerState),
 		);
 
-		renderer.spawnEffect(campfireEffect, CAMPFIRE_POSITION);
+		renderer.spawnEffect(campfireEffect, DEFAULT_CAMPFIRE_POSITION);
 		core.step(0.5);
 		renderer.step(0.5);
 

@@ -6,15 +6,19 @@ import {
 import { playPixelfx, requestFocus, shadeBackground } from "./actions.js";
 import type { EffectDefinition } from "./types.js";
 
-export const gameEffects = {
-	campfire: {
+export function createFireEffect(): EffectDefinition {
+	return {
 		phases: [
 			{
 				duration: Number.POSITIVE_INFINITY,
 				actions: [playPixelfx({ fx: "fire/campfire", fit: "world" })],
 			},
 		],
-	},
+	};
+}
+
+export const gameEffects = {
+	campfire: createFireEffect(),
 	focusViewer: {
 		phases: [
 			{

@@ -38,6 +38,8 @@ export const ASSETS = {
 		well: "local-assets/Cute_Fantasy/Outdoor decoration/Well.png",
 		farmSoil: "local-assets/Cute_Fantasy/Tiles/FarmLand/FarmLand_Tile.png",
 		ore: "local-assets/Cute_Fantasy/Outdoor decoration/Ores.png",
+		fireplaces:
+			"local-assets/Cute_Fantasy/Buildings/House_Decor/Fireplaces.png",
 	},
 } as const;
 

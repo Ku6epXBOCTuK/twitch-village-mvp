@@ -36,4 +36,5 @@ export const ACTION_TOOLS = {
 	water: "Лейка",
 	fishCast: "Удочка",
 	fishPull: "Удочка",
+	cook: "Огонь",
 } as const satisfies Record<PlayerAction, string>;

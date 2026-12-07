@@ -34,6 +34,11 @@ export interface RestSourceInstance {
 	readonly duration: number;
 }
 
+export interface CookingStationInstance {
+	readonly id: string;
+	readonly position: Position;
+}
+
 export interface Walker {
 	direction: 1 | -1;
 	heading: number;
@@ -49,6 +54,7 @@ export type WorkTargetKind =
 	| "resource_source"
 	| "rest_source"
 	| "campfire"
+	| "kitchen"
 	| "fishing_spot";
 
 export type DynamicTargetKind = "resource_source" | "rest_source";
@@ -72,7 +78,7 @@ export interface WorkPhase {
 
 export interface JobRecipe {
 	phases: WorkPhase[];
-	nextTarget: "nextBed" | "nextQuarry" | "nextTree" | "nextFishingSpot";
+	nextPoint?: WorkPointKind;
 	staminaCost?: number;
 }
 

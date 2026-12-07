@@ -7,11 +7,11 @@ import type {
 	WorkPhase,
 } from "../types.js";
 
-type ScaledEntity = With<Entity, "position" | "scale">;
+type LocatedEntity = With<Entity, "position">;
 
 export function resolveRestSource(
 	ctx: LevelPort,
-	entity: ScaledEntity,
+	entity: LocatedEntity,
 ): RestSourceInstance | undefined {
 	const origin = entity.position;
 	if (!origin) return undefined;

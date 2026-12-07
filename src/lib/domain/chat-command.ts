@@ -1,6 +1,6 @@
 import * as v from "valibot";
 import type { CooldownId } from "./chat-policy.js";
-import { JOB_COMMANDS } from "./job-commands.js";
+import { JOB_COMMANDS, type JobCommandDefinition } from "./job-commands.js";
 import type { ChatMessage, ViewerIdentity } from "./viewer.js";
 import { chatMessageSchema } from "./viewer.js";
 import { type WorkKind, workKindSchema } from "./viewer-state.js";
@@ -21,13 +21,12 @@ export interface ChatCommandAccess {
 	readonly cooldownId?: CooldownId;
 }
 
+export type JobCommandId = JobCommandDefinition["kind"];
+
 export type ChatCommandId =
+	| JobCommandId
 	| "bots"
 	| "unbots"
-	| "chop"
-	| "plant"
-	| "mine"
-	| "fish"
 	| "me"
 	| "react"
 	| "donor-add"
@@ -37,6 +36,10 @@ export interface ChatCommandSpec {
 	readonly id: ChatCommandId;
 	readonly names: readonly string[];
 	readonly access?: ChatCommandAccess;
+}
+
+function isJobCommand(id: ChatCommandId): id is JobCommandId {
+	return JOB_COMMANDS.some((job) => job.kind === id);
 }
 
 export const CHAT_COMMANDS: readonly ChatCommandSpec[] = [
@@ -103,6 +106,7 @@ export function resolveViewerCommand(
 	command: ChatCommandSpec,
 	argument: string,
 ): ViewerCommand | null {
+	if (isJobCommand(command.id)) return { kind: "job", work: command.id };
 	switch (command.id) {
 		case "bots": {
 			const parsed = Number.parseInt(argument, 10);
@@ -111,11 +115,6 @@ export function resolveViewerCommand(
 		}
 		case "unbots":
 			return { kind: "unbots" };
-		case "chop":
-		case "plant":
-		case "mine":
-		case "fish":
-			return { kind: "job", work: command.id };
 		case "me":
 			return { kind: "me" };
 		case "react":

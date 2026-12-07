@@ -6,13 +6,7 @@ import {
 } from "../config.js";
 import type { LevelPort, WorldPort } from "../context.js";
 import { applyInventoryEffect, canApplyInventoryEffect } from "../inventory.js";
-import type {
-	Entity,
-	JobRecipe,
-	Worker,
-	WorkPhase,
-	WorkPointKind,
-} from "../types.js";
+import type { Entity, JobRecipe, Worker, WorkPhase } from "../types.js";
 import {
 	acquisitionPhases,
 	acquisitionTarget,
@@ -24,12 +18,6 @@ import { resolveRestSource, restPhases, restTarget } from "../work/rest.js";
 import { enterSubroutine } from "../work/subroutine.js";
 import { resolveWorkTarget } from "../work/targets.js";
 import type { SystemFactory } from "./types.js";
-
-const nextPointKind: Partial<Record<JobRecipe["nextTarget"], WorkPointKind>> = {
-	nextBed: "bed",
-	nextQuarry: "quarry",
-	nextFishingSpot: "fishing_spot",
-};
 
 type WorkingEntity = With<Entity, "position" | "scale" | "walker">;
 
@@ -76,10 +64,9 @@ function advance(ctx: WorkSystemPort, worker: Worker, recipe: JobRecipe) {
 	}
 	worker.phaseIndex = 0;
 	worker.targetRef = undefined;
-	const pointKind = nextPointKind[recipe.nextTarget];
-	if (pointKind) {
+	if (recipe.nextPoint) {
 		worker.pointIndex =
-			(worker.pointIndex + 1) % ctx.level.workPoints[pointKind].length;
+			(worker.pointIndex + 1) % ctx.level.workPoints[recipe.nextPoint].length;
 	}
 	worker.stamina = Math.max(0, worker.stamina - (recipe.staminaCost ?? 1));
 }

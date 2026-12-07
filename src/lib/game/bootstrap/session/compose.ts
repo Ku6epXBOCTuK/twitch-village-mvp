@@ -1,21 +1,17 @@
 import type { Ticker } from "pixi.js";
 import type { ViewerCommands } from "#lib/domain/chat-command.js";
 import { createViewerStore } from "#lib/features/persistence/index.js";
-import { campfireEffect } from "../../effects/catalog.js";
+import { createFireEffect } from "../../effects/catalog.js";
 import { createRenderContext } from "../../render/render-context.js";
 import {
 	createGameRenderer,
 	type GameRenderer,
 } from "../../render/renderer.js";
 import { createViewportController } from "../../runtime/context.js";
-import {
-	ANIMAL_COUNT,
-	CAMPFIRE_POSITION,
-	MAP_BORDER_PX,
-} from "../../sim/config.js";
+import { ANIMAL_COUNT, MAP_BORDER_PX } from "../../sim/config.js";
 import { createGameRuntime } from "../../sim/context.js";
 import { createGameCore, type GameCore } from "../../sim/core.js";
-import { createLevel } from "../../sim/level.js";
+import { createLevel, type GameLevel } from "../../sim/level.js";
 import { createProfileSync, type ProfileSync } from "../../sim/profile-sync.js";
 import { createLogicSystems } from "../../sim/systems/index.js";
 import { createViewerTimeoutSystem } from "../../sim/systems/viewer-timeout.js";
@@ -46,8 +42,14 @@ function createSessionCommands(
 	};
 }
 
-function seedInitialWorld(core: GameCore, renderer: GameRenderer): void {
-	renderer.spawnEffect(campfireEffect, CAMPFIRE_POSITION);
+function seedInitialWorld(
+	core: GameCore,
+	renderer: GameRenderer,
+	level: GameLevel,
+): void {
+	for (const source of level.restSources) {
+		renderer.spawnEffect(createFireEffect(), source.position);
+	}
 	for (let i = 0; i < ANIMAL_COUNT; i++) core.spawnAnimal();
 }
 
@@ -122,7 +124,7 @@ export function composeSession(
 	scope.defer(() => sync.dispose());
 	sync.start();
 
-	seedInitialWorld(core, renderer);
+	seedInitialWorld(core, renderer, level);
 
 	const commands = createSessionCommands(core, renderer);
 	const chat = deps.connectChat(commands);

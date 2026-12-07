@@ -1,11 +1,13 @@
 import {
-	CAMPFIRE_POSITION,
+	MAP_HEIGHT_PX,
+	MAP_WIDTH_PX,
 	WATER_SOURCE_POSITION,
 	WELL_POSITION,
 	WORK_CAMPFIRE_DURATION,
 } from "./config.js";
 import type { TerrainGrid } from "./tiles/types.js";
 import type {
+	CookingStationInstance,
 	Position,
 	ResourceSourceInstance,
 	RestSourceInstance,
@@ -21,8 +23,19 @@ export interface GameLevel {
 	readonly surfaces: readonly WorkSurfaceInstance[];
 	readonly resourceSources: readonly ResourceSourceInstance[];
 	readonly restSources: readonly RestSourceInstance[];
+	readonly cookingStations: readonly CookingStationInstance[];
 	readonly workPoints: WorkPointGroups;
 }
+
+export const DEFAULT_CAMPFIRE_POSITION: Position = {
+	x: MAP_WIDTH_PX / 2,
+	y: MAP_HEIGHT_PX / 2,
+};
+
+export const DEFAULT_KITCHEN_POSITION: Position = {
+	x: DEFAULT_CAMPFIRE_POSITION.x - 160,
+	y: DEFAULT_CAMPFIRE_POSITION.y,
+};
 
 export function createDefaultResourceSources(): ResourceSourceInstance[] {
 	return [
@@ -46,8 +59,17 @@ export function createDefaultRestSources(): RestSourceInstance[] {
 		{
 			id: "campfire:main",
 			kind: "campfire",
-			position: { ...CAMPFIRE_POSITION },
+			position: { ...DEFAULT_CAMPFIRE_POSITION },
 			duration: WORK_CAMPFIRE_DURATION,
+		},
+	];
+}
+
+export function createDefaultCookingStations(): CookingStationInstance[] {
+	return [
+		{
+			id: "kitchen:main",
+			position: { ...DEFAULT_KITCHEN_POSITION },
 		},
 	];
 }
@@ -59,6 +81,7 @@ export function createLevel(terrain: TerrainGrid, origin: Position): GameLevel {
 		surfaces,
 		resourceSources: createDefaultResourceSources(),
 		restSources: createDefaultRestSources(),
+		cookingStations: createDefaultCookingStations(),
 		workPoints,
 	};
 }

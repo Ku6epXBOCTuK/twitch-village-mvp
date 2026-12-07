@@ -48,6 +48,8 @@ const SIDE_CLIPS: PlayerViewClips = {
 		water: { frames: rowFrames(42), tools: true },
 		fishCast: { frames: rowFrames(45), tools: true },
 		fishPull: { frames: rowFrames(48), tools: true },
+		// NOTE: the pack has no cooking clip; reuse a neutral work pose without tools.
+		cook: { frames: rowFrames(39), tools: false },
 	},
 };
 

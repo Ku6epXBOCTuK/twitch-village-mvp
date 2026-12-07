@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeEntity, makeGameLevel, makeGameRuntime } from "../../testing.js";
 import {
-	CAMPFIRE_POSITION,
 	CHOP_STANDOFF,
 	VIEWER_HEIGHT,
 	VIEWER_WIDTH,
@@ -13,6 +12,10 @@ import {
 	WORK_FETCH_WATER_DURATION,
 	WORKER_MAX_STAMINA,
 } from "../config.js";
+import {
+	DEFAULT_CAMPFIRE_POSITION,
+	DEFAULT_KITCHEN_POSITION,
+} from "../level.js";
 import type {
 	Entity,
 	Position,
@@ -282,7 +285,7 @@ describe("work system", () => {
 		expect(workers[1].worker?.subroutine?.targetRef?.claimId).toBe(
 			"river:main",
 		);
-		expect(waiting.worker?.target).toEqual(CAMPFIRE_POSITION);
+		expect(waiting.worker?.target).toEqual(DEFAULT_CAMPFIRE_POSITION);
 		expect(waiting.worker?.action).toBe("idle");
 
 		for (const worker of workers.slice(0, 2)) {
@@ -293,7 +296,7 @@ describe("work system", () => {
 		expect(workers[0].worker?.carrying.items).toEqual({ bucket_of_water: 1 });
 		expect(workers[1].worker?.carrying.items).toEqual({ bucket_of_water: 1 });
 
-		arrive(waiting, CAMPFIRE_POSITION);
+		arrive(waiting, DEFAULT_CAMPFIRE_POSITION);
 		system(0.016);
 		expect(waiting.worker?.state).toBe("working");
 		expect(waiting.worker?.timer).toBe(WORK_ACQUISITION_REST_DURATION);
@@ -389,7 +392,7 @@ describe("work system", () => {
 				{ action: "water", target: "bed", duration: 2 },
 				{ action: "mine", target: "bed", duration: 3 },
 			],
-			nextTarget: "nextBed",
+			nextPoint: "bed",
 		};
 		try {
 			const entity = workerEntity(customKind);
@@ -415,7 +418,7 @@ describe("work system", () => {
 	});
 
 	it("applies inventory input-output effect from a phase", () => {
-		const customKind = "cook" as WorkKind;
+		const customKind = "cookEffect" as WorkKind;
 		JOB_RECIPES[customKind] = {
 			phases: [
 				{
@@ -428,7 +431,7 @@ describe("work system", () => {
 					},
 				},
 			],
-			nextTarget: "nextBed",
+			nextPoint: "bed",
 		};
 		try {
 			const entity = workerEntity(customKind, {
@@ -436,7 +439,7 @@ describe("work system", () => {
 			});
 			const system = createWorkSystem(makeGameRuntime([entity]));
 			system(0.016);
-			arrive(entity, CAMPFIRE_POSITION);
+			arrive(entity, DEFAULT_CAMPFIRE_POSITION);
 			system(0.016);
 			system(2);
 
@@ -494,6 +497,31 @@ describe("work system", () => {
 		expect(entity.inventory?.items.raw_fish).toBe(1);
 		expect(entity.worker?.state).toBe("walking");
 		expect(entity.walker?.target).toEqual(FISHING_POINTS[0]);
+	});
+
+	it("cooks raw fish into cooked fish at the kitchen", () => {
+		const entity = workerEntity("cook", {
+			inventory: { items: { raw_fish: 2 } },
+		});
+		const system = createWorkSystem(makeGameRuntime([entity]));
+
+		system(0.016);
+
+		expect(entity.walker?.target).toEqual(DEFAULT_KITCHEN_POSITION);
+		expect(entity.worker?.action).toBe("cook");
+
+		arrive(entity, DEFAULT_KITCHEN_POSITION);
+		system(0.016);
+
+		expect(entity.worker?.state).toBe("working");
+		expect(entity.worker?.timer).toBe(WORK_DURATION.cook);
+
+		system(WORK_DURATION.cook + 1);
+
+		expect(entity.inventory?.items).toEqual({
+			raw_fish: 1,
+			cooked_fish: 1,
+		});
 	});
 
 	it("picks well over river for bucket_of_water when well is available", () => {
@@ -601,7 +629,7 @@ describe("work system", () => {
 
 		expect(entity.worker?.stamina).toBe(0);
 		expect(entity.worker?.subroutine).toBeDefined();
-		expect(entity.worker?.target).toEqual(CAMPFIRE_POSITION);
+		expect(entity.worker?.target).toEqual(DEFAULT_CAMPFIRE_POSITION);
 		expect(entity.worker?.action).toBe("idle");
 	});
 
@@ -616,7 +644,7 @@ describe("work system", () => {
 			system(WORK_DURATION.mine + 1);
 		}
 
-		arrive(entity, CAMPFIRE_POSITION);
+		arrive(entity, DEFAULT_CAMPFIRE_POSITION);
 		system(0.016);
 		expect(entity.worker?.state).toBe("working");
 		system(WORK_CAMPFIRE_DURATION + 1);
@@ -662,7 +690,7 @@ describe("work system", () => {
 
 		expect(entity.worker?.stamina).toBe(0);
 		expect(entity.worker?.subroutine).toBeDefined();
-		expect(entity.worker?.target).toEqual(CAMPFIRE_POSITION);
+		expect(entity.worker?.target).toEqual(DEFAULT_CAMPFIRE_POSITION);
 	});
 
 	it("selects the nearest rest source by distance", () => {
@@ -716,7 +744,7 @@ describe("work system", () => {
 		}
 
 		const pointIndexAfterRest = entity.worker?.pointIndex;
-		arrive(entity, CAMPFIRE_POSITION);
+		arrive(entity, DEFAULT_CAMPFIRE_POSITION);
 		system(0.016);
 		system(WORK_CAMPFIRE_DURATION + 1);
 
@@ -734,7 +762,7 @@ describe("work system", () => {
 			phases: [
 				{ action: "mine", target: "quarry", duration: WORK_DURATION.mine },
 			],
-			nextTarget: "nextQuarry",
+			nextPoint: "quarry",
 			staminaCost: 3,
 		};
 		try {
@@ -747,7 +775,7 @@ describe("work system", () => {
 			system(WORK_DURATION.mine + 1);
 
 			expect(entity.worker?.stamina).toBe(WORKER_MAX_STAMINA - 3);
-			expect(entity.worker?.target).toEqual(CAMPFIRE_POSITION);
+			expect(entity.worker?.target).toEqual(DEFAULT_CAMPFIRE_POSITION);
 			expect(entity.worker?.subroutine?.targetRef?.kind).toBe("rest_source");
 		} finally {
 			delete JOB_RECIPES[customKind];

@@ -1,5 +1,5 @@
 import type { With } from "miniplex";
-import { CAMPFIRE_POSITION, CHOP_STANDOFF } from "../config.js";
+import { CHOP_STANDOFF } from "../config.js";
 import type { LevelPort, WorldPort } from "../context.js";
 import { physicalSizeOf } from "../geometry.js";
 import type {
@@ -14,11 +14,6 @@ import type {
 
 type ScaledEntity = With<Entity, "scale">;
 type WorkTargetPort = WorldPort & LevelPort;
-
-interface FixedSpec {
-	kind: "fixed";
-	position: Position;
-}
 
 interface PointsSpec {
 	kind: "points";
@@ -35,7 +30,7 @@ interface NearestSpec {
 	) => WorkTarget | undefined;
 }
 
-type TargetSpec = FixedSpec | PointsSpec | NearestSpec;
+type TargetSpec = PointsSpec | NearestSpec;
 
 function claimedIds(
 	ctx: WorldPort,
@@ -139,7 +134,15 @@ const TARGET_SPECS: Record<
 	bed: { kind: "points", points: (ctx) => ctx.level.workPoints.bed },
 	quarry: { kind: "points", points: (ctx) => ctx.level.workPoints.quarry },
 	tree: { kind: "nearest", pick: pickTreeTarget },
-	campfire: { kind: "fixed", position: CAMPFIRE_POSITION },
+	campfire: {
+		kind: "points",
+		points: (ctx) => ctx.level.restSources.map((source) => source.position),
+	},
+	kitchen: {
+		kind: "points",
+		points: (ctx) =>
+			ctx.level.cookingStations.map((station) => station.position),
+	},
 	fishing_spot: {
 		kind: "points",
 		points: (ctx) => ctx.level.workPoints.fishing_spot,
@@ -161,9 +164,6 @@ export function resolveWorkTarget(
 		return worker.subroutine?.targetRef ?? worker.targetRef;
 	}
 	const spec = TARGET_SPECS[phase.target];
-	if (spec.kind === "fixed") {
-		return { kind: phase.target, position: spec.position };
-	}
 	const claimed = claimedIds(ctx, entity, phase.target);
 	const target =
 		spec.kind === "points"
