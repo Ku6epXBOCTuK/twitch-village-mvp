@@ -1,10 +1,10 @@
 import { focusViewerEffect } from "../effects/catalog.js";
-import type { EffectDefinition } from "../effects/types.js";
 import type { FxParams } from "../effects/fx/types.js";
-import { disposeRenderLayers, type RenderContext } from "./render-context.js";
-import { createRenderSystems } from "./systems/index.js";
+import type { EffectDefinition } from "../effects/types.js";
 import type { Position } from "../sim/types.js";
 import { findViewer } from "../sim/viewers.js";
+import { disposeRenderLayers, type RenderContext } from "./render-context.js";
+import { createRenderSystems } from "./systems/index.js";
 
 export interface GameRenderer {
 	step(dt: number): void;
@@ -32,9 +32,6 @@ export function createGameRenderer(ctx: RenderContext): GameRenderer {
 		focusViewer(userId) {
 			const target = findViewer(ctx.game.world, userId);
 			if (!target) return;
-			if (ctx.render.effects.isPlaying(focusViewerEffect)) {
-				ctx.render.effects.stop(focusViewerEffect);
-			}
 			ctx.render.effects.play(focusViewerEffect, target);
 		},
 

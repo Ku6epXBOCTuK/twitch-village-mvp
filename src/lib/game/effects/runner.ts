@@ -1,7 +1,7 @@
 import { Container } from "pixi.js";
-import type { FxParams } from "./fx/types.js";
 import { anchorEntity } from "../sim/geometry.js";
 import type { EffectTarget, Entity } from "../sim/types.js";
+import type { FxParams } from "./fx/types.js";
 import type {
 	EffectAction,
 	EffectDefinition,
@@ -16,6 +16,7 @@ interface ActivePhase {
 }
 
 interface ActiveEffect {
+	readonly definition: EffectDefinition;
 	phases: ActivePhase[];
 	phaseIndex: number;
 	elapsed: number;
@@ -24,7 +25,7 @@ interface ActiveEffect {
 }
 
 export function createEffectRunner(deps: EffectRunnerDeps): EffectRunner {
-	const active = new Map<EffectDefinition, ActiveEffect>();
+	const active = new Set<ActiveEffect>();
 
 	const phaseOf = (effect: ActiveEffect) => effect.phases[effect.phaseIndex];
 
@@ -48,6 +49,14 @@ export function createEffectRunner(deps: EffectRunnerDeps): EffectRunner {
 	function cancel(effect: ActiveEffect) {
 		exitPhase(effect);
 		removeLayer(effect);
+		active.delete(effect);
+	}
+
+	function supersede(definition: EffectDefinition) {
+		if (definition.playback !== "exclusive") return;
+		for (const effect of [...active]) {
+			if (effect.definition === definition) cancel(effect);
+		}
 	}
 
 	function start(
@@ -57,6 +66,7 @@ export function createEffectRunner(deps: EffectRunnerDeps): EffectRunner {
 		parent: Container,
 		params?: FxParams,
 	) {
+		supersede(definition);
 		const layer = new Container();
 		parent.addChild(layer);
 		const runtime: EffectRuntime = {
@@ -78,6 +88,7 @@ export function createEffectRunner(deps: EffectRunnerDeps): EffectRunner {
 			resources: new Map(),
 		};
 		const effect: ActiveEffect = {
+			definition,
 			phases: definition.phases.map((phase) => ({
 				duration: phase.duration,
 				actions: phase.actions.map((create) => create(runtime)),
@@ -87,25 +98,23 @@ export function createEffectRunner(deps: EffectRunnerDeps): EffectRunner {
 			tracked,
 			runtime,
 		};
-		active.set(definition, effect);
+		active.add(effect);
 		enterPhase(effect);
-		return true;
 	}
 
 	function clear() {
-		for (const effect of active.values()) cancel(effect);
-		active.clear();
+		for (const effect of [...active]) cancel(effect);
 	}
 
 	return {
 		play(definition, target) {
-			if (!definition.phases.length || active.has(definition)) return false;
-			return start(definition, target, target, deps.layers.window);
+			if (!definition.phases.length) return;
+			start(definition, target, target, deps.layers.window);
 		},
 
 		playAt(definition, position, params) {
-			if (!definition.phases.length || active.has(definition)) return false;
-			return start(
+			if (!definition.phases.length) return;
+			start(
 				definition,
 				anchorEntity(position),
 				undefined,
@@ -114,24 +123,10 @@ export function createEffectRunner(deps: EffectRunnerDeps): EffectRunner {
 			);
 		},
 
-		stop(definition) {
-			const effect = active.get(definition);
-			if (!effect) return;
-			cancel(effect);
-			active.delete(definition);
-		},
-
-		stopAll: clear,
-
-		isPlaying(definition) {
-			return active.has(definition);
-		},
-
 		update(dt) {
-			for (const [definition, effect] of active) {
+			for (const effect of [...active]) {
 				if (effect.tracked && !deps.world.entities.includes(effect.tracked)) {
 					cancel(effect);
-					active.delete(definition);
 					continue;
 				}
 
@@ -143,15 +138,14 @@ export function createEffectRunner(deps: EffectRunnerDeps): EffectRunner {
 				effect.elapsed += dt;
 				if (effect.elapsed < phase.duration) continue;
 
+				if (effect.phaseIndex + 1 >= effect.phases.length) {
+					cancel(effect);
+					continue;
+				}
 				exitPhase(effect);
 				effect.elapsed -= phase.duration;
 				effect.phaseIndex++;
-				if (effect.phaseIndex < effect.phases.length) {
-					enterPhase(effect);
-					continue;
-				}
-				removeLayer(effect);
-				active.delete(definition);
+				enterPhase(effect);
 			}
 		},
 

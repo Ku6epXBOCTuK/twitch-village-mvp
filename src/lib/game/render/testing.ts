@@ -56,11 +56,8 @@ export function makeRenderContext(
 			registry: createRenderRegistry(),
 			camera,
 			effects: {
-				play: () => false,
-				playAt: () => false,
-				stop: () => {},
-				stopAll: () => {},
-				isPlaying: () => false,
+				play: () => {},
+				playAt: () => {},
 				update: () => {},
 				dispose: () => {},
 			},

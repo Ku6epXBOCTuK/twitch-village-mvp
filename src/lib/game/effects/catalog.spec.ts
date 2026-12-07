@@ -38,11 +38,11 @@ describe("game effect catalog", () => {
 		const target = makeEntity({ position: { x: 100, y: 100 } });
 		const ctx = makeRenderContext([target]);
 		const runner = createEffectRunner(deps(ctx));
+		const definitions = Object.values(gameEffects);
 
-		for (const definition of Object.values(gameEffects)) {
-			expect(runner.play(definition, target)).toBe(true);
-		}
+		for (const definition of definitions) runner.play(definition, target);
 
+		expect(ctx.render.layers.window.children).toHaveLength(definitions.length);
 		runner.dispose();
 	});
 });

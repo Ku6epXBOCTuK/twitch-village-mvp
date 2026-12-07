@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { focusViewerEffect } from "../../effects/catalog.js";
+import { createEffectRunner } from "../../effects/runner.js";
 import {
 	CAMERA_DRIFT_PAN,
 	FOCUS_PHASES,
 	MAP_HEIGHT_PX,
 	MAP_WIDTH_PX,
 } from "../../sim/config.js";
-import { focusViewerEffect } from "../../effects/catalog.js";
-import { createEffectRunner } from "../../effects/runner.js";
 import {
 	createDirectorState,
 	findDirector,
 } from "../../sim/interest/director.js";
-import type { RenderContext } from "../render-context.js";
-import { makeEntity, makeRenderContext } from "../../testing.js";
 import type { EffectTarget } from "../../sim/types.js";
+import { makeEntity, makeRenderContext } from "../../testing.js";
+import type { RenderContext } from "../render-context.js";
 import { createCameraSystem } from "./camera.js";
 import { createCameraFocusSystem } from "./camera-focus.js";
 
@@ -131,6 +131,21 @@ describe("camera focus system", () => {
 		runner.play(focusViewerEffect, target);
 
 		expect([...ctx.game.world.with("focusRequest")]).toHaveLength(1);
+		runner.dispose();
+	});
+
+	it("keeps focusViewer unique when replayed for another viewer", () => {
+		const first = makeEntity({ position: { x: 100, y: 100 } });
+		const second = makeEntity({ position: { x: 300, y: 400 } });
+		const ctx = makeRenderContext([first, second]);
+		const runner = createEffectRunner(deps(ctx));
+
+		runner.play(focusViewerEffect, first);
+		runner.play(focusViewerEffect, second);
+
+		const requests = [...ctx.game.world.with("focusRequest")];
+		expect(requests[requests.length - 1].focusRequest.target).toBe(second);
+		expect(ctx.render.layers.window.children).toHaveLength(1);
 		runner.dispose();
 	});
 });

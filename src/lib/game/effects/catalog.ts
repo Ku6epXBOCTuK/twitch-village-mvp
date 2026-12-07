@@ -9,6 +9,7 @@ import type { EffectDefinition } from "./types.js";
 
 function createFireEffect(): EffectDefinition {
 	return {
+		playback: "ambient",
 		phases: [
 			{
 				duration: Number.POSITIVE_INFINITY,
@@ -21,6 +22,7 @@ function createFireEffect(): EffectDefinition {
 export const gameEffects = {
 	campfire: createFireEffect(),
 	focusViewer: {
+		playback: "exclusive",
 		phases: [
 			{
 				duration: FOCUS_PHASES[0],

@@ -1,6 +1,5 @@
-import type { Container } from "pixi.js";
 import type { World } from "miniplex";
-import type { FxParams } from "./fx/types.js";
+import type { Container } from "pixi.js";
 import type { RenderRegistry } from "../render/registry.js";
 import type { Viewport } from "../runtime/ports.js";
 import type {
@@ -9,6 +8,7 @@ import type {
 	Entity,
 	Position,
 } from "../sim/types.js";
+import type { FxParams } from "./fx/types.js";
 
 export interface EffectReadPorts {
 	readonly world: World<Entity>;
@@ -46,6 +46,7 @@ export interface EffectPhase {
 
 export interface EffectDefinition {
 	readonly phases: readonly EffectPhase[];
+	readonly playback: "ambient" | "exclusive";
 }
 
 export interface EffectRunnerDeps {
@@ -60,15 +61,12 @@ export interface EffectRunnerDeps {
 }
 
 export interface EffectRunner {
-	play(definition: EffectDefinition, target: EffectTarget): boolean;
+	play(definition: EffectDefinition, target: EffectTarget): void;
 	playAt(
 		definition: EffectDefinition,
 		position: Position,
 		params?: FxParams,
-	): boolean;
-	stop(definition: EffectDefinition): void;
-	stopAll(): void;
-	isPlaying(definition: EffectDefinition): boolean;
+	): void;
 	update(dt: number): void;
 	dispose(): void;
 }

@@ -24,11 +24,12 @@ function deps(ctx: RenderContext) {
 	};
 }
 
-function register() {
+function register(playback: EffectDefinition["playback"] = "ambient") {
 	const enter = vi.fn();
 	const update = vi.fn();
 	const exit = vi.fn();
 	const definition: EffectDefinition = {
+		playback,
 		phases: [
 			{ duration: 0.5, actions: [() => ({ enter, update, exit })] },
 			{ duration: 0.5, actions: [() => ({ enter, update, exit })] },
@@ -49,8 +50,7 @@ describe("effect runner", () => {
 		const ctx = context([target]);
 		const runner = createEffectRunner(deps(ctx));
 
-		expect(runner.play(definition, target)).toBe(true);
-		expect(runner.play(definition, target)).toBe(false);
+		runner.play(definition, target);
 		expect(enter).toHaveBeenCalledTimes(1);
 
 		runner.update(0.5);
@@ -60,7 +60,7 @@ describe("effect runner", () => {
 
 		runner.update(0.5);
 		expect(exit).toHaveBeenCalledTimes(definition.phases.length);
-		expect(runner.isPlaying(definition)).toBe(false);
+		expect(ctx.render.layers.window.children).toHaveLength(0);
 		expect(ctx.render.app.stage.children).toHaveLength(0);
 
 		runner.dispose();
@@ -69,6 +69,7 @@ describe("effect runner", () => {
 	it("cancels an effect when its target leaves the world", () => {
 		const exit = vi.fn();
 		const definition: EffectDefinition = {
+			playback: "ambient",
 			phases: [{ duration: 1, actions: [() => ({ exit })] }],
 		};
 		const target = makeEntity({ position: { x: 0, y: 0 } });
@@ -80,22 +81,40 @@ describe("effect runner", () => {
 		runner.update(0.1);
 
 		expect(exit).toHaveBeenCalledTimes(1);
-		expect(runner.isPlaying(definition)).toBe(false);
+		expect(ctx.render.layers.window.children).toHaveLength(0);
 		runner.dispose();
 	});
 
 	it("ignores an effect with no phases", () => {
-		const runner = createEffectRunner(deps(context([])));
-		expect(runner.play({ phases: [] }, makeEntity())).toBe(false);
+		const ctx = context([]);
+		const runner = createEffectRunner(deps(ctx));
+		runner.play({ phases: [], playback: "ambient" }, makeEntity());
+
+		expect(ctx.render.layers.window.children).toHaveLength(0);
 		runner.dispose();
 	});
 
-	it("animates an ambient effect at a world position until stopped", () => {
+	it("replaces an exclusive effect instead of stacking it", () => {
+		const { definition, enter, exit } = register("exclusive");
+		const first = makeEntity({ position: { x: 0, y: 0 } });
+		const second = makeEntity({ position: { x: 100, y: 100 } });
+		const ctx = context([first, second]);
+		const runner = createEffectRunner(deps(ctx));
+
+		runner.play(definition, first);
+		runner.play(definition, second);
+
+		expect(enter).toHaveBeenCalledTimes(2);
+		expect(exit).toHaveBeenCalledTimes(1);
+		expect(ctx.render.layers.window.children).toHaveLength(1);
+		runner.dispose();
+	});
+
+	it("animates an ambient effect at a world position", () => {
 		const ctx = context([]);
 		const runner = createEffectRunner(deps(ctx));
 
-		expect(runner.playAt(campfireEffect, { x: 0, y: 0 })).toBe(true);
-		expect(runner.playAt(campfireEffect, { x: 0, y: 0 })).toBe(false);
+		runner.playAt(campfireEffect, { x: 0, y: 0 });
 
 		const layer = ctx.render.layers.world.children[0] as Container;
 		expect(layer.children[0]).toBeDefined();
@@ -105,12 +124,33 @@ describe("effect runner", () => {
 		runner.update(0.5);
 
 		expect(sprite.currentFrame).not.toBe(first);
-		expect(runner.isPlaying(campfireEffect)).toBe(true);
+		expect(ctx.render.layers.world.children).toHaveLength(1);
 		expect(ctx.render.app.stage.children).toHaveLength(0);
 
-		runner.stop(campfireEffect);
-		expect(ctx.render.layers.world.children).toHaveLength(0);
 		runner.dispose();
+		expect(ctx.render.layers.world.children).toHaveLength(0);
+	});
+
+	it("plays one definition at several world positions at once", () => {
+		const ctx = context([]);
+		const runner = createEffectRunner(deps(ctx));
+
+		runner.playAt(campfireEffect, { x: 0, y: 0 });
+		runner.playAt(campfireEffect, { x: 200, y: 100 });
+
+		const layers = ctx.render.layers.world.children as Container[];
+		expect(layers).toHaveLength(2);
+		const sprites = layers.map((layer) => layer.children[0] as AnimatedSprite);
+		expect(sprites[0]).not.toBe(sprites[1]);
+
+		runner.update(0.5);
+		const frame = sprites[0].currentFrame;
+		runner.update(0.5);
+		expect(sprites[0].currentFrame).not.toBe(frame);
+		expect(sprites[1].currentFrame).not.toBe(frame);
+
+		runner.dispose();
+		expect(ctx.render.layers.world.children).toHaveLength(0);
 	});
 
 	it("keeps an ambient effect when its world is cleared", () => {
@@ -120,7 +160,7 @@ describe("effect runner", () => {
 		ctx.game.world.clear();
 		runner.update(0.1);
 
-		expect(runner.isPlaying(campfireEffect)).toBe(true);
+		expect(ctx.render.layers.world.children).toHaveLength(1);
 		runner.dispose();
 	});
 
@@ -136,11 +176,11 @@ describe("effect runner", () => {
 		const secondSprite = spriteOf(secondCtx);
 		expect(firstSprite).not.toBe(secondSprite);
 
-		first.stop(campfireEffect);
+		first.dispose();
 		expect(firstSprite.destroyed).toBe(true);
 		expect(secondSprite.destroyed).toBe(false);
 		second.update(0.1);
-		expect(second.isPlaying(campfireEffect)).toBe(true);
+		expect(secondCtx.render.layers.world.children).toHaveLength(1);
 
 		second.dispose();
 	});
@@ -150,6 +190,7 @@ describe("effect runner", () => {
 		const target = makeEntity({ position: { x: 100, y: 100 } });
 		ctx.game.world.add(target);
 		const definition: EffectDefinition = {
+			playback: "ambient",
 			phases: [{ duration: 0.5, actions: [] }],
 		};
 		const runner = createEffectRunner(deps(ctx));
