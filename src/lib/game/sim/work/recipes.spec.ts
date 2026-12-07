@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { WORK_KINDS, workCatalog } from "#lib/domain/work.js";
 import type { InventoryEffect, ItemStack } from "../inventory.js";
 import { createDefaultResourceSources } from "../level.js";
 import { RESOURCE_IDS, type ResourceId } from "../resources.js";
 import { makeEntity, makeGameLevel, makeGameRuntime } from "../testing.js";
 import type { WorkPhase } from "../types.js";
 import { resolveAcquisition } from "./acquisition.js";
-import { JOB_RECIPES } from "./recipes.js";
 
 type StackSource = "inputs" | "outputs";
 
@@ -17,8 +17,8 @@ function stacks(
 }
 
 function phases() {
-	return Object.entries(JOB_RECIPES).flatMap(([kind, recipe]) =>
-		recipe.phases.map((phase) => ({ kind, phase })),
+	return WORK_KINDS.flatMap((kind) =>
+		workCatalog[kind].phases.map((phase) => ({ kind, phase })),
 	);
 }
 

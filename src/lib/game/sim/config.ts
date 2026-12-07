@@ -1,8 +1,8 @@
 import {
 	PLAYER_ACTION_IDS,
-	PLAYER_ACTIONS,
 	type PlayerAction,
-} from "#lib/domain/player-actions.js";
+	WORK_ACTIONS,
+} from "#lib/domain/work.js";
 import type { PlacementArea } from "./tiles/placement.js";
 import { TILE_SIZE } from "./tiles/types.js";
 import type { Position, WorkPointKind, WorkSurfaceKind } from "./types.js";
@@ -111,10 +111,10 @@ const actionValues = <T>(read: (action: PlayerAction) => T) =>
 	) as Record<PlayerAction, T>;
 
 export const WORK_DURATION = actionValues(
-	(action) => PLAYER_ACTIONS[action].duration,
+	(action) => WORK_ACTIONS[action].duration,
 );
 export const WORK_INTEREST: Record<PlayerAction | "idle", number> = {
-	...actionValues((action) => PLAYER_ACTIONS[action].interest),
+	...actionValues((action) => WORK_ACTIONS[action].interest),
 	idle: 0,
 };
 export const CHOP_STANDOFF = 24;

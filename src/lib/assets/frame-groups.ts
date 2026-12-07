@@ -1,5 +1,3 @@
-import type { PlayerAction } from "#lib/domain/player-actions.js";
-
 export const FRAME_GROUPS = [
 	{
 		id: "sheet",
@@ -28,13 +26,3 @@ export const FRAME_GROUPS = [
 ] as const;
 
 export type FrameGroupId = (typeof FRAME_GROUPS)[number]["id"];
-
-export const ACTION_TOOLS = {
-	chop: "Топор",
-	mine: "Кирка",
-	farm: "Мотыга",
-	water: "Лейка",
-	fishCast: "Удочка",
-	fishPull: "Удочка",
-	cook: "Огонь",
-} as const satisfies Record<PlayerAction, string>;

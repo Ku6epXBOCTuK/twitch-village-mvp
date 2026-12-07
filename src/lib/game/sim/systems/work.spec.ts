@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { WORKS } from "#lib/domain/work.js";
 import { makeEntity, makeGameLevel, makeGameRuntime } from "../../testing.js";
 import {
 	CHOP_STANDOFF,
@@ -21,9 +22,9 @@ import type {
 	Position,
 	ResourceSourceInstance,
 	RestSourceInstance,
+	WorkCatalog,
 	WorkKind,
 } from "../types.js";
-import { JOB_RECIPES } from "../work/recipes.js";
 import { createWorkSystem } from "./work.js";
 
 const WORK_POINTS = makeGameLevel().workPoints;
@@ -50,7 +51,7 @@ function workerEntity(kind: WorkKind, overrides: Partial<Entity> = {}): Entity {
 		},
 		worker: {
 			kind,
-			action: JOB_RECIPES[kind].phases[0].action,
+			action: WORKS[kind]?.phases[0].action ?? "idle",
 			phaseIndex: 0,
 			state: "walking",
 			timer: 0,
@@ -386,67 +387,67 @@ describe("work system", () => {
 
 	it("runs a custom recipe without changing the system", () => {
 		const customKind = "custom" as WorkKind;
-		JOB_RECIPES[customKind] = {
-			phases: [
-				{ action: "farm", target: "bed", duration: 1 },
-				{ action: "water", target: "bed", duration: 2 },
-				{ action: "mine", target: "bed", duration: 3 },
-			],
-			nextPoint: "bed",
+		const works: WorkCatalog = {
+			[customKind]: {
+				name: "!custom",
+				aliases: [],
+				phases: [
+					{ action: "farm", target: "bed", duration: 1 },
+					{ action: "water", target: "bed", duration: 2 },
+					{ action: "mine", target: "bed", duration: 3 },
+				],
+				nextPoint: "bed",
+			},
 		};
-		try {
-			const entity = workerEntity(customKind);
-			const system = createWorkSystem(makeGameRuntime([entity]));
-			system(0.016);
-			arrive(entity, BED_POINTS[0]);
+		const entity = workerEntity(customKind);
+		const system = createWorkSystem({ ...makeGameRuntime([entity]), works });
+		system(0.016);
+		arrive(entity, BED_POINTS[0]);
 
-			system(0.016);
-			expect(entity.worker?.action).toBe("farm");
-			system(2);
-			expect(entity.worker?.action).toBe("water");
-			arrive(entity, BED_POINTS[0]);
-			system(0.016);
-			system(3);
-			expect(entity.worker?.action).toBe("mine");
-			arrive(entity, BED_POINTS[0]);
-			system(0.016);
-			system(4);
-			expect(entity.worker?.action).toBe("farm");
-		} finally {
-			delete JOB_RECIPES[customKind];
-		}
+		system(0.016);
+		expect(entity.worker?.action).toBe("farm");
+		system(2);
+		expect(entity.worker?.action).toBe("water");
+		arrive(entity, BED_POINTS[0]);
+		system(0.016);
+		system(3);
+		expect(entity.worker?.action).toBe("mine");
+		arrive(entity, BED_POINTS[0]);
+		system(0.016);
+		system(4);
+		expect(entity.worker?.action).toBe("farm");
 	});
 
 	it("applies inventory input-output effect from a phase", () => {
 		const customKind = "cookEffect" as WorkKind;
-		JOB_RECIPES[customKind] = {
-			phases: [
-				{
-					action: "idle",
-					target: "campfire",
-					duration: 1,
-					inventoryEffect: {
-						inputs: [{ resource: "raw_fish", count: 1 }],
-						outputs: [{ resource: "log", count: 1 }],
+		const works: WorkCatalog = {
+			[customKind]: {
+				name: "!cookEffect",
+				aliases: [],
+				phases: [
+					{
+						action: "idle",
+						target: "campfire",
+						duration: 1,
+						inventoryEffect: {
+							inputs: [{ resource: "raw_fish", count: 1 }],
+							outputs: [{ resource: "log", count: 1 }],
+						},
 					},
-				},
-			],
-			nextPoint: "bed",
+				],
+				nextPoint: "bed",
+			},
 		};
-		try {
-			const entity = workerEntity(customKind, {
-				inventory: { items: { raw_fish: 1 } },
-			});
-			const system = createWorkSystem(makeGameRuntime([entity]));
-			system(0.016);
-			arrive(entity, DEFAULT_CAMPFIRE_POSITION);
-			system(0.016);
-			system(2);
+		const entity = workerEntity(customKind, {
+			inventory: { items: { raw_fish: 1 } },
+		});
+		const system = createWorkSystem({ ...makeGameRuntime([entity]), works });
+		system(0.016);
+		arrive(entity, DEFAULT_CAMPFIRE_POSITION);
+		system(0.016);
+		system(2);
 
-			expect(entity.inventory?.items).toEqual({ log: 1 });
-		} finally {
-			delete JOB_RECIPES[customKind];
-		}
+		expect(entity.inventory?.items).toEqual({ log: 1 });
 	});
 
 	it("arrives at the point inside the arrival distance", () => {
@@ -661,7 +662,7 @@ describe("work system", () => {
 		const entity = workerEntity("plant", {
 			worker: {
 				kind: "plant",
-				action: JOB_RECIPES.plant.phases[0].action,
+				action: WORKS.plant.phases[0].action,
 				phaseIndex: 0,
 				state: "walking",
 				timer: 0,
@@ -710,7 +711,7 @@ describe("work system", () => {
 			position: { x: 100, y: 100 },
 			worker: {
 				kind: "mine",
-				action: JOB_RECIPES.mine.phases[0].action,
+				action: WORKS.mine.phases[0].action,
 				phaseIndex: 0,
 				state: "walking",
 				timer: 0,
@@ -758,27 +759,31 @@ describe("work system", () => {
 
 	it("supports data-driven cycle stamina cost", () => {
 		const customKind = "heavy" as WorkKind;
-		JOB_RECIPES[customKind] = {
-			phases: [
-				{ action: "mine", target: "quarry", duration: WORK_DURATION.mine },
-			],
-			nextPoint: "quarry",
-			staminaCost: 3,
+		const works: WorkCatalog = {
+			[customKind]: {
+				name: "!heavy",
+				aliases: [],
+				phases: [
+					{
+						action: "mine",
+						target: "quarry",
+						duration: WORK_DURATION.mine,
+					},
+				],
+				nextPoint: "quarry",
+				staminaCost: 3,
+			},
 		};
-		try {
-			const entity = workerEntity(customKind);
-			const system = createWorkSystem(makeGameRuntime([entity]));
+		const entity = workerEntity(customKind);
+		const system = createWorkSystem({ ...makeGameRuntime([entity]), works });
 
-			system(0.016);
-			arrive(entity, QUARRY_POINTS[0]);
-			system(0.016);
-			system(WORK_DURATION.mine + 1);
+		system(0.016);
+		arrive(entity, QUARRY_POINTS[0]);
+		system(0.016);
+		system(WORK_DURATION.mine + 1);
 
-			expect(entity.worker?.stamina).toBe(WORKER_MAX_STAMINA - 3);
-			expect(entity.worker?.target).toEqual(DEFAULT_CAMPFIRE_POSITION);
-			expect(entity.worker?.subroutine?.targetRef?.kind).toBe("rest_source");
-		} finally {
-			delete JOB_RECIPES[customKind];
-		}
+		expect(entity.worker?.stamina).toBe(WORKER_MAX_STAMINA - 3);
+		expect(entity.worker?.target).toEqual(DEFAULT_CAMPFIRE_POSITION);
+		expect(entity.worker?.subroutine?.targetRef?.kind).toBe("rest_source");
 	});
 });

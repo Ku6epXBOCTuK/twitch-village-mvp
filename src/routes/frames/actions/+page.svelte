@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { ACTION_TOOLS } from "#lib/assets/frame-groups.js";
 	import { PLAYER_SHEET } from "#lib/assets/sheets.js";
 	import ClipCard from "#lib/components/frames/ClipCard.svelte";
 	import FrameClipPanel from "#lib/components/frames/FrameClipPanel.svelte";
 	import FrameNav from "#lib/components/frames/FrameNav.svelte";
-	import type { PlayerAction } from "#lib/domain/player-actions.js";
+	import { type PlayerAction, WORK_ACTIONS } from "#lib/domain/work.js";
 	import {
 		loadPlayerTextures,
 		PLAYER_ACTION_ANIMATION_SPEED,
@@ -34,7 +33,7 @@
 		if (!loaded) return [];
 		return actionIds.map((name) => ({
 			name,
-			tool: ACTION_TOOLS[name],
+			tool: WORK_ACTIONS[name].tool,
 			frames: PLAYER_SHEET.actionClips[name].frames,
 			textures: loaded[name],
 		}));

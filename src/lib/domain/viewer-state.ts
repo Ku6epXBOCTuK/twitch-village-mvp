@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { workKindSchema } from "./jobs.js";
+import { workKindSchema } from "./work.js";
 
 export const VIEWER_STATE_VERSION = 1;
 

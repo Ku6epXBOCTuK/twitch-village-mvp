@@ -7,8 +7,8 @@ import {
 	matchChatCommand,
 	resolveViewerCommand,
 } from "./chat-command.js";
-import { JOB_KINDS, JOBS } from "./jobs.js";
 import type { ChatMessage } from "./viewer.js";
+import { WORK_KINDS, WORKS } from "./work.js";
 
 function commands(): ViewerCommands {
 	return {
@@ -89,9 +89,9 @@ describe("chat command catalog", () => {
 	});
 
 	it("resolves every job command into a typed job event", () => {
-		for (const kind of JOB_KINDS) {
-			const matched = matchChatCommand(JOBS[kind].name);
-			if (!matched) throw new Error(`No match for ${JOBS[kind].name}`);
+		for (const kind of WORK_KINDS) {
+			const matched = matchChatCommand(WORKS[kind].name);
+			if (!matched) throw new Error(`No match for ${WORKS[kind].name}`);
 			expect(matched.command.id).toBe(kind);
 			expect(resolveViewerCommand(matched.command, "")).toEqual({
 				kind: "job",

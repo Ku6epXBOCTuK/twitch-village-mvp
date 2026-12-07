@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { ACTION_TOOLS } from "#lib/assets/frame-groups.js";
 	import { PLAYER_SHEET, type PlayerClip } from "#lib/assets/sheets.js";
 	import FrameImage from "#lib/components/frames/FrameImage.svelte";
 	import FrameNav from "#lib/components/frames/FrameNav.svelte";
 	import PlayerSheetGrid from "#lib/components/frames/PlayerSheetGrid.svelte";
-	import type { PlayerAction } from "#lib/domain/player-actions.js";
+	import { type PlayerAction, WORK_ACTIONS } from "#lib/domain/work.js";
 	import { loadPlayerSheet } from "#lib/game/index.js";
 	import "../../../lib/styles/debug-page.css";
 
@@ -21,7 +20,7 @@
 			layer: "без инструмента",
 		})),
 		...actionNames.map((name) => ({
-			name: `${ACTION_TOOLS[name]} · ${name}`,
+			name: `${WORK_ACTIONS[name].tool} · ${name}`,
 			frames: PLAYER_SHEET.actionClips[name].frames,
 			layer: PLAYER_SHEET.actionClips[name].tools
 				? "инструменты"

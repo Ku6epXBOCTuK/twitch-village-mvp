@@ -1,4 +1,5 @@
 import type { With } from "miniplex";
+import { workCatalog } from "#lib/domain/work.js";
 import {
 	WORK_ACQUISITION_REST_DURATION,
 	WORK_ARRIVE_DISTANCE,
@@ -6,14 +7,20 @@ import {
 } from "../config.js";
 import type { LevelPort, WorldPort } from "../context.js";
 import { applyInventoryEffect, canApplyInventoryEffect } from "../inventory.js";
-import type { Entity, JobRecipe, Worker, WorkPhase } from "../types.js";
+import type {
+	Entity,
+	JobRecipe,
+	WorkCatalog,
+	Worker,
+	WorkPhase,
+} from "../types.js";
 import {
 	acquisitionPhases,
 	acquisitionTarget,
 	firstMissingInput,
 	resolveAcquisition,
 } from "../work/acquisition.js";
-import { activePhaseOf, JOB_RECIPES } from "../work/recipes.js";
+import { activePhaseOf } from "../work/active-phase.js";
 import { resolveRestSource, restPhases, restTarget } from "../work/rest.js";
 import { enterSubroutine } from "../work/subroutine.js";
 import { resolveWorkTarget } from "../work/targets.js";
@@ -71,7 +78,10 @@ function advance(ctx: WorkSystemPort, worker: Worker, recipe: JobRecipe) {
 	worker.stamina = Math.max(0, worker.stamina - (recipe.staminaCost ?? 1));
 }
 
-type WorkSystemPort = WorldPort & LevelPort;
+type WorkSystemPort = WorldPort &
+	LevelPort & {
+		readonly works?: WorkCatalog;
+	};
 
 function ensureStamina(
 	ctx: WorkSystemPort,
@@ -126,15 +136,16 @@ function beginPhase(
 	ctx: WorkSystemPort,
 	entity: WorkingEntity,
 	worker: Worker,
+	works: WorkCatalog,
 ) {
-	const recipe = JOB_RECIPES[worker.kind];
+	const recipe = works[worker.kind];
 	ensureStamina(ctx, entity, worker, recipe);
 
-	let phase = activePhaseOf(worker);
+	let phase = activePhaseOf(worker, works);
 	if (!phase || !entity.position || !entity.walker) return;
 
 	ensureAcquisition(ctx, entity, worker, phase);
-	phase = activePhaseOf(worker);
+	phase = activePhaseOf(worker, works);
 	if (!phase) return;
 
 	worker.action = phase.action;
@@ -152,18 +163,19 @@ function beginPhase(
 
 export const createWorkSystem: SystemFactory<WorkSystemPort> = (ctx) => {
 	const workers = ctx.world.with("worker", "position", "scale", "walker");
+	const works = ctx.works ?? workCatalog;
 
 	return (dt) => {
 		for (const entity of workers) {
 			const worker = entity.worker;
 			if (!worker || !entity.position || !entity.walker) continue;
-			const recipe = JOB_RECIPES[worker.kind];
-			const phase = activePhaseOf(worker);
+			const recipe = works[worker.kind];
+			const phase = activePhaseOf(worker, works);
 			if (!phase) continue;
 
 			if (worker.state === "walking") {
 				if (!worker.target) {
-					beginPhase(ctx, entity, worker);
+					beginPhase(ctx, entity, worker, works);
 					continue;
 				}
 				const distance = Math.hypot(
@@ -182,7 +194,7 @@ export const createWorkSystem: SystemFactory<WorkSystemPort> = (ctx) => {
 
 			applyEffects(entity, worker, phase);
 			advance(ctx, worker, recipe);
-			beginPhase(ctx, entity, worker);
+			beginPhase(ctx, entity, worker, works);
 		}
 	};
 };

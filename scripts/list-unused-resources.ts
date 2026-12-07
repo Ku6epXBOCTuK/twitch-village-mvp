@@ -1,6 +1,5 @@
 import { createServer } from "vite";
-import type { ResourceId } from "../src/lib/game/sim/resources.js";
-import type { JobRecipe } from "../src/lib/game/sim/types.js";
+import type { ResourceId, WorkSpec } from "../src/lib/domain/catalog.js";
 
 const server = await createServer({
 	server: { middlewareMode: true },
@@ -9,16 +8,16 @@ const server = await createServer({
 });
 
 try {
-	const { JOB_RECIPES } = (await server.ssrLoadModule(
-		"/src/lib/game/sim/work/recipes.ts",
-	)) as { JOB_RECIPES: Record<string, JobRecipe> };
+	const { WORKS } = (await server.ssrLoadModule("/src/lib/domain/work.ts")) as {
+		WORKS: Record<string, WorkSpec>;
+	};
 	const { RESOURCE_IDS } = (await server.ssrLoadModule(
 		"/src/lib/game/sim/resources.ts",
 	)) as { RESOURCE_IDS: readonly ResourceId[] };
 	const used = new Set<string>();
 
-	for (const recipe of Object.values(JOB_RECIPES)) {
-		for (const phase of recipe.phases) {
+	for (const work of Object.values(WORKS)) {
+		for (const phase of work.phases) {
 			for (const effect of [phase.inventoryEffect, phase.carryingEffect]) {
 				for (const key of ["inputs", "outputs"] as const) {
 					for (const stack of effect?.[key] ?? []) {

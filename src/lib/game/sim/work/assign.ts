@@ -1,8 +1,8 @@
+import { WORKS } from "#lib/domain/work.js";
 import { WORK_WALK_SPEED, WORKER_MAX_STAMINA } from "../config.js";
 import type { WorldPort } from "../context.js";
 import { createInventory } from "../inventory.js";
 import type { ViewerEntity, WorkKind } from "../types.js";
-import { JOB_RECIPES } from "./recipes.js";
 
 export function assignWorker(
 	ctx: WorldPort,
@@ -15,7 +15,7 @@ export function assignWorker(
 	entity.walker.target = undefined;
 	ctx.world.update(entity, "worker", {
 		kind,
-		action: JOB_RECIPES[kind].phases[0].action,
+		action: WORKS[kind].phases[0].action,
 		phaseIndex: 0,
 		state: "walking",
 		target: undefined,

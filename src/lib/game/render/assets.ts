@@ -9,10 +9,7 @@ import {
 	type PlayerView,
 	playerClips,
 } from "#lib/assets/sheets.js";
-import {
-	PLAYER_ACTION_IDS,
-	type PlayerAction,
-} from "#lib/domain/player-actions.js";
+import { PLAYER_ACTION_IDS, type PlayerAction } from "#lib/domain/work.js";
 import { asset } from "$app/paths";
 import { ANIMAL_KINDS, type AnimalKind } from "../sim/animals.js";
 import { ALL_TILES, TILE_SIZE, type TileId } from "../sim/tiles/index.js";

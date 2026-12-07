@@ -1,7 +1,8 @@
 import {
 	PLAYER_ACTION_IDS,
 	type PlayerAction,
-} from "#lib/domain/player-actions.js";
+	WORK_ACTIONS,
+} from "#lib/domain/work.js";
 import { ASSETS } from "./manifest.js";
 
 const COLUMNS = 6;
@@ -38,19 +39,20 @@ export interface PlayerViewClips {
 	actions: Record<PlayerAction, PlayerActionClip>;
 }
 
+const sideActionClips = PLAYER_ACTION_IDS.reduce(
+	(clips, action) => {
+		const { row, tools } = WORK_ACTIONS[action].clip;
+		clips[action] = { frames: rowFrames(row), tools };
+		return clips;
+	},
+	{} as Record<PlayerAction, PlayerActionClip>,
+);
+
+// NOTE: cook reuses the farm row; the pack has no dedicated cooking clip.
 const SIDE_CLIPS: PlayerViewClips = {
 	idle: rowFrames(1),
 	walk: rowFrames(4),
-	actions: {
-		chop: { frames: rowFrames(33), tools: true },
-		mine: { frames: rowFrames(36), tools: true },
-		farm: { frames: rowFrames(39), tools: true },
-		water: { frames: rowFrames(42), tools: true },
-		fishCast: { frames: rowFrames(45), tools: true },
-		fishPull: { frames: rowFrames(48), tools: true },
-		// NOTE: the pack has no cooking clip; reuse a neutral work pose without tools.
-		cook: { frames: rowFrames(39), tools: false },
-	},
+	actions: sideActionClips,
 };
 
 export const PLAYER_VIEWS: Record<

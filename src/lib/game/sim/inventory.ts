@@ -1,14 +1,10 @@
-import type { ResourceId } from "./resources.js";
+import type {
+	InventoryEffect,
+	ItemStack,
+	ResourceId,
+} from "#lib/domain/catalog.js";
 
-export interface ItemStack {
-	readonly resource: ResourceId;
-	readonly count: number;
-}
-
-export interface InventoryEffect {
-	readonly inputs?: readonly ItemStack[];
-	readonly outputs?: readonly ItemStack[];
-}
+export type { InventoryEffect, ItemStack };
 
 export interface Inventory {
 	items: Partial<Record<ResourceId, number>>;

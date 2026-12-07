@@ -1,5 +1,6 @@
 import { type AnimatedSprite, Container, Sprite } from "pixi.js";
 import { describe, expect, it } from "vitest";
+import { WORKS } from "#lib/domain/work.js";
 import { campfireEffect } from "#lib/game/effects/catalog.js";
 import { fxModules } from "#lib/game/effects/fx/catalog.js";
 import { createRenderContext } from "#lib/game/render/render-context.js";
@@ -20,7 +21,6 @@ import type { Entity } from "#lib/game/sim/types.js";
 import { createViewerCommandService } from "#lib/game/sim/viewer-commands.js";
 import { createViewerRoster } from "#lib/game/sim/viewer-roster.js";
 import { createViewerStateController } from "#lib/game/sim/viewer-state.js";
-import { JOB_RECIPES } from "#lib/game/sim/work/recipes.js";
 import { createLogicSystems } from "#lib/game/systems/index.js";
 import { makeGameAssets } from "#lib/game/testing.js";
 
@@ -192,7 +192,7 @@ describe("work commands", () => {
 
 		core.assignJob("u1", "plant");
 		expect(entity.worker?.kind).toBe("plant");
-		expect(entity.worker?.action).toBe(JOB_RECIPES.plant.phases[0].action);
+		expect(entity.worker?.action).toBe(WORKS.plant.phases[0].action);
 
 		core.cancelJob("u1");
 		expect(entity.worker).toBeUndefined();

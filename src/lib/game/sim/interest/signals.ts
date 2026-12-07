@@ -2,7 +2,7 @@ import type { World } from "miniplex";
 import { WORK_INTEREST } from "../config.js";
 import type { PlayerAction } from "../player.js";
 import type { Entity, Interest } from "../types.js";
-import { activePhaseOf } from "../work/recipes.js";
+import { activePhaseOf } from "../work/active-phase.js";
 import { MAX_CHAT_REACTIONS } from "./model.js";
 
 export function workInterest(

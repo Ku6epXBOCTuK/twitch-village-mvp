@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { JOB_KINDS } from "./jobs.js";
 import { parseViewerState } from "./viewer-state.js";
+import { WORK_KINDS } from "./work.js";
 
-describe("job registry", () => {
-	it("parses saved viewer state for every job", () => {
-		for (const job of JOB_KINDS) {
+describe("work registry", () => {
+	it("parses saved viewer state for every work", () => {
+		for (const job of WORK_KINDS) {
 			expect(parseViewerState({ version: 1, job })).toEqual({
 				version: 1,
 				job,

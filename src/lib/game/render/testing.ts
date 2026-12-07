@@ -1,9 +1,6 @@
 import { Container, Graphics, Texture } from "pixi.js";
 import { PLAYER_VIEWS, type PlayerView } from "#lib/assets/sheets.js";
-import {
-	PLAYER_ACTION_IDS,
-	type PlayerAction,
-} from "#lib/domain/player-actions.js";
+import { PLAYER_ACTION_IDS, type PlayerAction } from "#lib/domain/work.js";
 import { ensureCamera } from "../sim/camera.js";
 import type { GameRuntime, GameRuntimeOptions } from "../sim/context.js";
 import type { WidgetMode } from "../sim/layout.js";

@@ -1,18 +1,29 @@
 import type { With } from "miniplex";
+import type {
+	ResourceId,
+	WorkCatalog as WorkCatalogData,
+	WorkPhase as WorkPhaseData,
+	WorkPointKind,
+	WorkSpec,
+	WorkTargetKind,
+} from "#lib/domain/catalog.js";
 import type { Position, Size } from "#lib/domain/geometry.js";
-import type { WorkKind } from "#lib/domain/jobs.js";
 import type { ViewerProfile as Viewer } from "#lib/domain/viewer.js";
+import type { PlayerAction, WorkKind } from "#lib/domain/work.js";
 import type { AnimalKind } from "./animals.js";
-import type { Inventory, InventoryEffect } from "./inventory.js";
-import type { PlayerAction } from "./player.js";
-import type { ResourceId } from "./resources.js";
+import type { Inventory } from "./inventory.js";
 
+export type {
+	StaminaEffect,
+	WorkPointKind,
+	WorkTargetKind,
+} from "#lib/domain/catalog.js";
 export type { Position, Size } from "#lib/domain/geometry.js";
-export type { WorkKind } from "#lib/domain/jobs.js";
 export type {
 	ViewerIdentity,
 	ViewerProfile as Viewer,
 } from "#lib/domain/viewer.js";
+export type { PlayerAction, WorkKind } from "#lib/domain/work.js";
 export type { AnimalKind } from "./animals.js";
 
 export interface ResourceYield {
@@ -47,40 +58,16 @@ export interface Walker {
 	target?: Position;
 }
 
-export type WorkTargetKind =
-	| "bed"
-	| "quarry"
-	| "tree"
-	| "resource_source"
-	| "rest_source"
-	| "campfire"
-	| "kitchen"
-	| "fishing_spot";
-
 export type DynamicTargetKind = "resource_source" | "rest_source";
 export type StaticTargetKind = Exclude<WorkTargetKind, DynamicTargetKind>;
-export type WorkPointKind = "bed" | "quarry" | "fishing_spot";
 export type WorkPointGroups = Record<WorkPointKind, readonly Position[]>;
 export type WorkSurfaceKind = "tree" | "quarry" | "bed" | "fishing_spot";
 
-export interface StaminaEffect {
-	restore: "full";
-}
+export type WorkPhase = WorkPhaseData<PlayerAction | "idle">;
 
-export interface WorkPhase {
-	action: PlayerAction | "idle";
-	target: WorkTargetKind;
-	duration: number;
-	inventoryEffect?: InventoryEffect;
-	carryingEffect?: InventoryEffect;
-	staminaEffect?: StaminaEffect;
-}
+export type JobRecipe = WorkSpec<PlayerAction | "idle">;
 
-export interface JobRecipe {
-	phases: WorkPhase[];
-	nextPoint?: WorkPointKind;
-	staminaCost?: number;
-}
+export type WorkCatalog = WorkCatalogData<PlayerAction | "idle">;
 
 export interface WorkTarget {
 	kind: WorkTargetKind;
