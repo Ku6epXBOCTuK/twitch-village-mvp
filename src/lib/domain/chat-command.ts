@@ -1,9 +1,8 @@
 import * as v from "valibot";
 import type { CooldownId } from "./chat-policy.js";
-import { JOB_COMMANDS, type JobCommandDefinition } from "./job-commands.js";
+import { JOB_KINDS, JOBS, type WorkKind, workKindSchema } from "./jobs.js";
 import type { ChatMessage, ViewerIdentity } from "./viewer.js";
 import { chatMessageSchema } from "./viewer.js";
-import { type WorkKind, workKindSchema } from "./viewer-state.js";
 
 export interface ViewerCommands {
 	joinViewer(identity: ViewerIdentity, options?: { bot?: boolean }): void;
@@ -21,7 +20,7 @@ export interface ChatCommandAccess {
 	readonly cooldownId?: CooldownId;
 }
 
-export type JobCommandId = JobCommandDefinition["kind"];
+export type JobCommandId = WorkKind;
 
 export type ChatCommandId =
 	| JobCommandId
@@ -39,16 +38,16 @@ export interface ChatCommandSpec {
 }
 
 function isJobCommand(id: ChatCommandId): id is JobCommandId {
-	return JOB_COMMANDS.some((job) => job.kind === id);
+	return JOB_KINDS.some((kind) => kind === id);
 }
 
 export const CHAT_COMMANDS: readonly ChatCommandSpec[] = [
 	{ id: "bots", names: ["!bots", "!боты"], access: { modOnly: true } },
 	{ id: "unbots", names: ["!unbots", "!боты-"], access: { modOnly: true } },
-	...JOB_COMMANDS.map(
-		(job): ChatCommandSpec => ({
-			id: job.kind,
-			names: [job.name, ...job.aliases],
+	...JOB_KINDS.map(
+		(kind): ChatCommandSpec => ({
+			id: kind,
+			names: [JOBS[kind].name, ...JOBS[kind].aliases],
 		}),
 	),
 	{

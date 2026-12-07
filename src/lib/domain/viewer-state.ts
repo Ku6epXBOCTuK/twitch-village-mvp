@@ -1,14 +1,5 @@
 import * as v from "valibot";
-
-export const workKindSchema = v.picklist([
-	"mine",
-	"plant",
-	"chop",
-	"fish",
-	"cook",
-]);
-
-export type WorkKind = v.InferOutput<typeof workKindSchema>;
+import { workKindSchema } from "./jobs.js";
 
 export const VIEWER_STATE_VERSION = 1;
 
