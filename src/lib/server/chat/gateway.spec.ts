@@ -1,7 +1,11 @@
+import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 import type { ChatEvent, ChatEventHandler } from "#lib/domain/chat-command.js";
 import type { CommandGate } from "#lib/domain/chat-policy.js";
+import type { DonorRegistry } from "#lib/domain/donors.js";
 import type { ChatMessage } from "#lib/domain/viewer.js";
+import { initDb } from "../db-test-utils.js";
+import { SqliteDonorsRepo } from "../donors/sqlite-adapter.js";
 import { createChatGateway } from "./gateway.js";
 import type { ChatMessageHandler, ChatPort } from "./port.js";
 
@@ -24,15 +28,28 @@ function fakeAdapter() {
 	};
 }
 
+function fakeDonors(): DonorRegistry {
+	const logins = new Set<string>();
+	return {
+		has: (login) => logins.has(login),
+		add: vi.fn((login) => void logins.add(login)),
+		remove: vi.fn((login) => void logins.delete(login)),
+	};
+}
+
 const gate: CommandGate = {
 	tryAcquire: () => ({ ok: true, remainingMs: 0 }),
 };
 
-const message = (text: string, isMod = false): ChatMessage => ({
+const message = (
+	text: string,
+	isMod = false,
+	login = "alice",
+): ChatMessage => ({
 	channel: "chan",
 	userId: "u1",
-	user: "alice",
-	login: "alice",
+	user: login,
+	login,
 	text,
 	isMod,
 });
@@ -45,11 +62,11 @@ function collect(gateway: ReturnType<typeof createChatGateway>) {
 }
 
 describe("chat gateway", () => {
-	it("publishes every message and an allowed command", () => {
+	it("publishes every message and an allowed viewer command", () => {
 		const { adapter, receive } = fakeAdapter();
 		const gateway = createChatGateway({
 			channel: "chan",
-			donors: new Set(),
+			donors: fakeDonors(),
 			gate,
 			adapter,
 		});
@@ -60,10 +77,9 @@ describe("chat gateway", () => {
 		expect(events).toEqual([
 			{ type: "message", message: message("!react") },
 			{
-				type: "command",
-				commandName: "!react",
+				type: "viewer-command",
+				command: { kind: "react" },
 				message: message("!react"),
-				argument: "",
 			},
 		]);
 	});
@@ -72,7 +88,7 @@ describe("chat gateway", () => {
 		const { adapter, receive } = fakeAdapter();
 		const gateway = createChatGateway({
 			channel: "chan",
-			donors: new Set(),
+			donors: fakeDonors(),
 			gate,
 			adapter,
 		});
@@ -83,11 +99,80 @@ describe("chat gateway", () => {
 		expect(events).toEqual([{ type: "message", message: message("!bots") }]);
 	});
 
+	it("lets a moderator change donors without publishing a client event", () => {
+		const { adapter, receive } = fakeAdapter();
+		const donors = fakeDonors();
+		const gateway = createChatGateway({
+			channel: "chan",
+			donors,
+			gate,
+			adapter,
+		});
+		const events = collect(gateway);
+
+		receive(message("!donor add Bob", true));
+
+		expect(donors.has("bob")).toBe(true);
+		expect(events).toEqual([
+			{ type: "message", message: message("!donor add Bob", true) },
+		]);
+	});
+
+	it("rejects donor management from a regular viewer", () => {
+		const { adapter, receive } = fakeAdapter();
+		const donors = fakeDonors();
+		const gateway = createChatGateway({
+			channel: "chan",
+			donors,
+			gate,
+			adapter,
+		});
+		collect(gateway);
+
+		receive(message("!donor add Bob"));
+
+		expect(donors.add).not.toHaveBeenCalled();
+		expect(donors.has("bob")).toBe(false);
+	});
+
+	it("changes !me access immediately with the SQLite donor list", () => {
+		const db = new DatabaseSync(":memory:");
+		initDb(db);
+		try {
+			const donors = new SqliteDonorsRepo(db, "chan");
+			const { adapter, receive } = fakeAdapter();
+			const gateway = createChatGateway({
+				channel: "chan",
+				donors,
+				gate,
+				adapter,
+			});
+			const events = collect(gateway);
+
+			receive(message("!donor add Bob", true));
+			receive(message("!me", false, "bob"));
+			expect(events.at(-1)).toEqual({
+				type: "viewer-command",
+				command: { kind: "me" },
+				message: message("!me", false, "bob"),
+			});
+
+			receive(message("!donor remove Bob", true));
+			receive(message("!me", false, "bob"));
+			expect(events.at(-1)).toEqual({
+				type: "message",
+				message: message("!me", false, "bob"),
+			});
+		} finally {
+			db.close();
+		}
+	});
+
 	it("connects once and stops publishing after disposal", () => {
 		const { adapter, connect, disconnect, receive } = fakeAdapter();
 		const gateway = createChatGateway({
 			channel: "chan",
-			donors: new Set(),
+			donors: fakeDonors(),
 			gate,
 			adapter,
 		});

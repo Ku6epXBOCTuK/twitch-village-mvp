@@ -3,8 +3,10 @@ import type {
 	ChatEventSource,
 } from "#lib/domain/chat-command.js";
 import type { CommandGate } from "#lib/domain/chat-policy.js";
+import type { DonorRegistry } from "#lib/domain/donors.js";
 import { TwurpleChatAdapter } from "./adapter.js";
 import { authorize } from "./authorize.js";
+import { dispatchChatCommand } from "./dispatch.js";
 import type { ChatPort } from "./port.js";
 
 export interface ChatGateway extends ChatEventSource, Disposable {
@@ -13,7 +15,7 @@ export interface ChatGateway extends ChatEventSource, Disposable {
 
 export interface ChatGatewayDeps {
 	readonly channel: string;
-	readonly donors: ReadonlySet<string>;
+	readonly donors: DonorRegistry;
 	readonly gate: CommandGate;
 	readonly adapter?: ChatPort;
 }
@@ -34,11 +36,9 @@ export function createChatGateway(deps: ChatGatewayDeps): ChatGateway {
 			gate: deps.gate,
 		});
 		if (decision.kind === "allowed") {
-			publish({
-				type: "command",
-				commandName: decision.command.name,
-				message,
-				argument: decision.argument,
+			dispatchChatCommand(decision.command, message, decision.argument, {
+				donors: deps.donors,
+				publish,
 			});
 		}
 	});

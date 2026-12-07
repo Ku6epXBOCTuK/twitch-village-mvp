@@ -11,19 +11,16 @@ const local = { mode: "local" } as const;
 const first: ServerConfig = {
 	dbPath: join(dir, "first.db"),
 	channel: "c1",
-	donors: new Set<string>(),
 	writerAccess: local,
 };
 const secondPath: ServerConfig = {
 	dbPath: join(dir, "second.db"),
 	channel: "c1",
-	donors: new Set<string>(),
 	writerAccess: local,
 };
 const secondChannel: ServerConfig = {
 	dbPath: join(dir, "first.db"),
 	channel: "c2",
-	donors: new Set<string>(),
 	writerAccess: local,
 };
 const close = vi.spyOn(DatabaseSync.prototype, "close");

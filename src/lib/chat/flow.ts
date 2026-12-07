@@ -1,6 +1,6 @@
 import {
+	applyViewerCommand,
 	type ChatEventSource,
-	findChatCommand,
 	type ViewerCommands,
 } from "#lib/domain/chat-command.js";
 import { toViewerIdentity } from "#lib/domain/viewer.js";
@@ -15,9 +15,8 @@ export function startChatFlow(
 		if (!commands) return;
 
 		commands.joinViewer(toViewerIdentity(event.message));
-		if (event.type === "command") {
-			const command = findChatCommand(event.commandName);
-			command?.run(commands, event.message, event.argument);
+		if (event.type === "viewer-command") {
+			applyViewerCommand(commands, event.message, event.command);
 		}
 	});
 }

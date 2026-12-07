@@ -1,3 +1,5 @@
+import type { DonorLookup } from "./donors.js";
+
 export type CooldownScope = "global" | "user";
 
 export interface CooldownPolicy {
@@ -35,9 +37,6 @@ export const COOLDOWNS = {
 
 export type CooldownId = keyof typeof COOLDOWNS;
 
-export function isDonorLogin(
-	donors: ReadonlySet<string>,
-	login: string,
-): boolean {
+export function isDonorLogin(donors: DonorLookup, login: string): boolean {
 	return donors.has(login.toLowerCase());
 }

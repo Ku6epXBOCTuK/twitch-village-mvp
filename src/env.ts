@@ -28,8 +28,4 @@ export const variables = defineEnvVars({
 			"Shared token that authorizes viewer profile writes when the overlay is published",
 		schema: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
 	},
-	TWITCH_DONORS: {
-		description: "Comma-separated Twitch logins allowed to use donor commands",
-		schema: v.optional(v.pipe(v.string(), v.trim())),
-	},
 });

@@ -19,8 +19,8 @@ function fakeSource() {
 }
 
 const event: ChatEvent = {
-	type: "command",
-	commandName: "!react",
+	type: "viewer-command",
+	command: { kind: "react" },
 	message: {
 		channel: "chan",
 		userId: "u1",
@@ -29,7 +29,6 @@ const event: ChatEvent = {
 		text: "!react",
 		isMod: false,
 	},
-	argument: "",
 };
 
 describe("chat event stream", () => {

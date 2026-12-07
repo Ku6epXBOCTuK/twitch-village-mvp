@@ -60,34 +60,28 @@ describe("chat flow", () => {
 		});
 	});
 
-	it("runs an authorized command through the shared catalog", () => {
+	it("applies an authorized viewer event without parsing the command", () => {
 		const commands = makeCommands();
 		const { source, emit } = fakeSource();
 		startChatFlow(() => commands, source);
 
-		emit({
-			type: "command",
-			commandName: "!me",
-			message,
-			argument: "",
-		});
+		emit({ type: "viewer-command", command: { kind: "me" }, message });
 
 		expect(commands.focusViewer).toHaveBeenCalledWith("u1");
 	});
 
-	it("ignores unknown command names", () => {
+	it("applies a job event", () => {
 		const commands = makeCommands();
 		const { source, emit } = fakeSource();
 		startChatFlow(() => commands, source);
 
 		emit({
-			type: "command",
-			commandName: "!unknown",
+			type: "viewer-command",
+			command: { kind: "job", work: "chop" },
 			message,
-			argument: "",
 		});
 
-		expect(commands.focusViewer).not.toHaveBeenCalled();
+		expect(commands.assignJob).toHaveBeenCalledWith("u1", "chop");
 	});
 
 	it("stops applying events after disposal", () => {

@@ -3,7 +3,7 @@ import type { CooldownId } from "./chat-policy.js";
 import { JOB_COMMANDS } from "./job-commands.js";
 import type { ChatMessage, ViewerIdentity } from "./viewer.js";
 import { chatMessageSchema } from "./viewer.js";
-import type { WorkKind } from "./viewer-state.js";
+import { type WorkKind, workKindSchema } from "./viewer-state.js";
 
 export interface ViewerCommands {
 	joinViewer(identity: ViewerIdentity, options?: { bot?: boolean }): void;
@@ -21,29 +21,118 @@ export interface ChatCommandAccess {
 	readonly cooldownId?: CooldownId;
 }
 
-export interface ChatCommand {
-	readonly name: string;
-	readonly aliases: readonly string[];
+export type ChatCommandId =
+	| "bots"
+	| "unbots"
+	| "chop"
+	| "plant"
+	| "mine"
+	| "fish"
+	| "me"
+	| "react"
+	| "donor-add"
+	| "donor-remove";
+
+export interface ChatCommandSpec {
+	readonly id: ChatCommandId;
+	readonly names: readonly string[];
 	readonly access?: ChatCommandAccess;
-	readonly run: (
-		commands: ViewerCommands,
-		message: ChatMessage,
-		argument: string,
-	) => void;
 }
 
-export const CHAT_COMMANDS: readonly ChatCommand[] = [
+export const CHAT_COMMANDS: readonly ChatCommandSpec[] = [
+	{ id: "bots", names: ["!bots", "!боты"], access: { modOnly: true } },
+	{ id: "unbots", names: ["!unbots", "!боты-"], access: { modOnly: true } },
+	...JOB_COMMANDS.map(
+		(job): ChatCommandSpec => ({
+			id: job.kind,
+			names: [job.name, ...job.aliases],
+		}),
+	),
 	{
-		name: "!bots",
-		aliases: ["!боты"],
+		id: "me",
+		names: ["!me", "!я"],
+		access: { donorOnly: true, cooldownId: "me:user" },
+	},
+	{
+		id: "react",
+		names: ["!react", "!реакция"],
+		access: { cooldownId: "react:user" },
+	},
+	{
+		id: "donor-add",
+		names: ["!donor add", "!донор добавить"],
 		access: { modOnly: true },
-		run: (commands, _message, argument) => {
+	},
+	{
+		id: "donor-remove",
+		names: ["!donor remove", "!донор удалить"],
+		access: { modOnly: true },
+	},
+];
+
+export interface MatchedChatCommand {
+	readonly command: ChatCommandSpec;
+	readonly argument: string;
+}
+
+export function matchChatCommand(text: string): MatchedChatCommand | null {
+	const trimmed = text.trim();
+	const lowered = trimmed.toLowerCase();
+	for (const command of CHAT_COMMANDS) {
+		for (const name of command.names) {
+			if (lowered === name) return { command, argument: "" };
+			if (lowered.startsWith(`${name} `) || lowered.startsWith(`${name}\t`)) {
+				return { command, argument: trimmed.slice(name.length).trim() };
+			}
+		}
+	}
+	return null;
+}
+
+const viewerCommandSchema = v.variant("kind", [
+	v.object({ kind: v.literal("bots"), count: v.number() }),
+	v.object({ kind: v.literal("unbots") }),
+	v.object({ kind: v.literal("job"), work: workKindSchema }),
+	v.object({ kind: v.literal("me") }),
+	v.object({ kind: v.literal("react") }),
+]);
+
+export type ViewerCommand = v.InferOutput<typeof viewerCommandSchema>;
+
+export function resolveViewerCommand(
+	command: ChatCommandSpec,
+	argument: string,
+): ViewerCommand | null {
+	switch (command.id) {
+		case "bots": {
 			const parsed = Number.parseInt(argument, 10);
-			const count = Math.min(
-				BOT_LIMIT,
-				Number.isNaN(parsed) ? 5 : Math.max(1, parsed),
-			);
-			for (let i = 0; i < count; i++) {
+			const count = Number.isNaN(parsed) ? 5 : Math.max(1, parsed);
+			return { kind: "bots", count: Math.min(BOT_LIMIT, count) };
+		}
+		case "unbots":
+			return { kind: "unbots" };
+		case "chop":
+		case "plant":
+		case "mine":
+		case "fish":
+			return { kind: "job", work: command.id };
+		case "me":
+			return { kind: "me" };
+		case "react":
+			return { kind: "react" };
+		default:
+			return null;
+	}
+}
+
+export function applyViewerCommand(
+	commands: ViewerCommands,
+	message: ChatMessage,
+	command: ViewerCommand,
+): void {
+	switch (command.kind) {
+		case "bots":
+			for (let i = 0; i < command.count; i++) {
 				const id = Math.random().toString(36).slice(2, 8);
 				commands.joinViewer(
 					{
@@ -54,53 +143,20 @@ export const CHAT_COMMANDS: readonly ChatCommand[] = [
 					{ bot: true },
 				);
 			}
-		},
-	},
-	{
-		name: "!unbots",
-		aliases: ["!боты-"],
-		access: { modOnly: true },
-		run: (commands) => commands.removeBots(),
-	},
-	...JOB_COMMANDS.map(
-		(job): ChatCommand => ({
-			name: job.name,
-			aliases: job.aliases,
-			run: (commands, message) => commands.assignJob(message.userId, job.kind),
-		}),
-	),
-	{
-		name: "!me",
-		aliases: ["!я"],
-		access: { donorOnly: true, cooldownId: "me:user" },
-		run: (commands, message) => commands.focusViewer(message.userId),
-	},
-	{
-		name: "!react",
-		aliases: ["!реакция"],
-		access: { cooldownId: "react:user" },
-		run: (commands, message) => commands.react(message.userId),
-	},
-];
-
-export function matchChatCommand(
-	text: string,
-): { command: ChatCommand; argument: string } | null {
-	const trimmed = text.trim();
-	const lowered = trimmed.toLowerCase();
-	for (const command of CHAT_COMMANDS) {
-		for (const name of [command.name, ...command.aliases]) {
-			if (lowered === name) return { command, argument: "" };
-			if (lowered.startsWith(`${name} `) || lowered.startsWith(`${name}\t`)) {
-				return { command, argument: trimmed.slice(name.length).trim() };
-			}
-		}
+			return;
+		case "unbots":
+			commands.removeBots();
+			return;
+		case "job":
+			commands.assignJob(message.userId, command.work);
+			return;
+		case "me":
+			commands.focusViewer(message.userId);
+			return;
+		case "react":
+			commands.react(message.userId);
+			return;
 	}
-	return null;
-}
-
-export function findChatCommand(name: string): ChatCommand | undefined {
-	return CHAT_COMMANDS.find((command) => command.name === name);
 }
 
 const chatMessageEventSchema = v.object({
@@ -108,16 +164,15 @@ const chatMessageEventSchema = v.object({
 	message: chatMessageSchema,
 });
 
-const chatCommandEventSchema = v.object({
-	type: v.literal("command"),
-	commandName: v.string(),
+const viewerCommandEventSchema = v.object({
+	type: v.literal("viewer-command"),
+	command: viewerCommandSchema,
 	message: chatMessageSchema,
-	argument: v.string(),
 });
 
 export const chatEventSchema = v.variant("type", [
 	chatMessageEventSchema,
-	chatCommandEventSchema,
+	viewerCommandEventSchema,
 ]);
 
 export type ChatEvent = v.InferOutput<typeof chatEventSchema>;

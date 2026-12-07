@@ -1,5 +1,5 @@
 import {
-	type ChatCommand,
+	type ChatCommandSpec,
 	matchChatCommand,
 } from "#lib/domain/chat-command.js";
 import {
@@ -8,10 +8,11 @@ import {
 	type CooldownId,
 	isDonorLogin,
 } from "#lib/domain/chat-policy.js";
+import type { DonorLookup } from "#lib/domain/donors.js";
 import type { ChatMessage } from "#lib/domain/viewer.js";
 
 export interface AuthorizeDeps {
-	readonly donors: ReadonlySet<string>;
+	readonly donors: DonorLookup;
 	readonly gate: CommandGate;
 }
 
@@ -22,7 +23,7 @@ export type AuthorizeDecision =
 	| { readonly kind: "denied"; readonly reason: DenialReason }
 	| {
 			readonly kind: "allowed";
-			readonly command: ChatCommand;
+			readonly command: ChatCommandSpec;
 			readonly argument: string;
 	  };
 

@@ -63,6 +63,32 @@ describe("chat authorization", () => {
 		).toBe("allowed");
 	});
 
+	it("rejects donor management for a regular viewer", () => {
+		expect(
+			authorize(message("!donor add bob"), {
+				donors: new Set(["alice"]),
+				gate: gate(),
+			}),
+		).toEqual({ kind: "denied", reason: "mod-only" });
+		expect(
+			authorize(message("!donor add bob", { isMod: true }), {
+				donors: new Set(["alice"]),
+				gate: gate(),
+			}).kind,
+		).toBe("allowed");
+	});
+
+	it("reads the current donor list on every check", () => {
+		const donors = new Set(["alice"]);
+		const deps = { donors, gate: gate() };
+		expect(authorize(message("!me"), deps).kind).toBe("allowed");
+		donors.delete("alice");
+		expect(authorize(message("!me"), deps)).toEqual({
+			kind: "denied",
+			reason: "donor-only",
+		});
+	});
+
 	it("denies a cooldown-limited command when the gate rejects it", () => {
 		const decision = authorize(message("!react"), {
 			donors: new Set(),
@@ -79,7 +105,7 @@ describe("chat authorization", () => {
 		expect(decision).toMatchObject({
 			kind: "allowed",
 			argument: "3",
-			command: { name: "!bots" },
+			command: { id: "bots" },
 		});
 	});
 });
