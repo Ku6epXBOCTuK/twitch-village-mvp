@@ -1,7 +1,7 @@
 import type { Ticker } from "pixi.js";
 import type { ViewerCommands } from "#lib/domain/chat-command.js";
 import { createViewerStore } from "#lib/features/persistence/index.js";
-import { createFireEffect } from "../../effects/catalog.js";
+import { PLACE_EFFECTS } from "../../effects/catalog.js";
 import { createRenderContext } from "../../render/render-context.js";
 import {
 	createGameRenderer,
@@ -47,8 +47,9 @@ function seedInitialWorld(
 	renderer: GameRenderer,
 	level: GameLevel,
 ): void {
-	for (const source of level.restSources) {
-		renderer.spawnEffect(createFireEffect(), source.position);
+	for (const place of level.places) {
+		const effect = PLACE_EFFECTS[place.kind];
+		if (effect) renderer.spawnEffect(effect, place.position);
 	}
 	for (let i = 0; i < ANIMAL_COUNT; i++) core.spawnAnimal();
 }

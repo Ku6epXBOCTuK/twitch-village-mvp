@@ -1,17 +1,14 @@
 import { Container, Sprite, Texture } from "pixi.js";
 import { describe, expect, it, vi } from "vitest";
+import type { PlaceKind } from "#lib/domain/catalog.js";
+import { buildLevel } from "../../sim/level.js";
+import { generatePlaces } from "../../sim/places.js";
 import {
 	createDefaultTerrain,
 	type TerrainGrid,
 	TILE_SIZE,
 } from "../../sim/tiles/index.js";
-import type {
-	CookingStationInstance,
-	Position,
-	ResourceSourceInstance,
-	WorkSurfaceKind,
-} from "../../sim/types.js";
-import { generateWorkSurfaces } from "../../sim/work-surfaces.js";
+import type { Position } from "../../sim/types.js";
 import { makeGameAssets, makeGameRuntime } from "../../testing.js";
 import type { GameAssets } from "../assets.js";
 import { createRenderContext } from "../render-context.js";
@@ -24,9 +21,7 @@ interface RenderCall {
 }
 
 interface ContextOptions {
-	resourceSources?: readonly ResourceSourceInstance[];
-	cookingStations?: readonly CookingStationInstance[];
-	positions?: Partial<Record<WorkSurfaceKind, readonly Position[]>>;
+	positions?: Partial<Record<PlaceKind, readonly Position[]>>;
 	trees?: GameAssets["trees"];
 	props?: Partial<GameAssets["props"]>;
 }
@@ -48,21 +43,10 @@ function context(terrain: TerrainGrid, options: ContextOptions = {}) {
 		const call = args[0] as { container: Container };
 		tileCounts.push(call.container.children.length);
 	});
-	const { surfaces, workPoints } = generateWorkSurfaces(
-		terrain,
-		{ x: 0, y: 0 },
-		options.positions,
-	);
+	const places = generatePlaces(terrain, { x: 0, y: 0 }, options.positions);
 	const ctx = createRenderContext(
 		makeGameRuntime([], {
-			level: {
-				terrain,
-				surfaces,
-				resourceSources: options.resourceSources ?? [],
-				restSources: [],
-				cookingStations: options.cookingStations ?? [],
-				workPoints,
-			},
+			level: buildLevel({ terrain, places }),
 		}),
 		{
 			app: { stage: new Container(), renderer: { render } },
@@ -133,17 +117,10 @@ describe("map render", () => {
 		system.dispose?.();
 	});
 
-	it("renders a well sprite at every well source", () => {
+	it("renders a well sprite at every well place", () => {
 		const position = { x: 123, y: 456 };
 		const { ctx } = context(createDefaultTerrain(), {
-			resourceSources: [
-				{
-					id: "well:test",
-					kind: "well",
-					position,
-					yields: [{ resource: "bucket_of_water", extractionCost: 0 }],
-				},
-			],
+			positions: { well: [position] },
 			props: { well: Texture.WHITE },
 		});
 
@@ -160,10 +137,10 @@ describe("map render", () => {
 		expect(well?.destroyed).toBe(true);
 	});
 
-	it("renders a fireplace sprite at every cooking station", () => {
+	it("renders a fireplace sprite at every kitchen place", () => {
 		const position = { x: 123, y: 456 };
 		const { ctx } = context(createDefaultTerrain(), {
-			cookingStations: [{ id: "kitchen:test", position }],
+			positions: { kitchen: [position] },
 			props: { fireplace: Texture.WHITE },
 		});
 
@@ -178,6 +155,27 @@ describe("map render", () => {
 
 		system.dispose?.();
 		expect(fireplace?.destroyed).toBe(true);
+	});
+
+	it("renders every place of the same kind from level data", () => {
+		const first = { x: 123, y: 456 };
+		const second = { x: 789, y: 12 };
+		const { ctx } = context(createDefaultTerrain(), {
+			positions: { kitchen: [first, second] },
+			props: { fireplace: Texture.WHITE },
+		});
+
+		const system = createMapRenderSystem(ctx);
+		const fireplaces = spritesIn(ctx.render.layers.world).filter(
+			(sprite) => sprite.texture === Texture.WHITE,
+		);
+
+		expect(fireplaces.map((sprite) => ({ x: sprite.x, y: sprite.y }))).toEqual([
+			second,
+			first,
+		]);
+
+		system.dispose?.();
 	});
 
 	it("renders a sprite for every work surface", () => {

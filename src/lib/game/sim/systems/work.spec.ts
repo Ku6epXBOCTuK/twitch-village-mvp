@@ -1,36 +1,32 @@
 import { describe, expect, it } from "vitest";
+import {
+	STAMINA_CAPACITY,
+	WORK_CAMPFIRE_DURATION,
+	WORK_FETCH_WATER_DURATION,
+} from "#lib/domain/catalog.js";
 import { WORKS } from "#lib/domain/work.js";
 import { makeEntity, makeGameLevel, makeGameRuntime } from "../../testing.js";
 import {
 	CHOP_STANDOFF,
 	VIEWER_HEIGHT,
 	VIEWER_WIDTH,
+	WATER_SOURCE_POSITION,
 	WELL_POSITION,
-	WORK_ACQUISITION_REST_DURATION,
 	WORK_ARRIVE_DISTANCE,
-	WORK_CAMPFIRE_DURATION,
 	WORK_DURATION,
-	WORK_FETCH_WATER_DURATION,
-	WORKER_MAX_STAMINA,
 } from "../config.js";
+import { countItem, createWallet } from "../inventory.js";
 import {
 	DEFAULT_CAMPFIRE_POSITION,
 	DEFAULT_KITCHEN_POSITION,
 } from "../level.js";
-import type {
-	Entity,
-	Position,
-	ResourceSourceInstance,
-	RestSourceInstance,
-	WorkCatalog,
-	WorkKind,
-} from "../types.js";
+import type { Entity, Position, WorkCatalog, WorkKind } from "../types.js";
 import { createWorkSystem } from "./work.js";
 
-const WORK_POINTS = makeGameLevel().workPoints;
-const BED_POINTS = WORK_POINTS.bed;
-const QUARRY_POINTS = WORK_POINTS.quarry;
-const FISHING_POINTS = WORK_POINTS.fishing_spot;
+const PLACE_POINTS = makeGameLevel().placePoints;
+const BED_POINTS = PLACE_POINTS.bed;
+const QUARRY_POINTS = PLACE_POINTS.quarry;
+const FISHING_POINTS = PLACE_POINTS.fishing_spot;
 
 function workerEntity(kind: WorkKind, overrides: Partial<Entity> = {}): Entity {
 	return makeEntity({
@@ -49,6 +45,7 @@ function workerEntity(kind: WorkKind, overrides: Partial<Entity> = {}): Entity {
 			speed: 90,
 			timer: 10,
 		},
+		inventory: createWallet(),
 		worker: {
 			kind,
 			action: WORKS[kind]?.phases[0].action ?? "idle",
@@ -56,9 +53,8 @@ function workerEntity(kind: WorkKind, overrides: Partial<Entity> = {}): Entity {
 			state: "walking",
 			timer: 0,
 			speed: 30,
-			pointIndex: 0,
-			carrying: { items: {} },
-			stamina: WORKER_MAX_STAMINA,
+			pointIndices: {},
+			subroutine: undefined,
 		},
 		...overrides,
 	});
@@ -66,6 +62,19 @@ function workerEntity(kind: WorkKind, overrides: Partial<Entity> = {}): Entity {
 
 function arrive(entity: Entity, target: Position) {
 	entity.position = { ...target };
+}
+
+function completeCycle(
+	entity: Entity,
+	system: (dt: number) => void,
+	duration: number,
+) {
+	system(0.016);
+	const target = entity.worker?.target;
+	if (!target) throw new Error("No work target");
+	arrive(entity, target);
+	system(0.016);
+	system(duration + 1);
 }
 
 describe("work system", () => {
@@ -83,6 +92,9 @@ describe("work system", () => {
 		const entity = workerEntity("plant");
 		const system = createWorkSystem(makeGameRuntime([entity]));
 		system(0.016);
+		arrive(entity, WELL_POSITION);
+		system(0.016);
+		system(WORK_FETCH_WATER_DURATION + 1);
 		arrive(entity, BED_POINTS[0]);
 
 		system(0.016);
@@ -103,7 +115,7 @@ describe("work system", () => {
 		system(WORK_DURATION.mine + 1);
 
 		expect(entity.worker).toBeDefined();
-		expect(entity.worker?.pointIndex).not.toBe(0);
+		expect(entity.worker?.pointIndices.quarry).not.toBe(0);
 		expect(entity.worker?.state).toBe("walking");
 		expect(entity.walker?.target).toEqual(QUARRY_POINTS[1]);
 	});
@@ -126,7 +138,7 @@ describe("work system", () => {
 		expect(second.worker?.target).toEqual(QUARRY_POINTS[1]);
 	});
 
-	it("gives two planters different bed points", () => {
+	it("gives two planters different water sources", () => {
 		const first = workerEntity("plant");
 		const second = workerEntity("plant", {
 			viewer: {
@@ -140,8 +152,8 @@ describe("work system", () => {
 
 		system(0.016);
 
-		expect(first.worker?.target).toEqual(BED_POINTS[0]);
-		expect(second.worker?.target).toEqual(BED_POINTS[1]);
+		expect(first.worker?.target).toEqual(WELL_POSITION);
+		expect(second.worker?.target).toEqual(WATER_SOURCE_POSITION);
 	});
 
 	it("gives two choppers different trees", () => {
@@ -211,58 +223,61 @@ describe("work system", () => {
 
 		system(0.016);
 
+		expect(planter.worker?.target).toEqual(WELL_POSITION);
+		system(0.016);
 		expect(miner.worker?.target).toEqual(QUARRY_POINTS[0]);
+		arrive(planter, WELL_POSITION);
+		system(0.016);
+		system(WORK_FETCH_WATER_DURATION + 1);
 		expect(planter.worker?.target).toEqual(BED_POINTS[0]);
 	});
 
-	it("walks to the bed supplied by the level surfaces", () => {
+	it("walks to the bed supplied by the level places", () => {
 		const bed = { x: 420, y: 240 };
 		const entity = workerEntity("plant");
 		const level = makeGameLevel({ bed: [bed] });
 		const system = createWorkSystem(makeGameRuntime([entity], { level }));
-
 		system(0.016);
+		arrive(entity, WELL_POSITION);
+		system(0.016);
+		system(WORK_FETCH_WATER_DURATION + 1);
 
 		expect(entity.walker?.target).toEqual(bed);
 	});
 
-	it("fetches water before watering the same point and moves on", () => {
+	it("fetches water before watering and applies the bed exchange once", () => {
 		const entity = workerEntity("plant");
 		const system = createWorkSystem(makeGameRuntime([entity]));
 		system(0.016);
-		arrive(entity, BED_POINTS[0]);
-		system(0.016);
-
-		system(WORK_DURATION.farm + 1);
-
-		expect(entity.worker?.state).toBe("walking");
-		expect(entity.worker?.action).toBe("idle");
-		expect(entity.walker?.target).toEqual(WELL_POSITION);
-
 		arrive(entity, WELL_POSITION);
 		system(0.016);
-		expect(entity.worker?.state).toBe("working");
-		expect(entity.worker?.timer).toBe(WORK_FETCH_WATER_DURATION);
-
 		system(WORK_FETCH_WATER_DURATION + 1);
 
-		expect(entity.worker?.carrying.items).toEqual({ bucket_of_water: 1 });
-		expect(entity.worker?.action).toBe("water");
+		expect(countItem(entity.inventory ?? {}, "bucket_of_water")).toBe(1);
+		expect(entity.worker?.action).toBe("farm");
 		expect(entity.walker?.target).toEqual(BED_POINTS[0]);
 
 		arrive(entity, BED_POINTS[0]);
 		system(0.016);
-		expect(entity.worker?.timer).toBe(WORK_DURATION.water);
+		expect(entity.worker?.timer).toBe(WORK_DURATION.farm);
+		system(WORK_DURATION.farm + 1);
 
+		expect(countItem(entity.inventory ?? {}, "bucket_of_water")).toBe(1);
+		expect(entity.worker?.action).toBe("water");
+		arrive(entity, BED_POINTS[0]);
+		system(0.016);
 		system(WORK_DURATION.water + 1);
 
-		expect(entity.worker?.carrying.items).toEqual({});
-		expect(entity.worker?.pointIndex).not.toBe(0);
-		expect(entity.walker?.target).toEqual(BED_POINTS[1]);
+		expect(countItem(entity.inventory ?? {}, "crop")).toBe(1);
+		expect(countItem(entity.inventory ?? {}, "bucket_of_water")).toBe(0);
+		expect(countItem(entity.inventory ?? {}, "stamina")).toBe(
+			STAMINA_CAPACITY - 1,
+		);
+		expect(entity.worker?.pointIndices.bed).not.toBe(0);
 	});
 
-	it("rests at the campfire when both water sources are claimed", () => {
-		const workers = [0, 1, 2].map((index) =>
+	it("uses the river when the well is claimed", () => {
+		const workers = [0, 1].map((index) =>
 			workerEntity("plant", {
 				viewer: {
 					userId: `u${index}`,
@@ -275,40 +290,9 @@ describe("work system", () => {
 		const system = createWorkSystem(makeGameRuntime(workers));
 
 		system(0.016);
-		for (const worker of workers) {
-			arrive(worker, worker.worker?.target as Position);
-		}
-		system(0.016);
-		system(WORK_DURATION.farm + 1);
 
-		const waiting = workers[2];
-		expect(workers[0].worker?.subroutine?.targetRef?.claimId).toBe("well:main");
-		expect(workers[1].worker?.subroutine?.targetRef?.claimId).toBe(
-			"river:main",
-		);
-		expect(waiting.worker?.target).toEqual(DEFAULT_CAMPFIRE_POSITION);
-		expect(waiting.worker?.action).toBe("idle");
-
-		for (const worker of workers.slice(0, 2)) {
-			arrive(worker, worker.worker?.target as Position);
-			system(0.016);
-		}
-		system(WORK_FETCH_WATER_DURATION + 1);
-		expect(workers[0].worker?.carrying.items).toEqual({ bucket_of_water: 1 });
-		expect(workers[1].worker?.carrying.items).toEqual({ bucket_of_water: 1 });
-
-		arrive(waiting, DEFAULT_CAMPFIRE_POSITION);
-		system(0.016);
-		expect(waiting.worker?.state).toBe("working");
-		expect(waiting.worker?.timer).toBe(WORK_ACQUISITION_REST_DURATION);
-
-		system(WORK_ACQUISITION_REST_DURATION + 1);
-		expect(waiting.worker?.target).toEqual(WELL_POSITION);
-
-		arrive(waiting, WELL_POSITION);
-		system(0.016);
-		system(WORK_FETCH_WATER_DURATION + 1);
-		expect(waiting.worker?.carrying.items).toEqual({ bucket_of_water: 1 });
+		expect(workers[0].worker?.target).toEqual(WELL_POSITION);
+		expect(workers[1].worker?.target).toEqual({ x: 2368, y: 928 });
 	});
 
 	it("gives log to inventory and selects another tree after chopping", () => {
@@ -317,7 +301,6 @@ describe("work system", () => {
 		const secondTree = { x: 1250, y: 740 };
 		const entity = workerEntity("chop", {
 			position: { x: 1050, y: 700 },
-			inventory: { items: {} },
 		});
 		const ctx = makeGameRuntime([entity], {
 			level: makeGameLevel({ tree: [firstTree, secondTree] }),
@@ -339,14 +322,12 @@ describe("work system", () => {
 
 		system(WORK_DURATION.chop + 1);
 
-		expect(entity.inventory?.items).toEqual({ log: 1 });
-		expect(entity.worker?.carrying.items).toEqual({});
+		expect(countItem(entity.inventory ?? {}, "log")).toBe(1);
 		expect(entity.walker?.target).toEqual({
 			x: secondTree.x - CHOP_STANDOFF,
 			y: secondTree.y - margin,
 		});
 		expect(entity.walker?.direction).toBe(1);
-		expect(entity.worker).toBeDefined();
 	});
 
 	it("faces the trunk when the standoff is behind a viewer on the left", () => {
@@ -392,62 +373,70 @@ describe("work system", () => {
 				name: "!custom",
 				aliases: [],
 				phases: [
-					{ action: "farm", target: "bed", duration: 1 },
-					{ action: "water", target: "bed", duration: 2 },
-					{ action: "mine", target: "bed", duration: 3 },
+					{ action: "farm", target: "bed", duration: 1, interest: 0 },
+					{ action: "water", target: "bed", duration: 2, interest: 0 },
+					{ action: "mine", target: "bed", duration: 3, interest: 0 },
 				],
-				nextPoint: "bed",
+				nextPlace: "bed",
 			},
 		};
 		const entity = workerEntity(customKind);
-		const system = createWorkSystem({ ...makeGameRuntime([entity]), works });
+		const level = makeGameLevel({ bed: [{ x: 300, y: 300 }] });
+		const system = createWorkSystem({
+			...makeGameRuntime([entity], { level }),
+			works,
+		});
 		system(0.016);
-		arrive(entity, BED_POINTS[0]);
+		arrive(entity, WELL_POSITION);
+		system(0.016);
+		system(WORK_FETCH_WATER_DURATION + 1);
+		arrive(entity, { x: 300, y: 300 });
 
 		system(0.016);
 		expect(entity.worker?.action).toBe("farm");
 		system(2);
 		expect(entity.worker?.action).toBe("water");
-		arrive(entity, BED_POINTS[0]);
+		arrive(entity, { x: 300, y: 300 });
 		system(0.016);
 		system(3);
 		expect(entity.worker?.action).toBe("mine");
-		arrive(entity, BED_POINTS[0]);
+		arrive(entity, { x: 300, y: 300 });
 		system(0.016);
 		system(4);
-		expect(entity.worker?.action).toBe("farm");
+		expect(entity.worker?.action).toBe("idle");
+		expect(entity.walker?.target).toEqual(WELL_POSITION);
 	});
 
-	it("applies inventory input-output effect from a phase", () => {
-		const customKind = "cookEffect" as WorkKind;
+	it("applies the place exchange at the end of a cycle", () => {
+		const customKind = "bedCycle" as WorkKind;
 		const works: WorkCatalog = {
 			[customKind]: {
-				name: "!cookEffect",
+				name: "!bedCycle",
 				aliases: [],
-				phases: [
-					{
-						action: "idle",
-						target: "campfire",
-						duration: 1,
-						inventoryEffect: {
-							inputs: [{ resource: "raw_fish", count: 1 }],
-							outputs: [{ resource: "log", count: 1 }],
-						},
-					},
-				],
-				nextPoint: "bed",
+				phases: [{ action: "farm", target: "bed", duration: 1, interest: 0 }],
+				nextPlace: "bed",
 			},
 		};
 		const entity = workerEntity(customKind, {
-			inventory: { items: { raw_fish: 1 } },
+			inventory: createWallet(),
 		});
-		const system = createWorkSystem({ ...makeGameRuntime([entity]), works });
+		const bed = { x: 300, y: 300 };
+		const system = createWorkSystem({
+			...makeGameRuntime([entity], {
+				level: makeGameLevel({ bed: [bed], well: [{ x: 150, y: 150 }] }),
+			}),
+			works,
+		});
 		system(0.016);
-		arrive(entity, DEFAULT_CAMPFIRE_POSITION);
+		arrive(entity, { x: 150, y: 150 });
+		system(0.016);
+		system(WORK_FETCH_WATER_DURATION + 1);
+		arrive(entity, bed);
 		system(0.016);
 		system(2);
 
-		expect(entity.inventory?.items).toEqual({ log: 1 });
+		expect(countItem(entity.inventory ?? {}, "crop")).toBe(1);
+		expect(countItem(entity.inventory ?? {}, "bucket_of_water")).toBe(0);
 	});
 
 	it("arrives at the point inside the arrival distance", () => {
@@ -465,9 +454,7 @@ describe("work system", () => {
 	});
 
 	it("gives raw fish at the fishing spot and continues the cycle", () => {
-		const entity = workerEntity("fish", {
-			inventory: { items: {} },
-		});
+		const entity = workerEntity("fish");
 		const system = createWorkSystem(makeGameRuntime([entity]));
 
 		system(0.016);
@@ -486,23 +473,23 @@ describe("work system", () => {
 
 		expect(entity.worker?.action).toBe("fishPull");
 		expect(entity.worker?.state).toBe("walking");
+		expect(countItem(entity.inventory ?? {}, "raw_fish")).toBe(0);
 
 		system(0.016);
 
 		expect(entity.worker?.state).toBe("working");
 		expect(entity.worker?.timer).toBe(WORK_DURATION.fishPull);
-		expect(entity.inventory?.items.raw_fish).toBeUndefined();
 
 		system(WORK_DURATION.fishPull + 1);
 
-		expect(entity.inventory?.items.raw_fish).toBe(1);
+		expect(countItem(entity.inventory ?? {}, "raw_fish")).toBe(1);
 		expect(entity.worker?.state).toBe("walking");
 		expect(entity.walker?.target).toEqual(FISHING_POINTS[0]);
 	});
 
 	it("cooks raw fish into cooked fish at the kitchen", () => {
 		const entity = workerEntity("cook", {
-			inventory: { items: { raw_fish: 2 } },
+			inventory: { ...createWallet(), raw_fish: 2 },
 		});
 		const system = createWorkSystem(makeGameRuntime([entity]));
 
@@ -513,277 +500,190 @@ describe("work system", () => {
 
 		arrive(entity, DEFAULT_KITCHEN_POSITION);
 		system(0.016);
-
-		expect(entity.worker?.state).toBe("working");
-		expect(entity.worker?.timer).toBe(WORK_DURATION.cook);
-
 		system(WORK_DURATION.cook + 1);
 
-		expect(entity.inventory?.items).toEqual({
-			raw_fish: 1,
-			cooked_fish: 1,
-		});
+		expect(countItem(entity.inventory ?? {}, "raw_fish")).toBe(1);
+		expect(countItem(entity.inventory ?? {}, "cooked_fish")).toBe(1);
 	});
 
-	it("picks well over river for bucket_of_water when well is available", () => {
-		const well: ResourceSourceInstance = {
-			id: "well:test",
-			kind: "well",
-			position: { x: 2200, y: 900 },
-			yields: [{ resource: "bucket_of_water", extractionCost: 1 }],
-		};
-		const river: ResourceSourceInstance = {
-			id: "river:test",
-			kind: "river",
-			position: { x: 500, y: 100 },
-			yields: [{ resource: "bucket_of_water", extractionCost: 0 }],
-		};
-		const entity = workerEntity("plant", {
-			position: { x: 100, y: 100 },
+	it("uses every kitchen place from level data when one is claimed", () => {
+		const first = { x: 100, y: 100 };
+		const second = { x: 200, y: 200 };
+		const firstWorker = workerEntity("cook", {
+			inventory: { ...createWallet(), raw_fish: 1 },
+		});
+		const secondWorker = workerEntity("cook", {
+			inventory: { ...createWallet(), raw_fish: 1 },
 		});
 		const system = createWorkSystem(
-			makeGameRuntime([entity], {
-				level: makeGameLevel({}, [well, river]),
+			makeGameRuntime([firstWorker, secondWorker], {
+				level: makeGameLevel({ kitchen: [first, second] }),
 			}),
 		);
 
 		system(0.016);
-		arrive(entity, BED_POINTS[0]);
-		system(0.016);
-		system(WORK_DURATION.farm + 1);
 
-		expect(entity.walker?.target).toEqual(well.position);
+		expect(firstWorker.walker?.target).toEqual(first);
+		expect(secondWorker.walker?.target).toEqual(second);
+	});
+
+	it("picks well over river for water when well is available", () => {
+		const well = { x: 2200, y: 900 };
+		const river = { x: 500, y: 100 };
+		const entity = workerEntity("plant", { position: { x: 100, y: 100 } });
+		const system = createWorkSystem(
+			makeGameRuntime([entity], {
+				level: makeGameLevel({ well: [well], river: [river] }),
+			}),
+		);
+
+		system(0.016);
+
+		expect(entity.walker?.target).toEqual(well);
 		expect(entity.worker?.action).toBe("idle");
 	});
 
-	it("picks closest available source when conditions are equal", () => {
-		const farWell: ResourceSourceInstance = {
-			id: "well:far",
-			kind: "well",
-			position: { x: 2200, y: 900 },
-			yields: [{ resource: "bucket_of_water", extractionCost: 1 }],
-		};
-		const nearWell: ResourceSourceInstance = {
-			id: "well:near",
-			kind: "well",
-			position: { x: 1700, y: 800 },
-			yields: [{ resource: "bucket_of_water", extractionCost: 1 }],
-		};
-		const entity = workerEntity("plant", {
-			position: { x: 100, y: 100 },
-		});
+	it("picks the closest producer when priority is equal", () => {
+		const farWell = { x: 2200, y: 900 };
+		const nearWell = { x: 1700, y: 800 };
+		const entity = workerEntity("plant", { position: { x: 100, y: 100 } });
 		const system = createWorkSystem(
 			makeGameRuntime([entity], {
-				level: makeGameLevel({}, [farWell, nearWell]),
+				level: makeGameLevel({
+					well: [farWell, nearWell],
+					river: [],
+				}),
 			}),
 		);
 
 		system(0.016);
-		arrive(entity, BED_POINTS[0]);
-		system(0.016);
-		system(WORK_DURATION.farm + 1);
 
-		expect(entity.walker?.target).toEqual(nearWell.position);
+		expect(entity.walker?.target).toEqual(nearWell);
 	});
 
-	it("acquires resource from a newly added source without recipe changes", () => {
-		const well: ResourceSourceInstance = {
-			id: "well:new",
-			kind: "well",
-			position: { x: 260, y: 120 },
-			yields: [{ resource: "bucket_of_water", extractionCost: 1 }],
-		};
-		const entity = workerEntity("plant", {
-			position: { x: 100, y: 100 },
-		});
+	it("acquires a resource from a newly added place without recipe changes", () => {
+		const well = { x: 260, y: 120 };
+		const entity = workerEntity("plant", { position: { x: 100, y: 100 } });
 		const system = createWorkSystem(
 			makeGameRuntime([entity], {
-				level: makeGameLevel({}, [well]),
+				level: makeGameLevel({ well: [well] }),
 			}),
 		);
 
 		system(0.016);
-		arrive(entity, BED_POINTS[0]);
-		system(0.016);
-		system(WORK_DURATION.farm + 1);
-
-		expect(entity.walker?.target).toEqual(well.position);
-		arrive(entity, well.position);
+		arrive(entity, well);
 		system(0.016);
 		system(WORK_FETCH_WATER_DURATION + 1);
 
-		expect(entity.worker?.carrying.items).toEqual({ bucket_of_water: 1 });
+		expect(countItem(entity.inventory ?? {}, "bucket_of_water")).toBe(1);
 	});
 
-	it("deducts stamina on cycle completion and interrupts for rest when exhausted", () => {
+	it("deducts stamina from the shared wallet and interrupts for rest when exhausted", () => {
 		const entity = workerEntity("mine");
 		const system = createWorkSystem(makeGameRuntime([entity]));
 
-		for (let cycle = 0; cycle < WORKER_MAX_STAMINA; cycle++) {
-			system(0.016);
-			const target = entity.worker?.target;
-			expect(target).toBeDefined();
-			arrive(entity, target as Position);
-			system(0.016);
-			system(WORK_DURATION.mine + 1);
+		for (let cycle = 0; cycle < STAMINA_CAPACITY; cycle++) {
+			completeCycle(entity, system, WORK_DURATION.mine);
 		}
 
-		expect(entity.worker?.stamina).toBe(0);
+		expect(countItem(entity.inventory ?? {}, "stamina")).toBe(0);
 		expect(entity.worker?.subroutine).toBeDefined();
 		expect(entity.worker?.target).toEqual(DEFAULT_CAMPFIRE_POSITION);
 		expect(entity.worker?.action).toBe("idle");
 	});
 
-	it("restores stamina at rest source and resumes the job cycle", () => {
+	it("restores stamina at a stamina producer and resumes the job cycle", () => {
 		const entity = workerEntity("mine");
 		const system = createWorkSystem(makeGameRuntime([entity]));
 
-		for (let cycle = 0; cycle < WORKER_MAX_STAMINA; cycle++) {
-			system(0.016);
-			arrive(entity, entity.worker?.target as Position);
-			system(0.016);
-			system(WORK_DURATION.mine + 1);
+		for (let cycle = 0; cycle < STAMINA_CAPACITY; cycle++) {
+			completeCycle(entity, system, WORK_DURATION.mine);
 		}
 
+		const pointIndexAfterRest = entity.worker?.pointIndices.quarry;
 		arrive(entity, DEFAULT_CAMPFIRE_POSITION);
 		system(0.016);
-		expect(entity.worker?.state).toBe("working");
 		system(WORK_CAMPFIRE_DURATION + 1);
 
-		expect(entity.worker?.stamina).toBe(WORKER_MAX_STAMINA);
+		expect(countItem(entity.inventory ?? {}, "stamina")).toBe(STAMINA_CAPACITY);
 		expect(entity.worker?.subroutine).toBeUndefined();
 		expect(entity.worker?.phaseIndex).toBe(0);
 		expect(entity.worker?.state).toBe("walking");
 		expect(entity.worker?.kind).toBe("mine");
-		expect(entity.worker?.target).toEqual(QUARRY_POINTS[5]);
-	});
-
-	it("does not interrupt a multi-phase cycle mid-way", () => {
-		const entity = workerEntity("plant", {
-			worker: {
-				kind: "plant",
-				action: WORKS.plant.phases[0].action,
-				phaseIndex: 0,
-				state: "walking",
-				timer: 0,
-				speed: 30,
-				pointIndex: 0,
-				carrying: { items: {} },
-				stamina: 1,
-			},
-		});
-		const system = createWorkSystem(makeGameRuntime([entity]));
-
-		system(0.016);
-		arrive(entity, BED_POINTS[0]);
-		system(0.016);
-		system(WORK_DURATION.farm + 1);
-
-		expect(entity.worker?.action).toBe("idle");
-		expect(entity.walker?.target).toEqual(WELL_POSITION);
-
-		arrive(entity, WELL_POSITION);
-		system(0.016);
-		system(WORK_FETCH_WATER_DURATION + 1);
-		arrive(entity, BED_POINTS[0]);
-		system(0.016);
-		system(WORK_DURATION.water + 1);
-
-		expect(entity.worker?.stamina).toBe(0);
-		expect(entity.worker?.subroutine).toBeDefined();
-		expect(entity.worker?.target).toEqual(DEFAULT_CAMPFIRE_POSITION);
-	});
-
-	it("selects the nearest rest source by distance", () => {
-		const far: RestSourceInstance = {
-			id: "campfire:far",
-			kind: "campfire",
-			position: { x: 3000, y: 3000 },
-			duration: 10,
-		};
-		const near: RestSourceInstance = {
-			id: "campfire:near",
-			kind: "campfire",
-			position: { x: 200, y: 200 },
-			duration: 10,
-		};
-		const entity = workerEntity("mine", {
-			position: { x: 100, y: 100 },
-			worker: {
-				kind: "mine",
-				action: WORKS.mine.phases[0].action,
-				phaseIndex: 0,
-				state: "walking",
-				timer: 0,
-				speed: 30,
-				pointIndex: 0,
-				carrying: { items: {} },
-				stamina: 0,
-			},
-		});
-		const system = createWorkSystem(
-			makeGameRuntime([entity], {
-				level: makeGameLevel({}, [], [far, near]),
-			}),
-		);
-
-		system(0.016);
-
-		expect(entity.worker?.target).toEqual(near.position);
-		expect(entity.worker?.subroutine?.targetRef?.kind).toBe("rest_source");
-	});
-
-	it("resumes at the correct cycle state after rest", () => {
-		const entity = workerEntity("mine");
-		const system = createWorkSystem(makeGameRuntime([entity]));
-
-		for (let cycle = 0; cycle < WORKER_MAX_STAMINA; cycle++) {
-			system(0.016);
-			arrive(entity, entity.worker?.target as Position);
-			system(0.016);
-			system(WORK_DURATION.mine + 1);
-		}
-
-		const pointIndexAfterRest = entity.worker?.pointIndex;
-		arrive(entity, DEFAULT_CAMPFIRE_POSITION);
-		system(0.016);
-		system(WORK_CAMPFIRE_DURATION + 1);
-
-		expect(entity.worker?.phaseIndex).toBe(0);
-		expect(entity.worker?.subroutine).toBeUndefined();
-		expect(entity.worker?.pointIndex).toBe(pointIndexAfterRest);
+		expect(entity.worker?.pointIndices.quarry).toBe(pointIndexAfterRest);
 		expect(entity.worker?.target).toEqual(
 			QUARRY_POINTS[(pointIndexAfterRest ?? 0) % QUARRY_POINTS.length],
 		);
 	});
 
-	it("supports data-driven cycle stamina cost", () => {
-		const customKind = "heavy" as WorkKind;
+	it("does not interrupt a multi-phase cycle mid-way", () => {
+		const entity = workerEntity("plant", {
+			inventory: { ...createWallet(), stamina: 1 },
+		});
+		const system = createWorkSystem(makeGameRuntime([entity]));
+		system(0.016);
+		arrive(entity, WELL_POSITION);
+		system(0.016);
+		system(WORK_FETCH_WATER_DURATION + 1);
+		arrive(entity, BED_POINTS[0]);
+		system(0.016);
+		system(WORK_DURATION.farm + 1);
+		arrive(entity, BED_POINTS[0]);
+		system(0.016);
+		system(WORK_DURATION.water + 1);
+
+		expect(countItem(entity.inventory ?? {}, "stamina")).toBe(0);
+		expect(countItem(entity.inventory ?? {}, "crop")).toBe(1);
+		expect(entity.worker?.subroutine).toBeDefined();
+		expect(entity.worker?.target).toEqual(DEFAULT_CAMPFIRE_POSITION);
+	});
+
+	it("selects the nearest stamina producer by distance", () => {
+		const far = { x: 3000, y: 3000 };
+		const near = { x: 200, y: 200 };
+		const entity = workerEntity("mine", {
+			position: { x: 100, y: 100 },
+			inventory: createWallet(),
+		});
+		const system = createWorkSystem(
+			makeGameRuntime([entity], {
+				level: makeGameLevel({ campfire: [far, near] }),
+			}),
+		);
+
+		for (let cycle = 0; cycle < STAMINA_CAPACITY; cycle++) {
+			completeCycle(entity, system, WORK_DURATION.mine);
+		}
+
+		expect(entity.worker?.target).toEqual(near);
+		expect(entity.worker?.subroutine?.targetRef?.kind).toBe("campfire");
+	});
+
+	it("uses place data for a custom recipe exchange", () => {
+		const customKind = "customMine" as WorkKind;
 		const works: WorkCatalog = {
 			[customKind]: {
-				name: "!heavy",
+				name: "!customMine",
 				aliases: [],
 				phases: [
 					{
 						action: "mine",
 						target: "quarry",
 						duration: WORK_DURATION.mine,
+						interest: 0,
 					},
 				],
-				nextPoint: "quarry",
-				staminaCost: 3,
+				nextPlace: "quarry",
 			},
 		};
 		const entity = workerEntity(customKind);
 		const system = createWorkSystem({ ...makeGameRuntime([entity]), works });
 
-		system(0.016);
-		arrive(entity, QUARRY_POINTS[0]);
-		system(0.016);
-		system(WORK_DURATION.mine + 1);
+		completeCycle(entity, system, WORK_DURATION.mine);
 
-		expect(entity.worker?.stamina).toBe(WORKER_MAX_STAMINA - 3);
-		expect(entity.worker?.target).toEqual(DEFAULT_CAMPFIRE_POSITION);
-		expect(entity.worker?.subroutine?.targetRef?.kind).toBe("rest_source");
+		expect(countItem(entity.inventory ?? {}, "ore")).toBe(1);
+		expect(countItem(entity.inventory ?? {}, "stamina")).toBe(
+			STAMINA_CAPACITY - 1,
+		);
 	});
 });

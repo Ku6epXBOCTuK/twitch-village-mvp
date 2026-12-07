@@ -1,11 +1,9 @@
 import type { With } from "miniplex";
 import type {
-	ResourceId,
+	PlaceKind,
 	WorkCatalog as WorkCatalogData,
 	WorkPhase as WorkPhaseData,
-	WorkPointKind,
 	WorkSpec,
-	WorkTargetKind,
 } from "#lib/domain/catalog.js";
 import type { Position, Size } from "#lib/domain/geometry.js";
 import type { ViewerProfile as Viewer } from "#lib/domain/viewer.js";
@@ -13,11 +11,7 @@ import type { PlayerAction, WorkKind } from "#lib/domain/work.js";
 import type { AnimalKind } from "./animals.js";
 import type { Inventory } from "./inventory.js";
 
-export type {
-	StaminaEffect,
-	WorkPointKind,
-	WorkTargetKind,
-} from "#lib/domain/catalog.js";
+export type { PlaceKind } from "#lib/domain/catalog.js";
 export type { Position, Size } from "#lib/domain/geometry.js";
 export type {
 	ViewerIdentity,
@@ -25,30 +19,6 @@ export type {
 } from "#lib/domain/viewer.js";
 export type { PlayerAction, WorkKind } from "#lib/domain/work.js";
 export type { AnimalKind } from "./animals.js";
-
-export interface ResourceYield {
-	readonly resource: ResourceId;
-	readonly extractionCost: number;
-}
-
-export interface ResourceSourceInstance {
-	readonly id: string;
-	readonly kind: "well" | "river";
-	readonly position: Position;
-	readonly yields: readonly ResourceYield[];
-}
-
-export interface RestSourceInstance {
-	readonly id: string;
-	readonly kind: "campfire";
-	readonly position: Position;
-	readonly duration: number;
-}
-
-export interface CookingStationInstance {
-	readonly id: string;
-	readonly position: Position;
-}
 
 export interface Walker {
 	direction: 1 | -1;
@@ -58,11 +28,6 @@ export interface Walker {
 	target?: Position;
 }
 
-export type DynamicTargetKind = "resource_source" | "rest_source";
-export type StaticTargetKind = Exclude<WorkTargetKind, DynamicTargetKind>;
-export type WorkPointGroups = Record<WorkPointKind, readonly Position[]>;
-export type WorkSurfaceKind = "tree" | "quarry" | "bed" | "fishing_spot";
-
 export type WorkPhase = WorkPhaseData<PlayerAction | "idle">;
 
 export type JobRecipe = WorkSpec<PlayerAction | "idle">;
@@ -70,23 +35,11 @@ export type JobRecipe = WorkSpec<PlayerAction | "idle">;
 export type WorkCatalog = WorkCatalogData<PlayerAction | "idle">;
 
 export interface WorkTarget {
-	kind: WorkTargetKind;
+	kind: PlaceKind;
 	position: Position;
 	facing?: Position;
 	pointIndex?: number;
 	claimId?: string;
-	sourceId?: string;
-}
-
-export interface ResourceSourceTarget extends WorkTarget {
-	kind: "resource_source";
-	sourceId: string;
-	claimId: string;
-}
-
-export interface RestSourceTarget extends WorkTarget {
-	kind: "rest_source";
-	sourceId: string;
 }
 
 export interface WorkSubroutine {
@@ -103,11 +56,9 @@ export interface Worker {
 	state: "walking" | "working";
 	target?: Position;
 	targetRef?: WorkTarget;
-	pointIndex: number;
+	pointIndices: Partial<Record<PlaceKind, number>>;
 	lastClaimId?: string;
-	carrying: Inventory;
 	subroutine?: WorkSubroutine;
-	stamina: number;
 	timer: number;
 	speed: number;
 }

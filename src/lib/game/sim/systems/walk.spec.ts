@@ -64,9 +64,7 @@ describe("walk system", () => {
 				state: "working",
 				timer: 1,
 				speed: 60,
-				pointIndex: 0,
-				carrying: { items: {} },
-				stamina: 5,
+				pointIndices: {},
 			},
 		});
 		const system = createWalkSystem(makeGameRuntime([entity]));

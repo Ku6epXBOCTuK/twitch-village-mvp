@@ -1,7 +1,6 @@
 import { WORKS } from "#lib/domain/work.js";
-import { WORK_WALK_SPEED, WORKER_MAX_STAMINA } from "../config.js";
+import { WORK_WALK_SPEED } from "../config.js";
 import type { WorldPort } from "../context.js";
-import { createInventory } from "../inventory.js";
 import type { ViewerEntity, WorkKind } from "../types.js";
 
 export function assignWorker(
@@ -20,10 +19,8 @@ export function assignWorker(
 		state: "walking",
 		target: undefined,
 		targetRef: undefined,
-		pointIndex: 0,
-		carrying: createInventory(),
+		pointIndices: {},
 		subroutine: undefined,
-		stamina: WORKER_MAX_STAMINA,
 		timer: 0,
 		speed,
 	});

@@ -7,7 +7,6 @@ export const WORKS = {
 	chop: {
 		name: "!chop",
 		aliases: ["!рубить"],
-		staminaCost: 1,
 		phases: [
 			{
 				action: "chop",
@@ -16,15 +15,13 @@ export const WORKS = {
 				interest: 0.35,
 				tool: "Топор",
 				clip: { row: 33, tools: true },
-				inventoryEffect: { outputs: [{ resource: "log", count: 1 }] },
 			},
 		],
 	},
 	plant: {
 		name: "!plant",
 		aliases: ["!сажать"],
-		staminaCost: 1,
-		nextPoint: "bed",
+		nextPlace: "bed",
 		phases: [
 			{
 				action: "farm",
@@ -41,17 +38,13 @@ export const WORKS = {
 				interest: 0.2,
 				tool: "Лейка",
 				clip: { row: 42, tools: true },
-				carryingEffect: {
-					inputs: [{ resource: "bucket_of_water", count: 1 }],
-				},
 			},
 		],
 	},
 	mine: {
 		name: "!mine",
 		aliases: ["!шахта", "!добывать", "!долбить"],
-		staminaCost: 1,
-		nextPoint: "quarry",
+		nextPlace: "quarry",
 		phases: [
 			{
 				action: "mine",
@@ -66,8 +59,7 @@ export const WORKS = {
 	fish: {
 		name: "!fish",
 		aliases: ["!рыбалка", "!рыбачить"],
-		staminaCost: 1,
-		nextPoint: "fishing_spot",
+		nextPlace: "fishing_spot",
 		phases: [
 			{
 				action: "fishCast",
@@ -84,16 +76,12 @@ export const WORKS = {
 				interest: 0.35,
 				tool: "Удочка",
 				clip: { row: 48, tools: true },
-				inventoryEffect: {
-					outputs: [{ resource: "raw_fish", count: 1 }],
-				},
 			},
 		],
 	},
 	cook: {
 		name: "!cook",
 		aliases: ["!готовить", "!жарить"],
-		staminaCost: 1,
 		phases: [
 			{
 				action: "cook",
@@ -102,10 +90,6 @@ export const WORKS = {
 				interest: 0.35,
 				tool: "Огонь",
 				clip: REUSED_ACTION_CLIP,
-				inventoryEffect: {
-					inputs: [{ resource: "raw_fish", count: 1 }],
-					outputs: [{ resource: "cooked_fish", count: 1 }],
-				},
 			},
 		],
 	},

@@ -1,3 +1,4 @@
+import type { PlaceKind } from "#lib/domain/catalog.js";
 import {
 	EFFECT_ZOOM_DURATION,
 	FOCUS_PHASES,
@@ -6,7 +7,7 @@ import {
 import { playPixelfx, requestFocus, shadeBackground } from "./actions.js";
 import type { EffectDefinition } from "./types.js";
 
-export function createFireEffect(): EffectDefinition {
+function createFireEffect(): EffectDefinition {
 	return {
 		phases: [
 			{
@@ -53,3 +54,7 @@ export const gameEffects = {
 
 export const campfireEffect: EffectDefinition = gameEffects.campfire;
 export const focusViewerEffect: EffectDefinition = gameEffects.focusViewer;
+
+export const PLACE_EFFECTS: Partial<Record<PlaceKind, EffectDefinition>> = {
+	campfire: campfireEffect,
+};

@@ -1,3 +1,4 @@
+import type { PlaceKind } from "#lib/domain/catalog.js";
 import {
 	createViewportController,
 	type ViewportController,
@@ -8,29 +9,15 @@ import {
 	type GameRuntimeOptions,
 } from "./context.js";
 import type { WidgetMode } from "./layout.js";
-import {
-	createDefaultCookingStations,
-	createDefaultResourceSources,
-	createDefaultRestSources,
-	type GameLevel,
-} from "./level.js";
+import { buildLevel, type GameLevel } from "./level.js";
+import { generatePlaces } from "./places.js";
 import {
 	defaultSettings,
 	type GameSettingsOverrides,
 	resolveSettings,
 } from "./settings.js";
 import { createDefaultTerrain, createRng, generateMap } from "./tiles/index.js";
-import type {
-	BodyEntity,
-	CookingStationInstance,
-	Entity,
-	Position,
-	ResourceSourceInstance,
-	RestSourceInstance,
-	Size,
-	WorkSurfaceKind,
-} from "./types.js";
-import { generateWorkSurfaces } from "./work-surfaces.js";
+import type { BodyEntity, Entity, Position, Size } from "./types.js";
 
 export function makeEntity(overrides: Partial<Entity> = {}): BodyEntity {
 	return {
@@ -43,24 +30,16 @@ export function makeEntity(overrides: Partial<Entity> = {}): BodyEntity {
 }
 
 export function makeGameLevel(
-	positionsByKind: Partial<Record<WorkSurfaceKind, readonly Position[]>> = {},
-	resourceSources: readonly ResourceSourceInstance[] = createDefaultResourceSources(),
-	restSources: readonly RestSourceInstance[] = createDefaultRestSources(),
-	cookingStations: readonly CookingStationInstance[] = createDefaultCookingStations(),
+	positionsByKind: Partial<Record<PlaceKind, readonly Position[]>> = {},
 ): GameLevel {
-	const { surfaces, workPoints } = generateWorkSurfaces(
-		createDefaultTerrain(),
-		{ x: 0, y: 0 },
-		positionsByKind,
-	);
-	return {
+	return buildLevel({
 		terrain: generateMap(16, 16, createRng(1)),
-		surfaces,
-		resourceSources,
-		restSources,
-		cookingStations,
-		workPoints,
-	};
+		places: generatePlaces(
+			createDefaultTerrain(),
+			{ x: 0, y: 0 },
+			positionsByKind,
+		),
+	});
 }
 
 export function makeViewportController(

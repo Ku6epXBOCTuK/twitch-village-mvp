@@ -12,7 +12,7 @@ import {
 	WALK_MIN_TURN_TIME,
 } from "../config.js";
 import type { LevelPort, RngPort, WorldPort } from "../context.js";
-import { resolveRestSource } from "../work/rest.js";
+import { placeProducing } from "../places.js";
 import type { SystemFactory } from "./types.js";
 
 type WalkPort = WorldPort & RngPort & LevelPort;
@@ -45,7 +45,11 @@ export const createWalkSystem: SystemFactory<WalkPort> = (ctx) => {
 			entity.walker.timer -= dt;
 
 			if (entity.walker.timer <= 0) {
-				const home = resolveRestSource(ctx, entity);
+				const home = placeProducing(
+					ctx.level.places,
+					entity.position,
+					"stamina",
+				);
 				if (!home) continue;
 				const dx = home.position.x - entity.position.x;
 				const dy = home.position.y - entity.position.y;

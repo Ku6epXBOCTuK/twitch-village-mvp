@@ -1,5 +1,6 @@
 import { type AnimatedSprite, Container, Sprite } from "pixi.js";
 import { describe, expect, it } from "vitest";
+import { WORK_FETCH_WATER_DURATION } from "#lib/domain/catalog.js";
 import { WORKS } from "#lib/domain/work.js";
 import { campfireEffect } from "#lib/game/effects/catalog.js";
 import { fxModules } from "#lib/game/effects/fx/catalog.js";
@@ -9,11 +10,11 @@ import { createViewportController } from "#lib/game/runtime/context.js";
 import {
 	WELL_POSITION,
 	WORK_DURATION,
-	WORK_FETCH_WATER_DURATION,
 	WORK_WALK_SPEED,
 } from "#lib/game/sim/config.js";
 import { createGameRuntime } from "#lib/game/sim/context.js";
 import { createGameCore } from "#lib/game/sim/core.js";
+import { countItem } from "#lib/game/sim/inventory.js";
 import { createLevel, DEFAULT_CAMPFIRE_POSITION } from "#lib/game/sim/level.js";
 import { defaultSettings } from "#lib/game/sim/settings.js";
 import { createDefaultTerrain } from "#lib/game/sim/tiles/index.js";
@@ -28,9 +29,9 @@ function makeLevel() {
 	return createLevel(createDefaultTerrain(), { x: 0, y: 0 });
 }
 
-const WORK_POINTS = makeLevel().workPoints;
-const BED_POINTS = WORK_POINTS.bed;
-const QUARRY_POINTS = WORK_POINTS.quarry;
+const PLACE_POINTS = makeLevel().placePoints;
+const BED_POINTS = PLACE_POINTS.bed;
+const QUARRY_POINTS = PLACE_POINTS.quarry;
 
 function makeCore() {
 	const ctx = createGameRuntime({
@@ -89,8 +90,8 @@ describe("work commands", () => {
 				entity.worker?.action === "chop" && entity.worker.state === "walking",
 			"viewer selects another tree",
 		);
-		expect(entity.inventory?.items).toEqual({ log: 1 });
-		expect(entity.worker?.carrying.items).toEqual({});
+		expect(countItem(entity.inventory ?? {}, "log")).toBe(1);
+		expect(countItem(entity.inventory ?? {}, "stamina")).toBe(4);
 		expect(entity.walker?.target).toBeDefined();
 		core.cancelJob("u1");
 		expect(entity.worker).toBeUndefined();
@@ -102,14 +103,6 @@ describe("work commands", () => {
 		const entity = findViewer(core);
 
 		core.assignJob("u1", "plant");
-		stepUntil(
-			core,
-			() => entity.worker?.state === "working",
-			"viewer reaches a point",
-		);
-		expect(entity.worker?.action).toBe("farm");
-		expect(entity.worker?.timer).toBe(WORK_DURATION.farm);
-
 		stepUntil(
 			core,
 			() =>
@@ -128,10 +121,26 @@ describe("work commands", () => {
 		stepUntil(
 			core,
 			() =>
-				entity.worker?.action === "water" && entity.worker.state === "walking",
+				entity.worker?.action === "farm" && entity.worker.state === "walking",
 			"viewer returns to the same point",
 		);
-		expect(entity.worker?.carrying.items).toEqual({ bucket_of_water: 1 });
+		expect(countItem(entity.inventory ?? {}, "bucket_of_water")).toBe(1);
+		expect(entity.walker?.target).toEqual(BED_POINTS[0]);
+
+		stepUntil(
+			core,
+			() =>
+				entity.worker?.action === "farm" && entity.worker.state === "working",
+			"viewer works the point",
+		);
+		expect(entity.worker?.timer).toBe(WORK_DURATION.farm);
+
+		stepUntil(
+			core,
+			() =>
+				entity.worker?.action === "water" && entity.worker.state === "walking",
+			"viewer starts watering",
+		);
 		expect(entity.walker?.target).toEqual(BED_POINTS[0]);
 
 		stepUntil(
@@ -148,11 +157,11 @@ describe("work commands", () => {
 				entity.worker?.action === "farm" && entity.worker.state === "walking",
 			"viewer starts the next point",
 		);
-		expect(entity.worker?.carrying.items).toEqual({});
+		expect(countItem(entity.inventory ?? {}, "crop")).toBe(1);
 		expect(entity.walker?.target).toEqual(BED_POINTS[1]);
 	});
 
-	it("keeps mining through several quarry points without awarding resources", () => {
+	it("tracks mined ore in the shared wallet and moves between points", () => {
 		const core = makeCore();
 		core.joinViewer({ userId: "u1", user: "alice", login: "alice" });
 		const entity = findViewer(core);
@@ -176,7 +185,8 @@ describe("work commands", () => {
 		);
 		expect(entity.worker).toBeDefined();
 		expect(entity.walker?.target).toEqual(QUARRY_POINTS[1]);
-		expect(entity.inventory?.items).toEqual({});
+		expect(countItem(entity.inventory ?? {}, "ore")).toBe(1);
+		expect(countItem(entity.inventory ?? {}, "stamina")).toBe(4);
 	});
 
 	it("replaces a job and restores the walking speed on cancel", () => {

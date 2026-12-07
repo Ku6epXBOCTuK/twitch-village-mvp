@@ -1,21 +1,30 @@
-import type {
-	InventoryEffect,
-	ItemStack,
-	ResourceId,
+import {
+	type ItemStack,
+	RESOURCE_CAPACITY,
+	RESOURCE_IDS,
+	type ResourceExchange,
+	type ResourceId,
 } from "#lib/domain/catalog.js";
 
-export type { InventoryEffect, ItemStack };
+export type { ItemStack, ResourceExchange };
 
-export interface Inventory {
-	items: Partial<Record<ResourceId, number>>;
-}
+export type Inventory = Partial<Record<ResourceId, number>>;
 
 export function createInventory(): Inventory {
-	return { items: {} };
+	return {};
+}
+
+export function createWallet(): Inventory {
+	const wallet = createInventory();
+	for (const resource of RESOURCE_IDS) {
+		const capacity = RESOURCE_CAPACITY[resource];
+		if (capacity !== undefined) wallet[resource] = capacity;
+	}
+	return wallet;
 }
 
 export function countItem(inventory: Inventory, resource: ResourceId): number {
-	return inventory.items[resource] ?? 0;
+	return inventory[resource] ?? 0;
 }
 
 export function addItem(
@@ -24,7 +33,23 @@ export function addItem(
 	count: number,
 ): void {
 	if (!Number.isFinite(count) || count <= 0) return;
-	inventory.items[resource] = countItem(inventory, resource) + count;
+	const capacity = RESOURCE_CAPACITY[resource];
+	const total = countItem(inventory, resource) + count;
+	inventory[resource] =
+		capacity === undefined ? total : Math.min(total, capacity);
+}
+
+export function takeItem(
+	inventory: Inventory,
+	resource: ResourceId,
+	count: number,
+): boolean {
+	if (!Number.isFinite(count) || count <= 0) return false;
+	const remaining = countItem(inventory, resource) - count;
+	if (remaining < 0) return false;
+	if (remaining > 0) inventory[resource] = remaining;
+	else delete inventory[resource];
+	return true;
 }
 
 function isValidStack(stack: ItemStack): boolean {
@@ -41,37 +66,35 @@ function totalByResource(
 	return totals;
 }
 
-export function canApplyInventoryEffect(
+export function canPay(
 	inventory: Inventory,
-	effect: InventoryEffect,
+	exchange: ResourceExchange,
 ): boolean {
-	const inputs = effect.inputs ?? [];
-	const outputs = effect.outputs ?? [];
-	if (!inputs.every(isValidStack) || !outputs.every(isValidStack)) return false;
-	const required = totalByResource(inputs);
-	for (const resource of Object.keys(required) as ResourceId[]) {
-		if (countItem(inventory, resource) < (required[resource] ?? 0)) {
+	if (
+		!exchange.consumes.every(isValidStack) ||
+		!exchange.produces.every(isValidStack)
+	) {
+		return false;
+	}
+	const required = totalByResource(exchange.consumes);
+	for (const resource of RESOURCE_IDS) {
+		if ((required[resource] ?? 0) > countItem(inventory, resource)) {
 			return false;
 		}
 	}
 	return true;
 }
 
-export function applyInventoryEffect(
+export function applyExchange(
 	inventory: Inventory,
-	effect: InventoryEffect,
+	exchange: ResourceExchange,
 ): boolean {
-	if (!canApplyInventoryEffect(inventory, effect)) return false;
-	for (const input of effect.inputs ?? []) {
-		const remaining = countItem(inventory, input.resource) - input.count;
-		if (remaining > 0) {
-			inventory.items[input.resource] = remaining;
-		} else {
-			delete inventory.items[input.resource];
-		}
+	if (!canPay(inventory, exchange)) return false;
+	for (const stack of exchange.consumes) {
+		takeItem(inventory, stack.resource, stack.count);
 	}
-	for (const output of effect.outputs ?? []) {
-		addItem(inventory, output.resource, output.count);
+	for (const stack of exchange.produces) {
+		addItem(inventory, stack.resource, stack.count);
 	}
 	return true;
 }

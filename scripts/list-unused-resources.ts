@@ -1,5 +1,5 @@
 import { createServer } from "vite";
-import type { ResourceId, WorkSpec } from "../src/lib/domain/catalog.js";
+import type { PlaceSpec, ResourceId } from "../src/lib/domain/catalog.js";
 
 const server = await createServer({
 	server: { middlewareMode: true },
@@ -8,24 +8,16 @@ const server = await createServer({
 });
 
 try {
-	const { WORKS } = (await server.ssrLoadModule("/src/lib/domain/work.ts")) as {
-		WORKS: Record<string, WorkSpec>;
+	const { RESOURCE_IDS, PLACE_SPECS } = (await server.ssrLoadModule(
+		"/src/lib/domain/catalog.ts",
+	)) as {
+		RESOURCE_IDS: readonly ResourceId[];
+		PLACE_SPECS: Record<string, PlaceSpec>;
 	};
-	const { RESOURCE_IDS } = (await server.ssrLoadModule(
-		"/src/lib/game/sim/resources.ts",
-	)) as { RESOURCE_IDS: readonly ResourceId[] };
 	const used = new Set<string>();
 
-	for (const work of Object.values(WORKS)) {
-		for (const phase of work.phases) {
-			for (const effect of [phase.inventoryEffect, phase.carryingEffect]) {
-				for (const key of ["inputs", "outputs"] as const) {
-					for (const stack of effect?.[key] ?? []) {
-						used.add(stack.resource);
-					}
-				}
-			}
-		}
+	for (const spec of Object.values(PLACE_SPECS)) {
+		for (const stack of spec.consumes) used.add(stack.resource);
 	}
 
 	const unused = RESOURCE_IDS.filter((resource) => !used.has(resource));

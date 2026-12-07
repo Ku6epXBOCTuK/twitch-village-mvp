@@ -15,7 +15,7 @@ import {
 	viewerBody,
 	walkExtent,
 } from "./geometry.js";
-import { createInventory } from "./inventory.js";
+import { createWallet } from "./inventory.js";
 import type {
 	BodyEntity,
 	Entity,
@@ -27,8 +27,8 @@ import type {
 type SpawnPort = WorldPort & RngPort & SettingsPort & LevelPort;
 
 function randomWalkStart(ctx: SpawnPort, extent: number) {
-	const home = ctx.level.restSources[0]?.position;
-	if (!home) throw new Error("No rest source available");
+	const home = ctx.level.home;
+	if (!home) throw new Error("No home available");
 	const angle = ctx.rng.next() * Math.PI * 2;
 	const radius = SPAWN_RADIUS * Math.sqrt(ctx.rng.next());
 	const margin = extent / 2 + WALK_EDGE_MARGIN;
@@ -77,7 +77,7 @@ export function spawnViewer(
 ): BodyEntity & ViewerEntity {
 	return spawnWalker(ctx, viewerBody(ctx.settings.viewerScale), {
 		viewer,
-		inventory: createInventory(),
+		inventory: createWallet(),
 	}) as BodyEntity & ViewerEntity;
 }
 

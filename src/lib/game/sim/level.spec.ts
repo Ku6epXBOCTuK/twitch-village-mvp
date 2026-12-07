@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { WELL_POSITION } from "./config.js";
-import { createLevel } from "./level.js";
+import { buildLevel, createLevel } from "./level.js";
+import type { PlaceInstance } from "./places.js";
 import { createDefaultTerrain, createRng, generateMap } from "./tiles/index.js";
 
 describe("createLevel", () => {
@@ -10,37 +11,63 @@ describe("createLevel", () => {
 
 		expect(level.terrain).toBe(terrain);
 		expect(
-			level.surfaces.filter((item) => item.kind === "tree").length,
+			level.places.filter((place) => place.kind === "tree").length,
 		).toBeGreaterThan(40);
 	});
 
-	it("provides a well source next to the campfire", () => {
+	it("provides a well next to the campfire", () => {
 		const level = createLevel(createDefaultTerrain(), { x: 0, y: 0 });
-		const well = level.resourceSources.find((source) => source.kind === "well");
+		const well = level.places.find((place) => place.kind === "well");
 
 		expect(well).toMatchObject({
-			id: "well:main",
+			id: "well:0",
 			position: WELL_POSITION,
 		});
 	});
 
-	it("derives work points from the generated surfaces", () => {
-		const level = createLevel(createDefaultTerrain(), { x: 0, y: 0 });
-		const positions = (kind: "tree" | "quarry" | "bed") =>
-			level.surfaces
-				.filter((item) => item.kind === kind)
-				.map((item) => item.position);
+	it("derives place points and home from the places", () => {
+		const kitchen = { x: 10, y: 20 };
+		const campfire = { x: 30, y: 40 };
+		const places: PlaceInstance[] = [
+			{
+				id: "kitchen:extra",
+				kind: "kitchen",
+				position: kitchen,
+				variant: 0,
+				scale: 1,
+			},
+			{
+				id: "campfire:extra",
+				kind: "campfire",
+				position: campfire,
+				variant: 0,
+				scale: 1,
+			},
+		];
+		const level = buildLevel({ terrain: createDefaultTerrain(), places });
 
-		expect(level.workPoints.bed).toEqual(positions("bed"));
-		expect(level.workPoints.quarry).toEqual(positions("quarry"));
+		expect(level.placePoints.kitchen).toEqual([kitchen]);
+		expect(level.placePoints.campfire).toEqual([campfire]);
+		expect(level.home).toEqual(campfire);
+	});
+
+	it("derives place points from the generated places", () => {
+		const level = createLevel(createDefaultTerrain(), { x: 0, y: 0 });
+		const positions = (kind: "quarry" | "bed") =>
+			level.places
+				.filter((place) => place.kind === kind)
+				.map((place) => place.position);
+
+		expect(level.placePoints.bed).toEqual(positions("bed"));
+		expect(level.placePoints.quarry).toEqual(positions("quarry"));
 	});
 
 	it("uses the terrain size as the forest bounds", () => {
 		const terrain = generateMap(4, 4, createRng(1));
 
 		expect(
-			createLevel(terrain, { x: 0, y: 0 }).surfaces.filter(
-				(item) => item.kind === "tree",
+			createLevel(terrain, { x: 0, y: 0 }).places.filter(
+				(place) => place.kind === "tree",
 			),
 		).toHaveLength(0);
 	});

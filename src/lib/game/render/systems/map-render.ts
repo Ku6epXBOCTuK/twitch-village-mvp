@@ -1,6 +1,7 @@
 import { Container, RenderTexture, Sprite, type Texture } from "pixi.js";
+import type { PlaceKind } from "#lib/domain/catalog.js";
 import { autotile, TILE_SIZE } from "../../sim/tiles/index.js";
-import type { Position, WorkSurfaceKind } from "../../sim/types.js";
+import type { Position } from "../../sim/types.js";
 import type { RenderSystemFactory, System } from "./types.js";
 
 export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
@@ -34,51 +35,47 @@ export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
 	const bakedMap = new Sprite(texture);
 	ctx.render.layers.world.addChildAt(bakedMap, 0);
 
-	const surfaceTextures: Record<WorkSurfaceKind, Texture[]> = {
-		tree: [ctx.render.assets.trees.large, ...ctx.render.assets.trees.small],
-		quarry: ctx.render.assets.props.ore,
-		bed: [ctx.render.assets.props.farmSoil],
-		fishing_spot: [ctx.render.assets.props.bridgeWood],
+	const assets = ctx.render.assets;
+	const placeTextures: Record<PlaceKind, readonly Texture[]> = {
+		tree: [assets.trees.large, ...assets.trees.small],
+		quarry: assets.props.ore,
+		bed: [assets.props.farmSoil],
+		fishing_spot: [assets.props.bridgeWood],
+		well: [assets.props.well],
+		river: [],
+		campfire: [],
+		kitchen: [assets.props.fireplace],
 	};
-	const surfaceLayer = new Container();
-	for (const surface of ctx.game.level.surfaces) {
-		const textures = surfaceTextures[surface.kind];
-		const sprite = new Sprite(textures[surface.variant % textures.length]);
+	const placeLayer = new Container();
+	const placeProp = (
+		textures: readonly Texture[],
+		place: {
+			readonly position: Position;
+			readonly variant: number;
+			readonly scale: number;
+		},
+	) => {
+		if (textures.length === 0) return;
+		const sprite = new Sprite(textures[place.variant % textures.length]);
 		sprite.anchor.set(0.5, 1);
-		sprite.position.set(surface.position.x, surface.position.y);
-		sprite.scale.set(surface.scale);
-		sprite.zIndex = surface.position.y;
+		sprite.position.set(place.position.x, place.position.y);
+		sprite.scale.set(place.scale);
+		sprite.zIndex = place.position.y;
 		sprite.roundPixels = true;
-		surfaceLayer.addChild(sprite);
-	}
-	surfaceLayer.sortChildren();
-	ctx.render.layers.world.addChildAt(surfaceLayer, 1);
-
-	const propsLayer = new Container();
-	const placeProp = (texture: Texture, position: Position) => {
-		const sprite = new Sprite(texture);
-		sprite.anchor.set(0.5, 1);
-		sprite.position.set(position.x, position.y);
-		sprite.roundPixels = true;
-		propsLayer.addChild(sprite);
+		placeLayer.addChild(sprite);
 	};
-	for (const source of ctx.game.level.resourceSources) {
-		if (source.kind === "well") {
-			placeProp(ctx.render.assets.props.well, source.position);
-		}
+	for (const place of ctx.game.level.places) {
+		placeProp(placeTextures[place.kind], place);
 	}
-	for (const station of ctx.game.level.cookingStations) {
-		placeProp(ctx.render.assets.props.fireplace, station.position);
-	}
-	ctx.render.layers.world.addChildAt(propsLayer, 2);
+	placeLayer.sortChildren();
+	ctx.render.layers.world.addChildAt(placeLayer, 1);
 
 	const system: System = () => {};
 
 	system.dispose = () => {
 		bakedMap.destroy();
 		texture.destroy(true);
-		surfaceLayer.destroy({ children: true });
-		propsLayer.destroy({ children: true });
+		placeLayer.destroy({ children: true });
 	};
 
 	return system;

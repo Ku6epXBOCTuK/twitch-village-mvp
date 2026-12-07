@@ -1,87 +1,62 @@
 import {
-	MAP_HEIGHT_PX,
-	MAP_WIDTH_PX,
-	WATER_SOURCE_POSITION,
-	WELL_POSITION,
-	WORK_CAMPFIRE_DURATION,
-} from "./config.js";
+	PLACE_KINDS,
+	PLACE_SPECS,
+	type PlaceKind,
+} from "#lib/domain/catalog.js";
+import { MAP_BORDER_PX } from "./config.js";
+import { generatePlaces, type PlaceInstance } from "./places.js";
 import type { TerrainGrid } from "./tiles/types.js";
-import type {
-	CookingStationInstance,
-	Position,
-	ResourceSourceInstance,
-	RestSourceInstance,
-	WorkPointGroups,
-} from "./types.js";
-import {
-	generateWorkSurfaces,
-	type WorkSurfaceInstance,
-} from "./work-surfaces.js";
+import type { Position } from "./types.js";
+
+export {
+	CAMPFIRE_POSITION as DEFAULT_CAMPFIRE_POSITION,
+	KITCHEN_POSITION as DEFAULT_KITCHEN_POSITION,
+} from "./config.js";
+
+export interface LevelParts {
+	readonly terrain: TerrainGrid;
+	readonly places: readonly PlaceInstance[];
+}
 
 export interface GameLevel {
 	readonly terrain: TerrainGrid;
-	readonly surfaces: readonly WorkSurfaceInstance[];
-	readonly resourceSources: readonly ResourceSourceInstance[];
-	readonly restSources: readonly RestSourceInstance[];
-	readonly cookingStations: readonly CookingStationInstance[];
-	readonly workPoints: WorkPointGroups;
+	readonly places: readonly PlaceInstance[];
+	readonly placePoints: Record<PlaceKind, readonly Position[]>;
+	readonly home?: Position;
 }
 
-export const DEFAULT_CAMPFIRE_POSITION: Position = {
-	x: MAP_WIDTH_PX / 2,
-	y: MAP_HEIGHT_PX / 2,
-};
-
-export const DEFAULT_KITCHEN_POSITION: Position = {
-	x: DEFAULT_CAMPFIRE_POSITION.x - 160,
-	y: DEFAULT_CAMPFIRE_POSITION.y,
-};
-
-export function createDefaultResourceSources(): ResourceSourceInstance[] {
-	return [
-		{
-			id: "well:main",
-			kind: "well",
-			position: { ...WELL_POSITION },
-			yields: [{ resource: "bucket_of_water", extractionCost: 0 }],
-		},
-		{
-			id: "river:main",
-			kind: "river",
-			position: { ...WATER_SOURCE_POSITION },
-			yields: [{ resource: "bucket_of_water", extractionCost: 0 }],
-		},
-	];
+function placePointsOf(
+	places: readonly PlaceInstance[],
+): Record<PlaceKind, readonly Position[]> {
+	const points = Object.fromEntries(
+		PLACE_KINDS.map((kind) => [kind, [] as Position[]]),
+	) as Record<PlaceKind, Position[]>;
+	for (const place of places) points[place.kind].push(place.position);
+	return points;
 }
 
-export function createDefaultRestSources(): RestSourceInstance[] {
-	return [
-		{
-			id: "campfire:main",
-			kind: "campfire",
-			position: { ...DEFAULT_CAMPFIRE_POSITION },
-			duration: WORK_CAMPFIRE_DURATION,
-		},
-	];
-}
-
-export function createDefaultCookingStations(): CookingStationInstance[] {
-	return [
-		{
-			id: "kitchen:main",
-			position: { ...DEFAULT_KITCHEN_POSITION },
-		},
-	];
+export function buildLevel(parts: LevelParts): GameLevel {
+	const home = parts.places.find((place) =>
+		PLACE_SPECS[place.kind].produces.some(
+			(stack) => stack.resource === "stamina",
+		),
+	)?.position;
+	return {
+		terrain: parts.terrain,
+		places: parts.places,
+		placePoints: placePointsOf(parts.places),
+		home,
+	};
 }
 
 export function createLevel(terrain: TerrainGrid, origin: Position): GameLevel {
-	const { surfaces, workPoints } = generateWorkSurfaces(terrain, origin);
-	return {
+	return buildLevel({
 		terrain,
-		surfaces,
-		resourceSources: createDefaultResourceSources(),
-		restSources: createDefaultRestSources(),
-		cookingStations: createDefaultCookingStations(),
-		workPoints,
-	};
+		places: generatePlaces(terrain, origin),
+	});
 }
+
+export const DEFAULT_LEVEL_ORIGIN: Position = {
+	x: MAP_BORDER_PX,
+	y: MAP_BORDER_PX,
+};
