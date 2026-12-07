@@ -1,11 +1,5 @@
 name: "Setup Cocogitto"
-description:
-  "Installs a specific version of Cocogitto and cleans up the workspace"
-inputs:
-  version:
-    description: "Cocogitto version to install"
-    required: true
-    default: "7.0.0"
+description: "Installs Cocogitto 7.0.0"
 
 runs:
   using: "composite"
@@ -13,12 +7,15 @@ runs:
     - name: Install Cocogitto
       shell: bash
       run: |
-        VERSION="${{ inputs.version }}"
-        URL="https://github.com/cocogitto/cocogitto/releases/download/${VERSION}/cocogitto-${VERSION}-x86_64-unknown-linux-musl.tar.gz"
+        VERSION="7.0.0"
+        TMP_DIR="$(mktemp -d)"
+        trap 'rm -rf "$TMP_DIR"' EXIT
 
-        curl -LOf "$URL"
-        tar -xzf "cocogitto-${VERSION}-x86_64-unknown-linux-musl.tar.gz"
+        ARCHIVE="cocogitto-${VERSION}-x86_64-unknown-linux-musl.tar.gz"
+        URL="https://github.com/cocogitto/cocogitto/releases/download/${VERSION}/${ARCHIVE}"
 
-        sudo mv $(find . -name cog -type f -executable) /usr/local/bin/
-        git clean -fd
+        curl -Lfo "$TMP_DIR/$ARCHIVE" "$URL"
+        tar -xzf "$TMP_DIR/$ARCHIVE" -C "$TMP_DIR"
+
+        sudo install -m 755 "$TMP_DIR/x86_64-unknown-linux-musl/cog" /usr/local/bin/cog
         cog --version
