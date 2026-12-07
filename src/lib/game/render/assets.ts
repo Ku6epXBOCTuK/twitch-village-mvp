@@ -1,5 +1,5 @@
 import { Assets, Rectangle, Texture } from "pixi.js";
-import { ASSETS, type AssetPath } from "#lib/assets/manifest.js";
+import type { AssetPath } from "#lib/assets/manifest.js";
 import {
 	ANIMAL_FRAMES,
 	ANIMAL_SHEETS,
@@ -9,20 +9,16 @@ import {
 	type PlayerView,
 	playerClips,
 } from "#lib/assets/sheets.js";
+import {
+	PLACE_VISUALS,
+	VISUAL_IDS,
+	VISUAL_PATHS,
+} from "#lib/assets/visuals.js";
+import type { PlaceKind } from "#lib/domain/catalog.js";
 import { PLAYER_ACTION_IDS, type PlayerAction } from "#lib/domain/work.js";
 import { asset } from "$app/paths";
 import { ANIMAL_KINDS, type AnimalKind } from "../sim/animals.js";
 import { ALL_TILES, TILE_SIZE, type TileId } from "../sim/tiles/index.js";
-
-const SMALL_TREE_WIDTH = 32;
-const SMALL_TREE_HEIGHT = 48;
-const FARM_SOIL_FRAME = { x: 0, y: 0, width: 16, height: 16 };
-const ORE_FRAMES = [0, 1, 2].map((row) => ({
-	x: 0,
-	y: row * 16,
-	width: 16,
-	height: 16,
-}));
 
 export interface PlayerTextures {
 	idle: Texture[];
@@ -34,31 +30,13 @@ export interface GameAssets {
 	player: Record<PlayerView, PlayerTextures>;
 	animals: Record<AnimalKind, Texture[]>;
 	tiles: Record<TileId, Texture>;
-	trees: { large: Texture; small: Texture[] };
-	props: {
-		bridgeWood: Texture;
-		well: Texture;
-		farmSoil: Texture;
-		ore: Texture[];
-		fireplace: Texture;
-	};
+	visuals: Record<PlaceKind, readonly Texture[]>;
 }
 
 async function loadTexture(path: AssetPath): Promise<Texture> {
 	const texture = await Assets.load<Texture>(asset(path));
 	texture.source.scaleMode = "nearest";
 	return texture;
-}
-
-async function loadPropFrame(
-	path: AssetPath,
-	frame: { x: number; y: number; width: number; height: number },
-): Promise<Texture> {
-	const base = await loadTexture(path);
-	return new Texture({
-		source: base.source,
-		frame: new Rectangle(frame.x, frame.y, frame.width, frame.height),
-	});
 }
 
 interface PlayerSources {
@@ -239,51 +217,38 @@ export async function loadTiles(): Promise<GameAssets["tiles"]> {
 	return tiles as GameAssets["tiles"];
 }
 
-export async function loadTrees(): Promise<GameAssets["trees"]> {
-	const largeSheet = await loadTexture(ASSETS.trees.large);
-	const large = new Texture({
-		source: largeSheet.source,
-		frame: new Rectangle(64, 0, 64, 80),
-	});
-	const base = await loadTexture(ASSETS.trees.small);
-	const small = [1, 2].map(
-		(col) =>
-			new Texture({
-				source: base.source,
-				frame: new Rectangle(
-					col * SMALL_TREE_WIDTH,
-					0,
-					SMALL_TREE_WIDTH,
-					SMALL_TREE_HEIGHT,
-				),
-			}),
-	);
-
-	return { large, small };
-}
-
-const FIREPLACE_FRAME = { x: 0, y: 0, width: 24, height: 48 };
-
-export async function loadProps(): Promise<GameAssets["props"]> {
-	const [bridgeWood, well, farmSoil, ore, fireplace] = await Promise.all([
-		loadTexture(ASSETS.props.bridgeWood),
-		loadTexture(ASSETS.props.well),
-		loadPropFrame(ASSETS.props.farmSoil, FARM_SOIL_FRAME),
-		Promise.all(
-			ORE_FRAMES.map((frame) => loadPropFrame(ASSETS.props.ore, frame)),
+export async function loadVisuals(): Promise<GameAssets["visuals"]> {
+	const sources = new Map(
+		await Promise.all(
+			VISUAL_PATHS.map(
+				async (path): Promise<[AssetPath, Texture]> => [
+					path,
+					await loadTexture(path),
+				],
+			),
 		),
-		loadPropFrame(ASSETS.props.fireplaces, FIREPLACE_FRAME),
-	]);
-	return { bridgeWood, well, farmSoil, ore, fireplace };
+	);
+	const visuals = {} as GameAssets["visuals"];
+	for (const id of VISUAL_IDS) {
+		visuals[id] = PLACE_VISUALS[id].frames.map((frame) => {
+			const base = sources.get(frame.path);
+			if (!base) throw new Error(`Failed to load asset: ${frame.path}`);
+			if (!("width" in frame)) return base;
+			return new Texture({
+				source: base.source,
+				frame: new Rectangle(frame.x, frame.y, frame.width, frame.height),
+			});
+		});
+	}
+	return visuals;
 }
 
 export async function loadAssets(): Promise<GameAssets> {
-	const [player, animals, tiles, trees, props] = await Promise.all([
+	const [player, animals, tiles, visuals] = await Promise.all([
 		loadPlayerTextures(),
 		loadAnimals(),
 		loadTiles(),
-		loadTrees(),
-		loadProps(),
+		loadVisuals(),
 	]);
-	return { player, animals, tiles, trees, props };
+	return { player, animals, tiles, visuals };
 }

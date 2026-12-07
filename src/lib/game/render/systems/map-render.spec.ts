@@ -22,19 +22,7 @@ interface RenderCall {
 
 interface ContextOptions {
 	positions?: Partial<Record<PlaceKind, readonly Position[]>>;
-	trees?: GameAssets["trees"];
-	props?: Partial<GameAssets["props"]>;
-}
-
-function makeProps(overrides: Partial<GameAssets["props"]> = {}) {
-	return {
-		bridgeWood: Texture.EMPTY,
-		well: Texture.EMPTY,
-		farmSoil: Texture.EMPTY,
-		ore: [Texture.EMPTY],
-		fireplace: Texture.EMPTY,
-		...overrides,
-	};
+	visuals?: Partial<GameAssets["visuals"]>;
 }
 
 function context(terrain: TerrainGrid, options: ContextOptions = {}) {
@@ -55,11 +43,7 @@ function context(terrain: TerrainGrid, options: ContextOptions = {}) {
 					{},
 					{ get: () => Texture.EMPTY },
 				) as GameAssets["tiles"],
-				trees: options.trees ?? {
-					large: Texture.EMPTY,
-					small: [Texture.EMPTY],
-				},
-				props: makeProps(options.props),
+				visuals: options.visuals,
 			}),
 		},
 	);
@@ -121,7 +105,7 @@ describe("map render", () => {
 		const position = { x: 123, y: 456 };
 		const { ctx } = context(createDefaultTerrain(), {
 			positions: { well: [position] },
-			props: { well: Texture.WHITE },
+			visuals: { well: [Texture.WHITE] },
 		});
 
 		const system = createMapRenderSystem(ctx);
@@ -141,7 +125,7 @@ describe("map render", () => {
 		const position = { x: 123, y: 456 };
 		const { ctx } = context(createDefaultTerrain(), {
 			positions: { kitchen: [position] },
-			props: { fireplace: Texture.WHITE },
+			visuals: { kitchen: [Texture.WHITE] },
 		});
 
 		const system = createMapRenderSystem(ctx);
@@ -162,7 +146,7 @@ describe("map render", () => {
 		const second = { x: 789, y: 12 };
 		const { ctx } = context(createDefaultTerrain(), {
 			positions: { kitchen: [first, second] },
-			props: { fireplace: Texture.WHITE },
+			visuals: { kitchen: [Texture.WHITE] },
 		});
 
 		const system = createMapRenderSystem(ctx);
@@ -187,8 +171,11 @@ describe("map render", () => {
 		const bed = { x: 500, y: 600 };
 		const { ctx } = context(createDefaultTerrain(), {
 			positions: { tree: [tree], quarry: [ore], bed: [bed] },
-			trees: { large: treeTexture, small: [] },
-			props: { farmSoil: soilTexture, ore: [oreTexture] },
+			visuals: {
+				tree: [treeTexture],
+				quarry: [oreTexture],
+				bed: [soilTexture],
+			},
 		});
 
 		const system = createMapRenderSystem(ctx);

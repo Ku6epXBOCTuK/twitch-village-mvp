@@ -29,24 +29,107 @@ export const ASSETS = {
 		waterDecor: "local-assets/Cute_Fantasy/Tiles/Water/Water_Decoration.png",
 		beachAtlas: "local-assets/Cute_Fantasy/Tiles/Beach/Beach_Tiles.png",
 	},
-	trees: {
-		large: "local-assets/Cute_Fantasy/Trees/Big_Oak_Tree.png",
-		small: "local-assets/Cute_Fantasy/Trees/Medium_Oak_Tree.png",
+} as const;
+
+export const PLACE_VISUALS = {
+	tree: {
+		frames: [
+			{
+				path: "local-assets/Cute_Fantasy/Trees/Big_Oak_Tree.png",
+				x: 64,
+				y: 0,
+				width: 64,
+				height: 80,
+			},
+			{
+				path: "local-assets/Cute_Fantasy/Trees/Medium_Oak_Tree.png",
+				x: 32,
+				y: 0,
+				width: 32,
+				height: 48,
+			},
+			{
+				path: "local-assets/Cute_Fantasy/Trees/Medium_Oak_Tree.png",
+				x: 64,
+				y: 0,
+				width: 32,
+				height: 48,
+			},
+		],
 	},
-	props: {
-		bridgeWood: "local-assets/Cute_Fantasy/Tiles/Bridge/Bridge_Wood.png",
-		well: "local-assets/Cute_Fantasy/Outdoor decoration/Well.png",
-		farmSoil: "local-assets/Cute_Fantasy/Tiles/FarmLand/FarmLand_Tile.png",
-		ore: "local-assets/Cute_Fantasy/Outdoor decoration/Ores.png",
-		fireplaces:
-			"local-assets/Cute_Fantasy/Buildings/House_Decor/Fireplaces.png",
+	quarry: {
+		frames: [
+			{
+				path: "local-assets/Cute_Fantasy/Outdoor decoration/Ores.png",
+				x: 0,
+				y: 0,
+				width: 16,
+				height: 16,
+			},
+			{
+				path: "local-assets/Cute_Fantasy/Outdoor decoration/Ores.png",
+				x: 0,
+				y: 16,
+				width: 16,
+				height: 16,
+			},
+			{
+				path: "local-assets/Cute_Fantasy/Outdoor decoration/Ores.png",
+				x: 0,
+				y: 32,
+				width: 16,
+				height: 16,
+			},
+		],
+	},
+	bed: {
+		frames: [
+			{
+				path: "local-assets/Cute_Fantasy/Tiles/FarmLand/FarmLand_Tile.png",
+				x: 0,
+				y: 0,
+				width: 16,
+				height: 16,
+			},
+		],
+	},
+	fishing_spot: {
+		frames: [
+			{ path: "local-assets/Cute_Fantasy/Tiles/Bridge/Bridge_Wood.png" },
+		],
+	},
+	well: {
+		frames: [{ path: "local-assets/Cute_Fantasy/Outdoor decoration/Well.png" }],
+	},
+	river: { frames: [] },
+	campfire: { frames: [] },
+	kitchen: {
+		frames: [
+			{
+				path: "local-assets/Cute_Fantasy/Buildings/House_Decor/Fireplaces.png",
+				x: 0,
+				y: 0,
+				width: 24,
+				height: 48,
+			},
+		],
 	},
 } as const;
 
 type Values<T> = T extends unknown ? T[keyof T] : never;
 
-export type AssetPath = Values<(typeof ASSETS)[keyof typeof ASSETS]>;
+type VisualFrames =
+	(typeof PLACE_VISUALS)[keyof typeof PLACE_VISUALS]["frames"];
+
+export type AssetPath =
+	| Values<(typeof ASSETS)[keyof typeof ASSETS]>
+	| VisualFrames[number]["path"];
 
 export const REQUIRED_ASSET_PATHS: readonly AssetPath[] = [
-	...new Set(Object.values(ASSETS).flatMap((group) => Object.values(group))),
+	...new Set([
+		...Object.values(ASSETS).flatMap((group) => Object.values(group)),
+		...Object.values(PLACE_VISUALS).flatMap((visual) =>
+			visual.frames.map((frame) => frame.path),
+		),
+	]),
 ];

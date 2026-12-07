@@ -1,5 +1,6 @@
 import { Container, Graphics, Texture } from "pixi.js";
 import { PLAYER_VIEWS, type PlayerView } from "#lib/assets/sheets.js";
+import { VISUAL_IDS } from "#lib/assets/visuals.js";
 import { PLAYER_ACTION_IDS, type PlayerAction } from "#lib/domain/work.js";
 import { ensureCamera } from "../sim/camera.js";
 import type { GameRuntime, GameRuntimeOptions } from "../sim/context.js";
@@ -72,8 +73,7 @@ export function makeGameAssets(
 	options: {
 		textures?: Texture[];
 		tiles?: GameAssets["tiles"];
-		trees?: GameAssets["trees"];
-		props?: GameAssets["props"];
+		visuals?: Partial<GameAssets["visuals"]>;
 	} = {},
 ): GameAssets {
 	const textures = options.textures ?? [Texture.EMPTY];
@@ -97,13 +97,9 @@ export function makeGameAssets(
 			sheep: textures,
 		},
 		tiles: options.tiles ?? ({} as GameAssets["tiles"]),
-		trees: options.trees ?? { large: Texture.EMPTY, small: textures },
-		props: options.props ?? {
-			bridgeWood: Texture.EMPTY,
-			well: Texture.EMPTY,
-			farmSoil: Texture.EMPTY,
-			ore: [Texture.EMPTY],
-			fireplace: Texture.EMPTY,
-		},
+		visuals: {
+			...Object.fromEntries(VISUAL_IDS.map((id) => [id, textures])),
+			...options.visuals,
+		} as GameAssets["visuals"],
 	};
 }

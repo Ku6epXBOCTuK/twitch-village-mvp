@@ -1,5 +1,4 @@
 import { Container, RenderTexture, Sprite, type Texture } from "pixi.js";
-import type { PlaceKind } from "#lib/domain/catalog.js";
 import { autotile, TILE_SIZE } from "../../sim/tiles/index.js";
 import type { Position } from "../../sim/types.js";
 import type { RenderSystemFactory, System } from "./types.js";
@@ -35,17 +34,6 @@ export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
 	const bakedMap = new Sprite(texture);
 	ctx.render.layers.world.addChildAt(bakedMap, 0);
 
-	const assets = ctx.render.assets;
-	const placeTextures: Record<PlaceKind, readonly Texture[]> = {
-		tree: [assets.trees.large, ...assets.trees.small],
-		quarry: assets.props.ore,
-		bed: [assets.props.farmSoil],
-		fishing_spot: [assets.props.bridgeWood],
-		well: [assets.props.well],
-		river: [],
-		campfire: [],
-		kitchen: [assets.props.fireplace],
-	};
 	const placeLayer = new Container();
 	const placeProp = (
 		textures: readonly Texture[],
@@ -65,7 +53,7 @@ export const createMapRenderSystem: RenderSystemFactory = (ctx) => {
 		placeLayer.addChild(sprite);
 	};
 	for (const place of ctx.game.level.places) {
-		placeProp(placeTextures[place.kind], place);
+		placeProp(ctx.render.assets.visuals[place.kind], place);
 	}
 	placeLayer.sortChildren();
 	ctx.render.layers.world.addChildAt(placeLayer, 1);

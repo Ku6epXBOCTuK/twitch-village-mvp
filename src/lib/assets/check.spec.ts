@@ -8,7 +8,7 @@ import { ASSETS, REQUIRED_ASSET_PATHS } from "./manifest.ts";
 test("a missing file and a directory with an asset name are reported", () => {
 	const root = mkdtempSync(join(tmpdir(), "twitch-village-assets-"));
 	try {
-		const directory = ASSETS.trees.small;
+		const directory = ASSETS.animals.chicken;
 		const missing = ASSETS.player.base;
 		for (const path of REQUIRED_ASSET_PATHS) {
 			const target = join(root, path);
