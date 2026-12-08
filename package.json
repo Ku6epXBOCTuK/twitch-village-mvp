@@ -20,8 +20,6 @@
 		"prepare": "svelte-kit sync || echo ''",
 		"assets:player-tools": "node scripts/export-player-tools.mjs",
 		"resources:unused": "node scripts/list-unused-resources.ts",
-		"db:migrate": "node scripts/db-migrate.ts up",
-		"db:rollback": "node scripts/db-migrate.ts down",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "biome format . && eslint . && pnpm run lint:arch",

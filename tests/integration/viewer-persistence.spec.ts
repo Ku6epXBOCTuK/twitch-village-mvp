@@ -26,7 +26,7 @@ const storedViewer = (overrides: Partial<ViewerRecord> = {}): ViewerRecord => ({
 	user: "alice",
 	login: "alice",
 	lastSeen: 1_000_000,
-	updatedAt: 1,
+	revision: 1,
 	...overrides,
 });
 
@@ -43,7 +43,7 @@ function createGame(
 	options: {
 		load?: Promise<ViewerRecord[]>;
 		loadFn?: () => ResultAsync<ViewerRecord[], StorageError>;
-		saveFn?: () => ResultAsync<void, StorageError>;
+		saveFn?: () => ResultAsync<ViewerRecord[], StorageError>;
 	} = {},
 ) {
 	const saved: ViewerRecord[][] = [];
@@ -55,9 +55,14 @@ function createGame(
 					options.load ?? Promise.resolve([]),
 					toStorageError("load"),
 				)),
-		save: (_key, viewers) => {
-			saved.push(viewers);
-			return options.saveFn?.() ?? okAsync(undefined);
+		save: (viewers) => {
+			saved.push([...viewers]);
+			return (
+				options.saveFn?.() ??
+				okAsync<ViewerRecord[], StorageError>(
+					viewers.map((viewer) => ({ ...viewer, revision: 1 })),
+				)
+			);
 		},
 	});
 	let now = 1_000_000;
@@ -199,8 +204,10 @@ test("a failed first load is retried and restores stored viewers", async () => {
 test("a failed save keeps the pending change and writes it after recovery", async () => {
 	const save = vi
 		.fn()
-		.mockImplementationOnce(() => errAsync<void, StorageError>(saveError))
-		.mockImplementation(() => okAsync(undefined));
+		.mockImplementationOnce(() =>
+			errAsync<ViewerRecord[], StorageError>(saveError),
+		)
+		.mockImplementation(() => okAsync<ViewerRecord[], StorageError>([]));
 	const { game, sync, saved } = createGame({ saveFn: () => save() });
 
 	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
@@ -352,7 +359,7 @@ test("repeated messages do not restore a cancelled job", async () => {
 
 	expect([...game.world.with("viewer", "worker")]).toHaveLength(0);
 	expect(saved.at(-1)).toEqual([
-		expect.objectContaining({ userId: "u1", state: { version: 1 } }),
+		expect.objectContaining({ userId: "u1", user: "alice-2" }),
 	]);
 	game.dispose();
 	sync.dispose();

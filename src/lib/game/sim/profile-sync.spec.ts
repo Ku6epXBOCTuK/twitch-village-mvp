@@ -25,7 +25,10 @@ const data = {
 const record: ViewerRecord = { ...data, revision: 1 };
 
 function makeStore(load: ViewerStore["load"]) {
-	return new ViewerStore({ load, save: () => okAsync(undefined) });
+	return new ViewerStore({
+		load,
+		save: () => okAsync<ViewerRecord[], StorageError>([]),
+	});
 }
 
 test("a late successful load after dispose is not applied", async () => {
@@ -66,7 +69,7 @@ test("dispose stops retries", async () => {
 });
 
 test("dispose flushes pending changes before the initial load", async () => {
-	const save = vi.fn(() => okAsync(undefined));
+	const save = vi.fn(() => okAsync<ViewerRecord[], StorageError>([]));
 	const store = new ViewerStore({ load: () => okAsync([record]), save });
 	store.upsert([data]);
 	const sync = createProfileSync({ store, spawn: () => {} });
@@ -78,7 +81,7 @@ test("dispose flushes pending changes before the initial load", async () => {
 });
 
 test("throttles pending flushes to the configured interval", async () => {
-	const save = vi.fn(() => okAsync(undefined));
+	const save = vi.fn(() => okAsync<ViewerRecord[], StorageError>([]));
 	const store = new ViewerStore({ load: () => okAsync([record]), save });
 	const sync = createProfileSync({
 		store,
@@ -107,7 +110,7 @@ test("throttles pending flushes to the configured interval", async () => {
 });
 
 test("flushes pending changes on dispose", async () => {
-	const save = vi.fn(() => okAsync(undefined));
+	const save = vi.fn(() => okAsync<ViewerRecord[], StorageError>([]));
 	const store = new ViewerStore({ load: () => okAsync([record]), save });
 	const sync = createProfileSync({
 		store,

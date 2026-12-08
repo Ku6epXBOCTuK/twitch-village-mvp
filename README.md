@@ -69,6 +69,10 @@ pnpm build
 pnpm start     # http://localhost:45123
 ```
 
+Build before you start the server. `pnpm start` applies pending migrations from
+the built bundle. Do not run migrations separately: the database can advance
+past an older bundle and the server will refuse to start.
+
 Артефакт сборки не зависит от адреса. Переменные окружения (см. `.env.example`):
 `TWITCH_CHANNEL` (обязательный, канал без `#`), `SQLITE_PATH` (по умолчанию
 `data/app.db`), `PORT`, `LOG_LEVEL`. Файл `.env` подхватывается автоматически
@@ -89,6 +93,12 @@ reverse proxy remote-команды получают 403: адаптер счи�
 обязательной переменной окружения `TWITCH_CHANNEL`. Фон страницы прозрачный;
 размеры окна задаются в OBS. Масштаб персонажей можно задать параметром
 `viewer_scale` (0.5–6), например `http://localhost:45123/?viewer_scale=3`.
+
+## Scope
+
+Use one Browser Source per channel. Two overlays at the same time are not a
+supported case: concurrent profile writes are not reconciled. A second overlay
+opened by mistake can overwrite a profile or a job.
 
 ## Публикация
 

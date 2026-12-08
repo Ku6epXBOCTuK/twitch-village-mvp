@@ -10,11 +10,9 @@ import {
 	viewerProfileSchema,
 } from "./viewer.js";
 import {
-	mergeViewerRecord,
+	mergeViewerData,
 	parseViewerRecords,
-	shouldReplace,
 	toViewerProfile,
-	upsertViewerRecords,
 	type ViewerRecord,
 	viewerDataInputSchema,
 	viewerRecordContentKey,
@@ -78,60 +76,35 @@ describe("viewer contract", () => {
 		});
 	});
 
-	it("replaces a record only when the incoming version is not older", () => {
-		expect(shouldReplace(undefined, record)).toBe(true);
-		expect(shouldReplace(record, { ...record, revision: 41 })).toBe(false);
-		expect(shouldReplace(record, { ...record, revision: 42 })).toBe(true);
-		expect(shouldReplace(record, { ...record, revision: 43 })).toBe(true);
-	});
-
-	it("upserts records by user and keeps the ones absent from the batch", () => {
-		const idle = { ...record, userId: "u2", user: "bob", login: "bob" };
-		const incoming = { ...record, user: "alice2", revision: 43 };
-
-		expect(
-			upsertViewerRecords([record, idle], [incoming, { ...idle, revision: 1 }]),
-		).toEqual([incoming, idle]);
-	});
-
-	it("mergeViewerRecord keeps the previous record when incoming is older", () => {
-		expect(mergeViewerRecord(record, { ...record, revision: 41 })).toBe(record);
-	});
-
-	it("mergeViewerRecord preserves previous state for a profile-only update", () => {
-		const prev: ViewerRecord = {
+	it("mergeViewerData preserves stored state for a profile-only update", () => {
+		const stored: ViewerRecord = {
 			...record,
 			state: { version: 1, job: "mine" },
 		};
-		const incoming: ViewerRecord = {
-			...record,
-			user: "alice2",
-			revision: 43,
-		};
+		const incoming = { ...profile, user: "alice2" };
 
-		expect(mergeViewerRecord(prev, incoming)).toEqual({
+		expect(mergeViewerData(stored, incoming)).toEqual({
 			...incoming,
 			state: { version: 1, job: "mine" },
 		});
 	});
 
-	it("mergeViewerRecord takes explicit incoming state", () => {
-		const prev: ViewerRecord = {
+	it("mergeViewerData takes explicit incoming state", () => {
+		const stored: ViewerRecord = {
 			...record,
 			state: { version: 1, job: "mine" },
 		};
-		const incoming: ViewerRecord = {
-			...record,
-			state: { version: 1 },
-			revision: 43,
-		};
+		const incoming = { ...profile, state: { version: 1 } as const };
 
-		expect(mergeViewerRecord(prev, incoming)).toEqual(incoming);
+		expect(mergeViewerData(stored, incoming)).toEqual(incoming);
 	});
 
-	it("mergeViewerRecord returns incoming when there is no previous record", () => {
-		const incoming: ViewerRecord = { ...record, revision: 43 };
-		expect(mergeViewerRecord(undefined, incoming)).toBe(incoming);
+	it("mergeViewerData returns incoming when there is no stored record", () => {
+		const incoming = {
+			...profile,
+			state: { version: 1, job: "chop" } as const,
+		};
+		expect(mergeViewerData(undefined, incoming)).toBe(incoming);
 	});
 
 	it("rejects unknown fields in a remote record", () => {

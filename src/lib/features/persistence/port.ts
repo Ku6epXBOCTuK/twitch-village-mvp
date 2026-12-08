@@ -1,19 +1,21 @@
 import type { ResultAsync } from "neverthrow";
-import type {
-	ProfileSyncStore,
-	StorageError,
-} from "#lib/domain/profile-sync-store.js";
+import type { ViewerData, ViewerRecord } from "#lib/domain/viewer-record.js";
 
-export type { ProfileSyncStore, StorageError };
-export type { StorageError as ProfileSyncStorageError };
+export type { ProfileSyncStore } from "#lib/domain/profile-sync-store.js";
+
+export interface StorageError {
+	operation: "load" | "save";
+	cause: unknown;
+}
 
 export function toStorageError(operation: StorageError["operation"]) {
 	return (cause: unknown): StorageError => ({ operation, cause });
 }
 
-export interface StoragePort<T = unknown> {
-	load(key: string): ResultAsync<T, StorageError>;
-	save(key: string, value: T): ResultAsync<void, StorageError>;
+export interface ViewerTransport {
+	load(): ResultAsync<ViewerRecord[], StorageError>;
+	save(
+		viewers: readonly ViewerData[],
+		writeId: string,
+	): ResultAsync<ViewerRecord[], StorageError>;
 }
-
-export type StorageTransport<T = unknown> = (channel: string) => StoragePort<T>;

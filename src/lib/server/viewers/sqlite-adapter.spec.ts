@@ -23,6 +23,9 @@ const profile = (overrides: Partial<ViewerProfile> = {}): ViewerProfile => ({
 
 const entry = (data: ViewerProfile): ViewerData => ({ ...data });
 
+let sequence = 0;
+const writeId = () => `write-${++sequence}`;
+
 const openRepo = (channel = "c1", db = new DatabaseSync(":memory:")) => {
 	initDb(db);
 	return { db, repo: new SqliteViewersRepo(db, channel) };
@@ -57,12 +60,15 @@ describe("SqliteViewersRepo", () => {
 
 	it("merges by userId and keeps profiles missing from the payload", () => {
 		const { repo } = openRepo();
-		repo.upsert([
-			entry(profile()),
-			entry(profile({ userId: "u2", user: "bob", login: "bob" })),
-		]);
+		repo.upsert(
+			[
+				entry(profile()),
+				entry(profile({ userId: "u2", user: "bob", login: "bob" })),
+			],
+			writeId(),
+		);
 
-		repo.upsert([entry(profile({ user: "carol" }))]);
+		repo.upsert([entry(profile({ user: "carol" }))], writeId());
 
 		expect(repo.load()).toHaveLength(2);
 		expect(repo.get("u1")?.user).toBe("carol");
@@ -71,14 +77,17 @@ describe("SqliteViewersRepo", () => {
 
 	it("assigns a distinct increasing revision to every record in a batch", () => {
 		const { repo } = openRepo();
-		repo.upsert([
-			entry(profile()),
-			entry(profile({ userId: "u2", user: "bob", login: "bob" })),
-		]);
+		repo.upsert(
+			[
+				entry(profile()),
+				entry(profile({ userId: "u2", user: "bob", login: "bob" })),
+			],
+			writeId(),
+		);
 		expect(repo.get("u1")?.revision).toBe(1);
 		expect(repo.get("u2")?.revision).toBe(2);
 
-		repo.upsert([entry(profile({ user: "carol" }))]);
+		repo.upsert([entry(profile({ user: "carol" }))], writeId());
 		expect(repo.get("u1")?.revision).toBe(3);
 		expect(repo.get("u1")?.user).toBe("carol");
 	});
@@ -86,8 +95,8 @@ describe("SqliteViewersRepo", () => {
 	it("keeps revisions independent per channel", () => {
 		const { db, repo } = openRepo();
 		const other = new SqliteViewersRepo(db, "c2");
-		repo.upsert([entry(profile())]);
-		other.upsert([entry(profile())]);
+		repo.upsert([entry(profile())], writeId());
+		other.upsert([entry(profile())], writeId());
 
 		expect(repo.get("u1")?.revision).toBe(1);
 		expect(other.get("u1")?.revision).toBe(1);
@@ -97,47 +106,54 @@ describe("SqliteViewersRepo", () => {
 		const { db, repo } = openRepo();
 		seedRow(db, "c1", profile(), NOW + 1_000_000);
 
-		repo.upsert([entry(profile({ user: "carol" }))]);
+		repo.upsert([entry(profile({ user: "carol" }))], writeId());
 		expect(repo.get("u1")?.user).toBe("carol");
 		expect(repo.get("u1")?.revision).toBe(NOW + 1_000_001);
 
-		repo.upsert([entry(profile({ user: "dave" }))]);
+		repo.upsert([entry(profile({ user: "dave" }))], writeId());
 		expect(repo.get("u1")?.user).toBe("dave");
 	});
 
 	it("rejects malformed input without consuming a revision", () => {
 		const { repo } = openRepo();
 		expect(() =>
-			repo.upsert([
-				{ userId: "", user: "alice", login: "alice", lastSeen: NOW },
-			]),
+			repo.upsert(
+				[{ userId: "", user: "alice", login: "alice", lastSeen: NOW }],
+				writeId(),
+			),
 		).toThrow();
 		expect(repo.load()).toEqual([]);
 
-		repo.upsert([entry(profile())]);
+		repo.upsert([entry(profile())], writeId());
 		expect(repo.get("u1")?.revision).toBe(1);
 	});
 
 	it("isolates channels", () => {
 		const { db, repo } = openRepo();
 		const other = new SqliteViewersRepo(db, "c2");
-		repo.upsert([entry(profile({ user: "carol" }))]);
-		other.upsert([entry(profile({ user: "dave" }))]);
+		repo.upsert([entry(profile({ user: "carol" }))], writeId());
+		other.upsert(
+			[entry(profile({ userId: "u2", user: "dave", login: "dave" }))],
+			writeId(),
+		);
 
 		expect(repo.get("u1")?.user).toBe("carol");
-		expect(other.get("u1")?.user).toBe("dave");
+		expect(other.get("u2")?.user).toBe("dave");
 		expect(new SqliteViewersRepo(db, "c3").load()).toEqual([]);
 	});
 
 	it("archives stale and bot rows without deleting them", () => {
 		const { db, repo } = openRepo();
-		repo.upsert([
-			entry(profile()),
-			entry(
-				profile({ userId: "old", lastSeen: NOW - PROFILE_RETENTION_MS - 1 }),
-			),
-			entry(profile({ userId: "bot-1", bot: true })),
-		]);
+		repo.upsert(
+			[
+				entry(profile()),
+				entry(
+					profile({ userId: "old", lastSeen: NOW - PROFILE_RETENTION_MS - 1 }),
+				),
+				entry(profile({ userId: "bot-1", bot: true })),
+			],
+			writeId(),
+		);
 
 		purgeViewers(db, "c1", NOW);
 
@@ -168,12 +184,24 @@ describe("SqliteViewersRepo", () => {
 
 	it("compacts only archived rows older than the cutoff", () => {
 		const { db, repo } = openRepo();
-		repo.upsert([
-			entry(profile()),
-			entry(profile({ userId: "old", lastSeen: 1 })),
-		]);
+		repo.upsert(
+			[entry(profile()), entry(profile({ userId: "old", lastSeen: 1 }))],
+			writeId(),
+		);
 		const other = new SqliteViewersRepo(db, "c2");
-		other.upsert([entry(profile({ userId: "other-old", lastSeen: 1 }))]);
+		other.upsert(
+			[
+				entry(
+					profile({
+						userId: "old",
+						user: "other",
+						login: "other",
+						lastSeen: 1,
+					}),
+				),
+			],
+			writeId(),
+		);
 
 		purgeViewers(db, "c1", NOW);
 		purgeViewers(db, "c2", NOW);
@@ -184,22 +212,22 @@ describe("SqliteViewersRepo", () => {
 			.all() as { channel: string; user_id: string }[];
 		expect(remaining).toEqual([
 			{ channel: "c1", user_id: "u1" },
-			{ channel: "c2", user_id: "other-old" },
+			{ channel: "c2", user_id: "old" },
 		]);
 	});
 
-	it("restores an archived profile on upsert", () => {
+	it("does not resurrect an archived profile on upsert", () => {
 		const { db, repo } = openRepo();
-		repo.upsert([entry(profile())]);
+		repo.upsert([entry(profile())], writeId());
 		purgeViewers(db, "c1", NOW + PROFILE_RETENTION_MS + 2_000);
 		expect(repo.get("u1")).toBeNull();
 
-		repo.upsert([entry(profile({ user: "carol" }))]);
-		expect(repo.get("u1")).toEqual(expect.objectContaining({ user: "carol" }));
+		repo.upsert([entry(profile({ user: "carol" }))], writeId());
+		expect(repo.get("u1")).toBeNull();
 		const row = db
 			.prepare("SELECT deleted_at FROM viewers WHERE user_id = ?")
 			.get("u1") as { deleted_at: number | null };
-		expect(row.deleted_at).toBeNull();
+		expect(row.deleted_at).not.toBeNull();
 	});
 
 	it("keeps a profile with an invalid state", () => {
@@ -230,8 +258,37 @@ describe("SqliteViewersRepo", () => {
 			state: { version: 1, job: "mine" },
 		};
 
-		repo.upsert([data]);
+		repo.upsert([data], writeId());
 
 		expect(repo.get("u1")).toEqual({ ...data, revision: 1 });
+	});
+
+	it("keeps the stored state when an update has no state", () => {
+		const { repo } = openRepo();
+		repo.upsert(
+			[{ ...profile(), state: { version: 1, job: "chop" } }],
+			writeId(),
+		);
+
+		repo.upsert([entry(profile({ user: "carol" }))], writeId());
+
+		expect(repo.get("u1")).toEqual(
+			expect.objectContaining({
+				user: "carol",
+				state: { version: 1, job: "chop" },
+			}),
+		);
+	});
+
+	it("does not write twice for the same write id", () => {
+		const { repo } = openRepo();
+		const id = writeId();
+		repo.upsert([entry(profile())], id);
+		const written = repo.get("u1");
+
+		repo.upsert([entry(profile({ user: "carol" }))], id);
+
+		expect(repo.get("u1")).toEqual(written);
+		expect(repo.get("u1")?.revision).toBe(1);
 	});
 });

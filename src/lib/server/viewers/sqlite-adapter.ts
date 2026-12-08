@@ -1,6 +1,7 @@
 import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
 import * as v from "valibot";
 import {
+	mergeViewerData,
 	type ViewerData,
 	type ViewerRecord,
 	viewerDataSchema,
@@ -10,6 +11,7 @@ import type { ViewersRepo } from "#lib/domain/viewers-repo.js";
 import { describeError, logger } from "#lib/logger.js";
 
 export const PROFILE_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+export const WRITE_ID_RETENTION_MS = 24 * 60 * 60 * 1000;
 
 type Row = Record<string, SQLOutputValue>;
 
@@ -112,8 +114,18 @@ export class SqliteViewersRepo implements ViewersRepo {
 		return row ? decode(row) : null;
 	}
 
-	upsert(records: ViewerData[]): void {
-		if (records.length === 0) return;
+	upsert(
+		records: ViewerData[],
+		writeId: string = crypto.randomUUID(),
+	): ViewerRecord[] {
+		const data = records.map((record) => v.parse(viewerDataSchema, record));
+		if (data.length === 0) return this.load();
+
+		const seen = this.db
+			.prepare("SELECT 1 FROM viewer_writes WHERE channel = ? AND write_id = ?")
+			.get(this.channel, writeId);
+		if (seen) return this.load();
+
 		const seed = this.db.prepare(`
 			INSERT INTO viewer_revisions (channel, revision)
 			SELECT ?, COALESCE(MAX(updated_at), 0) FROM viewers WHERE channel = ?
@@ -121,6 +133,9 @@ export class SqliteViewersRepo implements ViewersRepo {
 		`);
 		const advance = this.db.prepare(
 			"UPDATE viewer_revisions SET revision = revision + ? WHERE channel = ? RETURNING revision",
+		);
+		const current = this.db.prepare(
+			`SELECT ${SELECT_COLUMNS}, deleted_at FROM viewers WHERE channel = ? AND user_id = ?`,
 		);
 		const insert = this.db.prepare(`
 			INSERT INTO viewers (channel, user_id, user, login, last_seen, bot, state, updated_at)
@@ -131,34 +146,50 @@ export class SqliteViewersRepo implements ViewersRepo {
 				last_seen = excluded.last_seen,
 				bot = excluded.bot,
 				state = excluded.state,
-				updated_at = excluded.updated_at,
-				deleted_at = NULL
+				updated_at = excluded.updated_at
 		`);
+		const forget = this.db.prepare(
+			"DELETE FROM viewer_writes WHERE expires_at < ?",
+		);
+		const remember = this.db.prepare(
+			"INSERT INTO viewer_writes (channel, write_id, expires_at) VALUES (?, ?, ?)",
+		);
 
-		this.db.exec("BEGIN");
+		this.db.exec("BEGIN IMMEDIATE");
 		try {
 			seed.run(this.channel, this.channel);
-			const row = advance.get(records.length, this.channel) as {
+			const row = advance.get(data.length, this.channel) as {
 				revision: SQLOutputValue;
 			};
-			const base = Number(row.revision) - records.length;
-			records.forEach((record, index) => {
-				const data = v.parse(viewerDataSchema, record);
+			const base = Number(row.revision) - data.length;
+			const now = Date.now();
+			data.forEach((incoming, index) => {
+				const storedRow = current.get(this.channel, incoming.userId) as
+					| Row
+					| undefined;
+				if (storedRow && storedRow.deleted_at !== null) return;
+				const merged = mergeViewerData(
+					storedRow ? decode(storedRow) : undefined,
+					incoming,
+				);
 				insert.run(
 					this.channel,
-					data.userId,
-					data.user,
-					data.login,
-					data.lastSeen,
-					data.bot ? 1 : 0,
-					data.state === undefined ? null : JSON.stringify(data.state),
+					merged.userId,
+					merged.user,
+					merged.login,
+					merged.lastSeen,
+					merged.bot ? 1 : 0,
+					merged.state === undefined ? null : JSON.stringify(merged.state),
 					base + index + 1,
 				);
 			});
+			forget.run(now);
+			remember.run(this.channel, writeId, now + WRITE_ID_RETENTION_MS);
 			this.db.exec("COMMIT");
 		} catch (error) {
 			this.db.exec("ROLLBACK");
 			throw error;
 		}
+		return this.load();
 	}
 }

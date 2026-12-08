@@ -8,6 +8,8 @@ import { createServerContext } from "./context.js";
 
 const dir = mkdtempSync(join(tmpdir(), "twivil-context-"));
 const local = { mode: "local" } as const;
+const WRITE = "test-write";
+const OTHER_WRITE = "other-write";
 
 const config = (name: string, channel = "c1"): ServerConfig => ({
 	dbPath: join(dir, name),
@@ -26,14 +28,17 @@ describe("createServerContext", () => {
 		const second = context.viewers();
 		const now = Date.now();
 
-		first.upsert([
-			{
-				userId: "u1",
-				user: "alice",
-				login: "alice",
-				lastSeen: now,
-			},
-		]);
+		first.upsert(
+			[
+				{
+					userId: "u1",
+					user: "alice",
+					login: "alice",
+					lastSeen: now,
+				},
+			],
+			WRITE,
+		);
 
 		expect(second.get("u1")).toEqual(
 			expect.objectContaining({ user: "alice" }),
@@ -58,14 +63,17 @@ describe("createServerContext", () => {
 			channel,
 			writerAccess: local,
 		});
-		seed.viewers().upsert([
-			{
-				userId: "old",
-				user: "old",
-				login: "old",
-				lastSeen: 1,
-			},
-		]);
+		seed.viewers().upsert(
+			[
+				{
+					userId: "old",
+					user: "old",
+					login: "old",
+					lastSeen: 1,
+				},
+			],
+			WRITE,
+		);
 		seed[Symbol.dispose]();
 
 		using context = createServerContext({
@@ -86,20 +94,23 @@ describe("createServerContext", () => {
 			channel: "c1",
 			writerAccess: local,
 		});
-		seed.viewers().upsert([
-			{
-				userId: "fresh",
-				user: "fresh",
-				login: "fresh",
-				lastSeen: now - 1_000,
-			},
-			{
-				userId: "old",
-				user: "old",
-				login: "old",
-				lastSeen: 1,
-			},
-		]);
+		seed.viewers().upsert(
+			[
+				{
+					userId: "fresh",
+					user: "fresh",
+					login: "fresh",
+					lastSeen: now - 1_000,
+				},
+				{
+					userId: "old",
+					user: "old",
+					login: "old",
+					lastSeen: 1,
+				},
+			],
+			WRITE,
+		);
 		seed[Symbol.dispose]();
 
 		const other = createServerContext({
@@ -107,14 +118,17 @@ describe("createServerContext", () => {
 			channel: "c2",
 			writerAccess: local,
 		});
-		other.viewers().upsert([
-			{
-				userId: "other-old",
-				user: "other",
-				login: "other",
-				lastSeen: 1,
-			},
-		]);
+		other.viewers().upsert(
+			[
+				{
+					userId: "other-old",
+					user: "other",
+					login: "other",
+					lastSeen: 1,
+				},
+			],
+			OTHER_WRITE,
+		);
 		other[Symbol.dispose]();
 
 		using context = createServerContext({
@@ -146,14 +160,17 @@ describe("createServerContext", () => {
 			channel: "c1",
 			writerAccess: local,
 		});
-		seed.viewers().upsert([
-			{
-				userId: "old",
-				user: "old",
-				login: "old",
-				lastSeen: 1,
-			},
-		]);
+		seed.viewers().upsert(
+			[
+				{
+					userId: "old",
+					user: "old",
+					login: "old",
+					lastSeen: 1,
+				},
+			],
+			WRITE,
+		);
 		seed[Symbol.dispose]();
 
 		const now = 1_700_000_000_000;

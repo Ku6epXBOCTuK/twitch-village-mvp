@@ -40,35 +40,14 @@ export function viewerRecordContentKey(record: ViewerData): string {
 	]);
 }
 
-export function shouldReplace(
-	prev: ViewerRecord | undefined,
-	next: ViewerRecord,
-): boolean {
-	return !prev || next.revision >= prev.revision;
-}
-
-export function mergeViewerRecord(
-	prev: ViewerRecord | undefined,
-	incoming: ViewerRecord,
-): ViewerRecord {
-	if (prev && !shouldReplace(prev, incoming)) return prev;
-	if (incoming.state === undefined && prev?.state) {
-		return { ...incoming, state: prev.state };
+export function mergeViewerData(
+	stored: ViewerData | undefined,
+	incoming: ViewerData,
+): ViewerData {
+	if (incoming.state === undefined && stored?.state) {
+		return { ...incoming, state: stored.state };
 	}
 	return incoming;
-}
-
-export function upsertViewerRecords(
-	stored: readonly ViewerRecord[],
-	incoming: readonly ViewerRecord[],
-): ViewerRecord[] {
-	const records = new Map(stored.map((record) => [record.userId, record]));
-	for (const record of incoming) {
-		if (shouldReplace(records.get(record.userId), record)) {
-			records.set(record.userId, record);
-		}
-	}
-	return [...records.values()];
 }
 
 export function parseViewerData(raw: unknown): ViewerData | null {

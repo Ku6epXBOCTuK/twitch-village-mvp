@@ -26,6 +26,7 @@ import { viewersSave } from "./widget.remote.js";
 
 const save = viewersSave as unknown as (input: {
 	viewers: unknown[];
+	writeId: string;
 }) => Promise<void>;
 
 describe("viewersSave writer guard", () => {
@@ -35,7 +36,9 @@ describe("viewersSave writer guard", () => {
 	});
 
 	it("does not change profiles without permission", async () => {
-		await expect(save({ viewers: [] })).rejects.toMatchObject({
+		await expect(
+			save({ viewers: [], writeId: "write-1" }),
+		).rejects.toMatchObject({
 			status: 401,
 		});
 		expect(state.locals.viewersRepo.upsert).not.toHaveBeenCalled();
@@ -44,8 +47,8 @@ describe("viewersSave writer guard", () => {
 	it("saves profiles with permission", async () => {
 		state.locals.canWriteViewers = true;
 
-		await save({ viewers: [] });
+		await save({ viewers: [], writeId: "write-1" });
 
-		expect(state.locals.viewersRepo.upsert).toHaveBeenCalledWith([]);
+		expect(state.locals.viewersRepo.upsert).toHaveBeenCalledWith([], "write-1");
 	});
 });

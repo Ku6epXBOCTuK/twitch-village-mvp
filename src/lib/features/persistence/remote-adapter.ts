@@ -1,30 +1,27 @@
-import * as v from "valibot";
-import {
-	type ViewerRecord,
-	viewerDataSchema,
-} from "#lib/domain/viewer-record.js";
-import { withRetry } from "#lib/features/remote/retry.js";
+import { ResultAsync } from "neverthrow";
+import type { ViewerData, ViewerRecord } from "#lib/domain/viewer-record.js";
 import {
 	viewersLoad,
 	viewersSave,
 } from "#lib/features/widget/widget.remote.js";
-import { QueuedStoragePort } from "./queued-port.js";
+import {
+	type StorageError,
+	toStorageError,
+	type ViewerTransport,
+} from "./port.js";
 
-const VIEWERS_KEY = "viewers";
-
-export class RemoteStorageAdapter extends QueuedStoragePort<ViewerRecord[]> {
-	protected async read(key: string): Promise<ViewerRecord[]> {
-		this.assertKey(key);
-		return await viewersLoad();
+export class RemoteStorageAdapter implements ViewerTransport {
+	load(): ResultAsync<ViewerRecord[], StorageError> {
+		return ResultAsync.fromPromise(viewersLoad(), toStorageError("load"));
 	}
 
-	protected async write(key: string, value: ViewerRecord[]): Promise<void> {
-		this.assertKey(key);
-		const viewers = value.map((record) => v.parse(viewerDataSchema, record));
-		await withRetry(() => viewersSave({ viewers }));
-	}
-
-	private assertKey(key: string): void {
-		if (key !== VIEWERS_KEY) throw new Error(`[storage] unknown key: ${key}`);
+	save(
+		viewers: readonly ViewerData[],
+		writeId: string,
+	): ResultAsync<ViewerRecord[], StorageError> {
+		return ResultAsync.fromPromise(
+			viewersSave({ viewers: [...viewers], writeId }),
+			toStorageError("save"),
+		);
 	}
 }

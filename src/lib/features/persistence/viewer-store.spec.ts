@@ -18,6 +18,9 @@ const storageError: StorageError = {
 	cause: new Error("offline"),
 };
 
+const ok = (records: ViewerRecord[] = []) =>
+	okAsync<ViewerRecord[], StorageError>(records);
+
 describe("ViewerStore", () => {
 	it("does not write before the initial load finished", async () => {
 		let release: (value: ViewerRecord[]) => void = () => {};
@@ -29,7 +32,7 @@ describe("ViewerStore", () => {
 				() => storageError,
 			),
 		);
-		const save = vi.fn(() => okAsync(undefined));
+		const save = vi.fn(() => ok());
 		const store = new ViewerStore({ load, save });
 
 		store.upsert([data]);
@@ -40,12 +43,13 @@ describe("ViewerStore", () => {
 		release([]);
 		await pending;
 		expect(save).toHaveBeenCalledTimes(1);
+		expect(save).toHaveBeenCalledWith([data], expect.any(String));
 		expect(store.hasPending()).toBe(false);
 	});
 
 	it("reads the storage once for repeated loads", async () => {
-		const load = vi.fn(() => okAsync<ViewerRecord[], StorageError>([record]));
-		const store = new ViewerStore({ load, save: vi.fn() });
+		const load = vi.fn(() => ok([record]));
+		const store = new ViewerStore({ load, save: vi.fn(() => ok()) });
 
 		const [a, b] = await Promise.all([store.load(), store.load()]);
 
@@ -58,12 +62,9 @@ describe("ViewerStore", () => {
 		const load = vi.fn(() =>
 			attempt++ === 0
 				? errAsync<ViewerRecord[], StorageError>(storageError)
-				: okAsync<ViewerRecord[], StorageError>([record]),
+				: ok([record]),
 		);
-		const store = new ViewerStore({
-			load,
-			save: vi.fn(() => okAsync(undefined)),
-		});
+		const store = new ViewerStore({ load, save: vi.fn(() => ok()) });
 
 		const first = await store.load();
 		const second = await store.load();
@@ -80,95 +81,85 @@ describe("ViewerStore", () => {
 			user: "bob",
 			login: "bob",
 		};
-		const save = vi.fn(() => okAsync(undefined));
-		const store = new ViewerStore({
-			load: () => okAsync([]),
-			save,
-		});
+		const save = vi.fn(() => ok());
+		const store = new ViewerStore({ load: () => ok(), save });
 
 		store.upsert([data]);
 		store.upsert([second]);
 		await store.flush();
 
-		expect(save).toHaveBeenCalledWith("viewers", [
-			expect.objectContaining({ userId: "u1", user: "alice", revision: 1 }),
-			expect.objectContaining({ userId: "u2", user: "bob", revision: 2 }),
-		]);
+		expect(save).toHaveBeenCalledWith([data, second], expect.any(String));
 		expect(store.hasPending()).toBe(false);
 	});
 
 	it("returns flushed data from get after a successful flush", async () => {
-		const store = new ViewerStore({
-			load: () => okAsync([record]),
-			save: () => okAsync(undefined),
-		});
-
-		await store.load();
 		const updated: ViewerData = {
 			...data,
 			state: { version: 1, job: "chop" },
 		};
+		const saved: ViewerRecord = { ...updated, revision: 2 };
+		const store = new ViewerStore({
+			load: () => ok([record]),
+			save: () => ok([saved]),
+		});
+
+		await store.load();
 		store.upsert([updated]);
 		await store.flush();
 
-		expect(store.get("u1")).toEqual({ ...updated, revision: 2 });
+		expect(store.get("u1")).toEqual(saved);
 		expect(store.hasPending()).toBe(false);
 	});
 
-	it("keeps stored state when a profile update has no state", async () => {
+	it("sends a profile-only update without state", async () => {
 		const withState: ViewerRecord = {
 			...data,
 			state: { version: 1, job: "chop" },
 			revision: 1,
 		};
-		const save = vi.fn(() => okAsync(undefined));
-		const store = new ViewerStore({
-			load: () => okAsync([withState]),
-			save,
-		});
+		const updated: ViewerData = { ...data, user: "alice2" };
+		const save = vi.fn(() => ok([{ ...withState, ...updated, revision: 2 }]));
+		const store = new ViewerStore({ load: () => ok([withState]), save });
 
 		await store.load();
-		store.upsert([{ ...data, user: "alice2" }]);
+		store.upsert([updated]);
 		await store.flush();
 
-		expect(save).toHaveBeenCalledWith("viewers", [
-			expect.objectContaining({
-				userId: "u1",
-				user: "alice2",
-				state: { version: 1, job: "chop" },
-				revision: 2,
-			}),
-		]);
+		expect(save).toHaveBeenCalledWith([updated], expect.any(String));
+		expect(store.get("u1")?.state).toEqual({ version: 1, job: "chop" });
 	});
 
-	it("keeps pending records after a failed flush", async () => {
+	it("keeps pending records and the write id after a failed flush", async () => {
 		const save = vi
 			.fn()
 			.mockImplementationOnce(() =>
-				errAsync<void, StorageError>({
+				errAsync<ViewerRecord[], StorageError>({
 					operation: "save",
 					cause: new Error("offline"),
 				}),
 			)
-			.mockImplementation(() => okAsync(undefined));
-		const store = new ViewerStore({ load: () => okAsync([]), save });
+			.mockImplementation(() => ok());
+		const store = new ViewerStore({ load: () => ok(), save });
 
 		store.upsert([data]);
 		expect((await store.flush()).isErr()).toBe(true);
 		expect(store.hasPending()).toBe(true);
 		expect((await store.flush()).isOk()).toBe(true);
 		expect(save).toHaveBeenCalledTimes(2);
+		expect(save.mock.calls[0]?.[1]).toBe(save.mock.calls[1]?.[1]);
 		expect(store.hasPending()).toBe(false);
 	});
 
 	it("keeps a record added while a flush is in flight", async () => {
 		const save = vi.fn(() =>
 			ResultAsync.fromPromise(
-				new Promise<void>((resolve) => setTimeout(resolve, 0)),
+				new Promise<ViewerRecord[]>((resolve) =>
+					setTimeout(() => resolve([]), 0),
+				),
 				toStorageError("save"),
 			),
 		);
-		const store = new ViewerStore({ load: () => okAsync([]), save });
+		const store = new ViewerStore({ load: () => ok(), save });
 
 		store.upsert([data]);
 		const first = store.flush();
@@ -179,19 +170,14 @@ describe("ViewerStore", () => {
 		expect(save).toHaveBeenCalledTimes(1);
 	});
 
-	it("assigns revisions above the highest loaded record", async () => {
-		const save = vi.fn(() => okAsync(undefined));
-		const store = new ViewerStore({
-			load: () => okAsync([{ ...data, revision: 100 }]),
-			save,
-		});
+	it("reads fresh state before a flush", async () => {
+		const load = vi.fn(() => ok());
+		const store = new ViewerStore({ load, save: vi.fn(() => ok()) });
 
 		await store.load();
-		store.upsert([{ ...data, user: "alice2" }]);
+		store.upsert([data]);
 		await store.flush();
 
-		expect(save).toHaveBeenCalledWith("viewers", [
-			expect.objectContaining({ user: "alice2", revision: 101 }),
-		]);
+		expect(load).toHaveBeenCalledTimes(2);
 	});
 });
