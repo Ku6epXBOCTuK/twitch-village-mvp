@@ -11,5 +11,5 @@ const FILES: MigrationFiles = import.meta.glob<string>("./migrations/*.sql", {
 export function runMigrations(db: DatabaseSync): void {
 	const applied = applyMigrations(db, FILES);
 	if (applied.length === 0) return;
-	logger.info(`[migrations] applied ${applied.join(", ")}`);
+	logger.info("[migrations] applied", { names: applied });
 }

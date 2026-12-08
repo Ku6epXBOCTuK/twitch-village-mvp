@@ -1,5 +1,5 @@
 import { ChatClient } from "@twurple/chat";
-import { logger } from "#lib/logger.js";
+import { describeError, logger } from "#lib/logger.js";
 import type { ChatMessageHandler, ChatPort } from "./port.js";
 
 export class TwurpleChatAdapter implements ChatPort {
@@ -16,7 +16,9 @@ export class TwurpleChatAdapter implements ChatPort {
 		if (this.client) return;
 		const client = new ChatClient({ channels: [this.channel] });
 		client.onDisconnect((manually, reason) => {
-			if (!manually && reason) logger.error("[chat] disconnected", reason);
+			if (!manually && reason) {
+				logger.error("[chat] disconnected", describeError(reason));
+			}
 		});
 		client.onMessage((chan, _user, text, msg) => {
 			this.handler?.({

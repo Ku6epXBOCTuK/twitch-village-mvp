@@ -7,7 +7,7 @@ import {
 } from "#lib/domain/viewer-record.js";
 import { viewerStateSchema } from "#lib/domain/viewer-state.js";
 import type { ViewersRepo } from "#lib/domain/viewers-repo.js";
-import { logger } from "#lib/logger.js";
+import { describeError, logger } from "#lib/logger.js";
 
 export const PROFILE_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
@@ -23,16 +23,18 @@ function decodeState(raw: string) {
 	} catch (cause) {
 		logger.warn(
 			"[viewers] invalid state JSON, keeping profile without it",
-			cause,
+			describeError(cause),
 		);
 		return undefined;
 	}
 	const result = v.safeParse(viewerStateSchema, parsed);
 	if (!result.success) {
-		logger.warn(
-			"[viewers] invalid state, keeping profile without it",
-			result.issues,
-		);
+		logger.warn("[viewers] invalid state, keeping profile without it", {
+			issues: result.issues.map((issue) => ({
+				message: issue.message,
+				path: issue.path?.map((item) => String(item.key)),
+			})),
+		});
 		return undefined;
 	}
 	return result.output;
@@ -66,7 +68,7 @@ export function purgeViewers(
 		`)
 		.run(now, channel, now - PROFILE_RETENTION_MS);
 	if (result.changes === 0) return;
-	logger.info(`[viewers] archived ${result.changes} profiles`);
+	logger.info("[viewers] archived profiles", { count: Number(result.changes) });
 }
 
 export function compactViewers(
@@ -80,7 +82,9 @@ export function compactViewers(
 		)
 		.run(channel, before);
 	if (result.changes === 0) return;
-	logger.info(`[viewers] compacted ${result.changes} profiles`);
+	logger.info("[viewers] compacted profiles", {
+		count: Number(result.changes),
+	});
 }
 
 export class SqliteViewersRepo implements ViewersRepo {

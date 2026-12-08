@@ -8,6 +8,7 @@ import type {
 import { assertAssets } from "#lib/assets/check.ts";
 import { logger } from "#lib/logger.ts";
 import { loadServerConfig } from "#lib/server/config.js";
+import { reportServerError } from "#lib/server/error-report.js";
 import {
 	decideWriterSession,
 	OVERLAY_SESSION_COOKIE,
@@ -67,14 +68,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const duration = Math.round(performance.now() - started);
 
 	if (duration >= SLOW_REMOTE_MS) {
-		logger.warn(`[remote] slow call ${event.url.pathname}: ${duration}ms`);
+		logger.warn("[remote] slow call", {
+			routeId: event.route.id,
+			durationMs: duration,
+		});
 	}
 
 	return response;
 };
 
 export const handleError: HandleServerError = (input) => {
-	if (input.kind === "app") return;
-
-	logger.error(input.error, input.event);
+	reportServerError(input, logger, import.meta.env.DEV);
 };

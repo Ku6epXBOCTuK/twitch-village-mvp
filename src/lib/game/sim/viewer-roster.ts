@@ -79,9 +79,11 @@ export function createViewerRoster(
 			}
 			if (expired.length === 0) return;
 			for (const entity of expired) {
-				logger.info(
-					`[viewer-timeout] removing ${entity.viewer.user} (${entity.viewer.userId}), idle ${Math.round((now - entity.viewer.lastSeen) / 3_600_000)}h`,
-				);
+				logger.info("[viewer-timeout] removing", {
+					user: entity.viewer.user,
+					userId: entity.viewer.userId,
+					idleHours: Math.round((now - entity.viewer.lastSeen) / 3_600_000),
+				});
 				captureProfile(ctx, entity.viewer);
 				ctx.world.remove(entity);
 			}
@@ -96,9 +98,11 @@ export function createViewerRoster(
 					const entity = spawnViewer(ctx, toViewerProfile(profile));
 					viewerState.apply(ctx, entity, profile);
 				} else {
-					logger.info(
-						`[viewers] keep ${profile.user} (${profile.userId}) off-screen, idle ${Math.round((now - profile.lastSeen) / 3_600_000)}h`,
-					);
+					logger.info("[viewers] keep off-screen", {
+						user: profile.user,
+						userId: profile.userId,
+						idleHours: Math.round((now - profile.lastSeen) / 3_600_000),
+					});
 				}
 			}
 		},

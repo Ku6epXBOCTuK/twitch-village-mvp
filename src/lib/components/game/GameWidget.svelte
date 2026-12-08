@@ -9,7 +9,7 @@
 		loadAssets,
 		parseSettings,
 	} from "#lib/game/index.js";
-	import { logger } from "#lib/logger.js";
+	import { describeError, logger } from "#lib/logger.js";
 	import { page } from "$app/state";
 	import PixiOverlay from "./PixiOverlay.svelte";
 
@@ -62,7 +62,7 @@
 			session = created;
 		} catch (error) {
 			if (startupAbort.signal.aborted) return;
-			logger.error("[game] failed to start", error);
+			logger.error("[game] failed to start", describeError(error));
 		}
 	}
 

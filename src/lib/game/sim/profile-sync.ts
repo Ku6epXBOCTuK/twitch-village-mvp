@@ -1,6 +1,6 @@
 import type { ProfileSyncStore } from "#lib/domain/profile-sync-store.js";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
-import { logger } from "#lib/logger.js";
+import { describeError, logger } from "#lib/logger.js";
 
 const RETRY_DELAYS_MS = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000] as const;
 export const DEFAULT_PROFILE_FLUSH_INTERVAL_MS = 5 * 60 * 1000;
@@ -53,7 +53,10 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 			if (disposed) return;
 
 			if (result.isErr()) {
-				logger.error("[profiles] failed to load profiles", result.error.cause);
+				logger.error(
+					"[profiles] failed to load profiles",
+					describeError(result.error.cause),
+				);
 				scheduleRetry();
 			} else {
 				retryIndex = 0;
@@ -69,7 +72,7 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 					if (saved.isErr()) {
 						logger.error(
 							"[profiles] failed to save profiles",
-							saved.error.cause,
+							describeError(saved.error.cause),
 						);
 						scheduleRetry();
 					} else {
@@ -102,7 +105,7 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 				.mapErr((error) =>
 					logger.error(
 						"[profiles] failed to save profiles on dispose",
-						error.cause,
+						describeError(error.cause),
 					),
 				);
 		}

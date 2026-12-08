@@ -10,6 +10,6 @@ export function createDb(path: string): DatabaseSync {
 	db.exec("PRAGMA busy_timeout = 5000");
 	db.exec("PRAGMA journal_mode = WAL");
 	runMigrations(db);
-	logger.info(`[db] opened ${path}`);
+	logger.info("[db] opened", { path });
 	return db;
 }
