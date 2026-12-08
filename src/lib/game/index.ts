@@ -30,6 +30,7 @@ export type {
 	TextPort,
 	ViewportPort,
 } from "./runtime/context.js";
+export type { FxId } from "./runtime/visual-command.js";
 export { ANIMAL_ANIMATION_SPEED, ANIMAL_KINDS } from "./sim/animals.js";
 export {
 	type CorePort,
@@ -52,4 +53,5 @@ export type {
 	SystemFactory,
 	SystemGroup,
 } from "./sim/systems/types.js";
+export type { TimelineId } from "./sim/timeline-ids.js";
 export type { Entity, Position, Size, Viewer } from "./sim/types.js";

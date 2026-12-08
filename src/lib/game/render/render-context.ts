@@ -87,11 +87,8 @@ export function createRenderContext(
 		},
 	};
 	ctx.render.effects = createEffectRunner({
-		world: game.world,
 		viewport: game.viewport,
-		camera: camera.camera,
-		registry: ctx.render.registry,
-		layers: { window: layers.window, world: layers.world },
+		layers: { world: layers.world },
 	});
 	syncLayoutLayers(layers, game.viewport);
 	if (viewport) {

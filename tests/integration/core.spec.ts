@@ -2,7 +2,7 @@ import { type AnimatedSprite, Container, Sprite } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import { WORK_FETCH_WATER_DURATION } from "#lib/domain/catalog.js";
 import { WORKS } from "#lib/domain/work.js";
-import { campfireEffect } from "#lib/game/effects/catalog.js";
+import { CAMPFIRE_FX } from "#lib/game/effects/catalog.js";
 import { fxModules } from "#lib/game/effects/fx/catalog.js";
 import { createRenderContext } from "#lib/game/render/render-context.js";
 import { createGameRenderer } from "#lib/game/render/renderer.js";
@@ -236,7 +236,7 @@ describe("ambient effects", () => {
 			createViewerCommandService(ctx, viewerState),
 		);
 
-		renderer.spawnEffect(campfireEffect, DEFAULT_CAMPFIRE_POSITION);
+		renderer.spawnEffect(CAMPFIRE_FX, DEFAULT_CAMPFIRE_POSITION);
 		core.step(0.5);
 		renderer.step(0.5);
 

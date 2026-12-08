@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { makeEntity } from "../testing.js";
 import {
+	applyCameraCommands,
 	cameraPanHome,
 	cameraPanTo,
 	cameraReset,
@@ -9,8 +11,7 @@ import {
 	clampCamera,
 	createCameraState,
 } from "./camera.js";
-import { MAP_HEIGHT_PX, MAP_WIDTH_PX } from "./config.js";
-import { makeEntity } from "../testing.js";
+import { FOCUS_ZOOM, MAP_HEIGHT_PX, MAP_WIDTH_PX } from "./config.js";
 import type { Size } from "./types.js";
 import { mapScale } from "./viewport.js";
 
@@ -64,20 +65,63 @@ describe("camera", () => {
 		});
 	});
 
-	it("drops focus and tracking on reset", () => {
+	it("drops pan, zoom and follow on reset", () => {
 		const state = createCameraState(screen);
-		state.focus = { target: makeEntity(), phase: 0, elapsed: 0 };
-		state.tracked = { generation: 1 };
+		cameraPanTo(state, makeEntity(), 0.5);
+		cameraZoomTo(state, 4, 0.5);
 
 		cameraReset(state, screen);
 
-		expect(state.focus).toBeUndefined();
-		expect(state.tracked).toBeUndefined();
+		expect(state.pan).toBeUndefined();
+		expect(state.zoomTween).toBeUndefined();
+		expect(state.follow).toBeUndefined();
 		expect(state.center).toEqual({
 			x: MAP_WIDTH_PX / 2,
 			y: MAP_HEIGHT_PX / 2,
 		});
 		expect(state.zoom).toBe(mapScale(screen));
+	});
+
+	it("maps timeline camera commands to camera moves", () => {
+		const target = makeEntity({ position: { x: 1000, y: 500 } });
+		const state = createCameraState(screen);
+
+		applyCameraCommands(
+			state,
+			[{ op: "pan", to: "target" }],
+			target,
+			0.5,
+			screen,
+		);
+		expect(state.pan?.target).toBe(target);
+		expect(state.pan?.duration).toBe(0.5);
+
+		applyCameraCommands(
+			state,
+			[{ op: "zoom", to: "focus" }],
+			target,
+			0.5,
+			screen,
+		);
+		expect(state.zoomTween?.to).toBe(FOCUS_ZOOM);
+
+		applyCameraCommands(
+			state,
+			[{ op: "zoom", to: "map" }],
+			target,
+			0.5,
+			screen,
+		);
+		expect(state.zoomTween?.to).toBe(mapScale(screen));
+
+		applyCameraCommands(
+			state,
+			[{ op: "pan", to: "home" }],
+			target,
+			0.5,
+			screen,
+		);
+		expect(state.pan?.target).toBe("home");
 	});
 
 	it("clamps the center to keep the viewport inside the map", () => {

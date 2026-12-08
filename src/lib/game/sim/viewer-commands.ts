@@ -1,5 +1,7 @@
 import type { ClockPort, ProfilePort, WorldPort } from "./context.js";
 import { reactToViewer } from "./interest/signals.js";
+import { clearTimelines } from "./timeline.js";
+import type { TimelineId } from "./timeline-ids.js";
 import type { WorkKind } from "./types.js";
 import type { ViewerStateController } from "./viewer-state.js";
 import { findViewer } from "./viewers.js";
@@ -11,6 +13,7 @@ export interface ViewerCommandService {
 	assignJob(userId: string, kind: WorkKind): void;
 	cancelJob(userId: string): void;
 	react(userId: string): void;
+	playTimeline(definitionId: TimelineId, userId: string): void;
 }
 
 export function createViewerCommandService(
@@ -37,6 +40,14 @@ export function createViewerCommandService(
 		react(userId) {
 			const entity = findViewer(ctx.world, userId);
 			if (entity) reactToViewer(ctx.world, entity, ctx.clock.nowSec());
+		},
+		playTimeline(definitionId, userId) {
+			const entity = findViewer(ctx.world, userId);
+			if (!entity) return;
+			clearTimelines(ctx.world);
+			ctx.world.add({
+				timeline: { definitionId, target: entity, elapsed: 0, segment: 0 },
+			});
 		},
 	};
 }

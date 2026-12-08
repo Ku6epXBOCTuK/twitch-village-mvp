@@ -2,7 +2,7 @@ import type { Ticker } from "pixi.js";
 import type { ChatPort } from "#lib/domain/chat-command.js";
 import { toViewerIdentity } from "#lib/domain/viewer.js";
 import { createViewerStore } from "#lib/features/persistence/index.js";
-import { PLACE_EFFECTS } from "../../effects/catalog.js";
+import { PLACE_FX } from "../../effects/catalog.js";
 import { createRenderContext } from "../../render/render-context.js";
 import {
 	createGameRenderer,
@@ -30,7 +30,7 @@ import type { SessionScope } from "./scope.js";
 
 const MAX_FRAME_MS = 50;
 
-function createChatPort(core: GameCore, renderer: GameRenderer): ChatPort {
+function createChatPort(core: GameCore): ChatPort {
 	return {
 		observe(message) {
 			core.joinViewer(toViewerIdentity(message));
@@ -61,7 +61,7 @@ function createChatPort(core: GameCore, renderer: GameRenderer): ChatPort {
 					core.cancelJob(message.userId);
 					return;
 				case "me":
-					renderer.focusViewer(message.userId);
+					core.playTimeline("focusViewer", message.userId);
 					return;
 				case "react":
 					core.react(message.userId);
@@ -81,8 +81,8 @@ function seedInitialWorld(
 	level: GameLevel,
 ): void {
 	for (const place of level.places) {
-		const effect = PLACE_EFFECTS[place.kind];
-		if (effect) renderer.spawnEffect(effect, place.position);
+		const fx = PLACE_FX[place.kind];
+		if (fx) renderer.spawnEffect(fx, place.position);
 	}
 	for (let i = 0; i < ANIMAL_COUNT; i++) core.spawnAnimal();
 }
@@ -160,7 +160,7 @@ export function composeSession(
 
 	seedInitialWorld(core, renderer, level);
 
-	const chat = deps.connectChat(createChatPort(core, renderer));
+	const chat = deps.connectChat(createChatPort(core));
 	scope.defer(() => chat[Symbol.dispose]());
 
 	attachSessionLoop(boot.app, core, renderer, sync, scope);

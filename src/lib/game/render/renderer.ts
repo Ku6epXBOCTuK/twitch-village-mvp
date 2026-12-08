@@ -1,19 +1,12 @@
-import { focusViewerEffect } from "../effects/catalog.js";
 import type { FxParams } from "../effects/fx/types.js";
-import type { EffectDefinition } from "../effects/types.js";
+import type { FxId } from "../runtime/visual-command.js";
 import type { Position } from "../sim/types.js";
-import { findViewer } from "../sim/viewers.js";
 import { disposeRenderLayers, type RenderContext } from "./render-context.js";
 import { createRenderSystems } from "./systems/index.js";
 
 export interface GameRenderer {
 	step(dt: number): void;
-	spawnEffect(
-		definition: EffectDefinition,
-		position: Position,
-		params?: FxParams,
-	): void;
-	focusViewer(userId: string): void;
+	spawnEffect(fx: FxId, position: Position, params?: FxParams): void;
 	dispose(): void;
 }
 
@@ -25,14 +18,8 @@ export function createGameRenderer(ctx: RenderContext): GameRenderer {
 			for (const system of systems) system(dt);
 		},
 
-		spawnEffect(definition, position, params) {
-			ctx.render.effects.playAt(definition, position, params);
-		},
-
-		focusViewer(userId) {
-			const target = findViewer(ctx.game.world, userId);
-			if (!target) return;
-			ctx.render.effects.play(focusViewerEffect, target);
+		spawnEffect(fx, position, params) {
+			ctx.render.effects.playAt(fx, position, params);
 		},
 
 		dispose() {

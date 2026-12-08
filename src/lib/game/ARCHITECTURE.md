@@ -30,6 +30,10 @@ by `dependency-cruiser` (`pnpm run lint:arch`, included in
   `GameRuntime` and its data ports live in `sim/context`, so runtime never
   imports simulation data types. Shared geometry primitives (`Position`, `Size`)
   are owned by `#lib/domain/geometry`.
+- Timed sequences are data in `sim/timelines` and run by one system in `sim/`.
+  Camera commands and visual commands share a segment duration, so changing a
+  segment moves both. Render projects the active timeline; effects only draw
+  ambient sprites and never write ECS state or drive the camera.
 
 ## Public API
 

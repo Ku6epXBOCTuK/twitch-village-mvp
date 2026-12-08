@@ -3,6 +3,7 @@ import { randomAnimalKind } from "./animals.js";
 import type { CorePort } from "./context.js";
 import { spawnAnimal as createAnimal } from "./spawn.js";
 import type { System } from "./systems/types.js";
+import type { TimelineId } from "./timeline-ids.js";
 import type { AnimalKind, Entity, ViewerIdentity, WorkKind } from "./types.js";
 import type { ViewerCommandService } from "./viewer-commands.js";
 import type { ViewerRoster } from "./viewer-roster.js";
@@ -15,6 +16,7 @@ export interface GameCore {
 	assignJob(userId: string, kind: WorkKind): void;
 	cancelJob(userId: string): void;
 	react(userId: string): void;
+	playTimeline(definitionId: TimelineId, userId: string): void;
 	removeBots(): void;
 	dispose(): void;
 }
@@ -41,6 +43,7 @@ export function createGameCore(
 		assignJob: commands.assignJob,
 		cancelJob: commands.cancelJob,
 		react: commands.react,
+		playTimeline: commands.playTimeline,
 
 		dispose() {
 			for (const system of logicSystems) system.dispose?.();

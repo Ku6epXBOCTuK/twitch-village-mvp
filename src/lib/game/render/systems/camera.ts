@@ -1,5 +1,4 @@
 import { logger } from "#lib/logger.js";
-import { cameraStep } from "../../sim/camera.js";
 import type { RenderContext } from "../render-context.js";
 import type { SystemFactory } from "./types.js";
 
@@ -10,7 +9,6 @@ export const createCameraSystem: SystemFactory<RenderContext> = (ctx) => {
 
 	return (dt) => {
 		const state = ctx.render.camera.camera;
-		cameraStep(state, dt, ctx.game.viewport.layout.content);
 		ctx.render.layers.world.scale.set(state.zoom);
 		ctx.render.layers.world.x = Math.round(
 			ctx.game.viewport.screen.width / 2 - state.center.x * state.zoom,
@@ -33,7 +31,6 @@ export const createCameraSystem: SystemFactory<RenderContext> = (ctx) => {
 						}
 					: undefined,
 				following: Boolean(state.follow),
-				focusPhase: state.focus?.phase,
 			});
 		}
 	};

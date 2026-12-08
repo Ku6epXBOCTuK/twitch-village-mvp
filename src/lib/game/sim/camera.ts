@@ -1,7 +1,8 @@
 import type { World } from "miniplex";
 import { easeInOut } from "../runtime/tween.js";
-import { MAP_HEIGHT_PX, MAP_WIDTH_PX } from "./config.js";
+import { FOCUS_ZOOM, MAP_HEIGHT_PX, MAP_WIDTH_PX } from "./config.js";
 import type { ViewportPort, WorldPort } from "./context.js";
+import type { CameraCommand } from "./timelines.js";
 import type {
 	CameraEntity,
 	CameraState,
@@ -62,10 +63,29 @@ export function cameraZoomTo(
 
 export function cameraReset(state: CameraState, screen: Size): void {
 	cameraStop(state);
-	state.focus = undefined;
-	state.tracked = undefined;
 	state.center = home();
 	state.zoom = mapScale(screen);
+}
+
+export function applyCameraCommands(
+	state: CameraState,
+	commands: readonly CameraCommand[],
+	target: EffectTarget,
+	duration: number,
+	screen: Size,
+): void {
+	for (const command of commands) {
+		if (command.op === "pan") {
+			if (command.to === "target") cameraPanTo(state, target, duration);
+			else cameraPanHome(state, duration);
+		} else {
+			cameraZoomTo(
+				state,
+				command.to === "focus" ? FOCUS_ZOOM : mapScale(screen),
+				duration,
+			);
+		}
+	}
 }
 
 export function cameraToScreen(

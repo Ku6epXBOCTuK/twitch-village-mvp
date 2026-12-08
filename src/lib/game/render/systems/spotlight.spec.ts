@@ -18,7 +18,14 @@ describe("spotlight system", () => {
 		const viewer = makeEntity({ viewer: identity });
 		const source = new AnimatedSprite([Texture.WHITE], false);
 		ctx.render.registry.sprites.set(viewer, source);
-		ctx.render.camera.camera.focus = { target: viewer, phase: 0, elapsed: 0 };
+		ctx.game.world.add({
+			timeline: {
+				definitionId: "focusViewer",
+				target: viewer,
+				elapsed: 0,
+				segment: 0,
+			},
+		});
 
 		const system = createSpotlightSystem(ctx);
 		system(0);

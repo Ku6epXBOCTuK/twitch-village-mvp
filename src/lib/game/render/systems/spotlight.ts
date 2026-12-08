@@ -4,6 +4,8 @@ import {
 	SPOTLIGHT_LABEL_GAP,
 	spotlightDisplayHeight,
 } from "../../sim/spotlight.js";
+import { findSpotlightTimeline } from "../../sim/timeline.js";
+import { TIMELINES } from "../../sim/timelines.js";
 import type { EffectTarget, ViewerEntity } from "../../sim/types.js";
 import { ensureViewerLabelFont, viewerLabelStyle } from "../fonts.js";
 import type { RenderContext } from "../render-context.js";
@@ -45,8 +47,10 @@ export function createSpotlightSystem(ctx: RenderContext): System {
 	}
 
 	const system = (): void => {
-		const focus = ctx.render.camera.camera.focus;
-		const target = focus?.target;
+		const timeline = findSpotlightTimeline(ctx.game.world, (definitionId) =>
+			Boolean(TIMELINES[definitionId].spotlight),
+		);
+		const target = timeline?.timeline.target;
 		if (
 			ctx.game.viewport.layout.mode !== "background" ||
 			!target ||

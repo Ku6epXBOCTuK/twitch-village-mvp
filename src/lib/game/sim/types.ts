@@ -10,6 +10,7 @@ import type { ViewerProfile as Viewer } from "#lib/domain/viewer.js";
 import type { PlayerAction, WorkKind } from "#lib/domain/work.js";
 import type { AnimalKind } from "./animals.js";
 import type { Inventory } from "./inventory.js";
+import type { TimelineId } from "./timeline-ids.js";
 
 export type { PlaceKind } from "#lib/domain/catalog.js";
 export type { Position, Size } from "#lib/domain/geometry.js";
@@ -93,24 +94,19 @@ export interface CameraZoom {
 	duration: number;
 }
 
-export interface CameraFocus {
-	target: EffectTarget;
-	phase: number;
-	elapsed: number;
-}
-
 export interface CameraState {
 	center: Position;
 	zoom: number;
 	pan?: CameraPan;
 	zoomTween?: CameraZoom;
 	follow?: EffectTarget;
-	focus?: CameraFocus;
-	tracked?: { target?: EffectTarget; generation: number };
 }
 
-export interface FocusRequest {
-	target: EffectTarget;
+export interface TimelineState {
+	readonly definitionId: TimelineId;
+	readonly target: EffectTarget;
+	elapsed: number;
+	segment: number;
 }
 
 interface InnerEntity {
@@ -125,7 +121,7 @@ interface InnerEntity {
 	interest: Interest;
 	director: Director;
 	camera: CameraState;
-	focusRequest: FocusRequest;
+	timeline: TimelineState;
 }
 
 export type Entity = Partial<InnerEntity>;

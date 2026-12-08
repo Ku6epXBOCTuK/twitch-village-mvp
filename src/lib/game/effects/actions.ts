@@ -1,186 +1,135 @@
-import { Graphics } from "pixi.js";
+import type { Graphics } from "pixi.js";
+import type { RenderRegistry } from "../render/registry.js";
+import type { Viewport } from "../runtime/ports.js";
+import type { VisualCommand } from "../runtime/visual-command.js";
 import { cameraToScreen } from "../sim/camera.js";
+import { physicalSizeOf } from "../sim/geometry.js";
+import { toWindow } from "../sim/layout.js";
+import { spotlightHoleRadius } from "../sim/spotlight.js";
+import type {
+	CameraState,
+	EffectTarget,
+	Position,
+	Size,
+} from "../sim/types.js";
 import {
 	createBakedFxSprite,
 	createFxSprite,
 	type FxSprite,
 } from "./fx/bridge.js";
-import { type FxId, fxModules } from "./fx/catalog.js";
-import { physicalSizeOf } from "../sim/geometry.js";
-import { toWindow } from "../sim/layout.js";
-import { spotlightHoleRadius } from "../sim/spotlight.js";
-import type { Position } from "../sim/types.js";
-import { type Tween, tweenNumber } from "../runtime/tween.js";
-import type { EffectActionFactory, EffectRuntime } from "./types.js";
+import { fxModules } from "./fx/catalog.js";
+import type { FxParams } from "./fx/types.js";
 
-const SHADE_CHANNEL = "shade.alpha";
+export type FxCommand = Extract<VisualCommand, { op: "fx" }>;
 
-function targetPosition(runtime: EffectRuntime) {
-	return runtime.target.position;
+export interface VisualView {
+	readonly viewport: Viewport;
+	readonly camera: CameraState;
+	readonly registry: RenderRegistry;
+	readonly target: EffectTarget;
+	readonly spotlight: boolean;
 }
 
-function isSpotlighted(runtime: EffectRuntime): boolean {
-	return (
-		runtime.read.viewport.layout.mode === "background" &&
-		Boolean(runtime.read.camera.focus)
-	);
-}
-
-function focusPoint(runtime: EffectRuntime): Position {
-	const { viewport, camera } = runtime.read;
-	if (isSpotlighted(runtime)) return viewport.layout.windowCenter;
+export function shadeFocusPoint(view: VisualView): Position {
+	const { viewport, camera, target } = view;
+	if (viewport.layout.mode === "background" && view.spotlight) {
+		return viewport.layout.windowCenter;
+	}
 	return toWindow(
 		viewport.layout,
-		cameraToScreen(camera, viewport.screen, targetPosition(runtime)),
+		cameraToScreen(camera, viewport.screen, target.position),
 	);
 }
 
-function frameFocus(
-	runtime: EffectRuntime,
+export function fxFocusPoint(
+	view: VisualView,
 	width: number,
 	height: number,
 ): number[] {
-	const at = focusPoint(runtime);
+	const at = shadeFocusPoint(view);
 	return [
-		(at.x / runtime.read.viewport.screen.width) * width,
-		(at.y / runtime.read.viewport.screen.height) * height,
+		(at.x / view.viewport.screen.width) * width,
+		(at.y / view.viewport.screen.height) * height,
 	];
 }
 
-export function requestFocus(): EffectActionFactory {
-	return () => ({
-		enter(runtime) {
-			runtime.commands.requestFocus(runtime.target);
-		},
-	});
-}
-
-export function shadeBackground(
+export function drawShade(
+	graphics: Graphics,
 	alpha: number,
-	duration: number,
-): EffectActionFactory {
-	return () => {
-		let tween: Tween<number> | undefined;
+	view: VisualView,
+): void {
+	graphics.clear();
+	if (alpha <= 0) return;
 
-		return {
-			enter(runtime) {
-				let graphics = runtime.resources.get(SHADE_CHANNEL) as
-					| Graphics
-					| undefined;
-				if (!graphics) {
-					graphics = new Graphics();
-					runtime.resources.set(SHADE_CHANNEL, graphics);
-					runtime.layer.addChild(graphics);
-				}
-				const from = runtime.channels.get(SHADE_CHANNEL) ?? 0;
-				tween = tweenNumber(from, alpha, duration);
-			},
-			update(dt, runtime) {
-				const graphics = runtime.resources.get(SHADE_CHANNEL) as
-					| Graphics
-					| undefined;
-				if (!graphics || !tween) return;
-				const value = tween.update(dt);
-				runtime.channels.set(SHADE_CHANNEL, value);
-				graphics.clear();
-				if (value <= 0) return;
-				const { viewport, camera, registry } = runtime.read;
-				graphics
-					.rect(0, 0, viewport.screen.width, viewport.screen.height)
-					.fill({ color: 0x000000, alpha: value });
-				const at = focusPoint(runtime);
-				let radius: number;
-				if (isSpotlighted(runtime)) {
-					radius = spotlightHoleRadius(viewport);
-				} else {
-					radius = Math.max(
-						48,
-						physicalSizeOf(runtime.target).width * camera.zoom * 0.7,
-					);
-					const label = registry.labels.get(runtime.target);
-					if (label) {
-						const half = label.width / 2;
-						const topLeft = toWindow(
-							viewport.layout,
-							cameraToScreen(camera, viewport.screen, {
-								x: label.x - half,
-								y: label.y - label.height,
-							}),
-						);
-						const bottomRight = toWindow(
-							viewport.layout,
-							cameraToScreen(camera, viewport.screen, {
-								x: label.x + half,
-								y: label.y,
-							}),
-						);
-						const dx = Math.max(
-							Math.abs(topLeft.x - at.x),
-							Math.abs(bottomRight.x - at.x),
-						);
-						const dy = Math.max(
-							Math.abs(topLeft.y - at.y),
-							Math.abs(bottomRight.y - at.y),
-						);
-						radius = Math.max(radius, Math.hypot(dx, dy) + 4);
-					}
-				}
-				// NOTE: Pixi hands every cut() path to earcut as a separate hole ring; intersecting
-				// rings break triangulation, so the label is covered by enlarging the single
-				// circle hole instead of cutting a second rectangle.
-				graphics.circle(at.x, at.y, radius).cut();
-			},
-			exit() {
-				tween = undefined;
-			},
-		};
-	};
+	const { viewport, camera, target, registry } = view;
+	graphics
+		.rect(0, 0, viewport.screen.width, viewport.screen.height)
+		.fill({ color: 0x000000, alpha });
+	const at = shadeFocusPoint(view);
+	let radius: number;
+	if (viewport.layout.mode === "background" && view.spotlight) {
+		radius = spotlightHoleRadius(viewport);
+	} else {
+		radius = Math.max(48, physicalSizeOf(target).width * camera.zoom * 0.7);
+		const label = registry.labels.get(target);
+		if (label) {
+			const half = label.width / 2;
+			const topLeft = toWindow(
+				viewport.layout,
+				cameraToScreen(camera, viewport.screen, {
+					x: label.x - half,
+					y: label.y - label.height,
+				}),
+			);
+			const bottomRight = toWindow(
+				viewport.layout,
+				cameraToScreen(camera, viewport.screen, {
+					x: label.x + half,
+					y: label.y,
+				}),
+			);
+			const dx = Math.max(
+				Math.abs(topLeft.x - at.x),
+				Math.abs(bottomRight.x - at.x),
+			);
+			const dy = Math.max(
+				Math.abs(topLeft.y - at.y),
+				Math.abs(bottomRight.y - at.y),
+			);
+			radius = Math.max(radius, Math.hypot(dx, dy) + 4);
+		}
+	}
+	// NOTE: Pixi hands every cut() path to earcut as a separate hole ring; intersecting
+	// rings break triangulation, so the label is covered by enlarging the single
+	// circle hole instead of cutting a second rectangle.
+	graphics.circle(at.x, at.y, radius).cut();
 }
 
-export function playPixelfx(options: {
-	fx: FxId;
-	seed?: number;
-	fit?: "screen" | "world";
-	focusOnTarget?: boolean;
-}): EffectActionFactory & { readonly fx: FxId } {
-	const factory: EffectActionFactory = () => {
-		const module = fxModules[options.fx];
-		const [width, height] = module.meta.size ?? [64, 64];
-		let instance: FxSprite | undefined;
+export function createVisualFx(
+	command: FxCommand,
+	screen: Size,
+	params?: FxParams,
+	focus?: number[],
+): FxSprite {
+	const module = fxModules[command.id];
+	const [width, height] = module.meta.size ?? [64, 64];
+	const sprite = module.meta.loop
+		? createBakedFxSprite(module, { ...params, focus })
+		: createFxSprite(module, { ...params, focus });
+	if (command.fit === "screen") {
+		sprite.sprite.scale.set(screen.width / width, screen.height / height);
+	} else {
+		sprite.sprite.scale.set(1);
+	}
+	sprite.update(0, { x: 0, y: 0 });
+	return sprite;
+}
 
-		return {
-			enter(runtime) {
-				const focus = options.focusOnTarget
-					? frameFocus(runtime, width, height)
-					: runtime.params?.focus;
-				const params = {
-					...runtime.params,
-					seed: options.seed ?? runtime.params?.seed,
-					focus,
-				};
-				instance = module.meta.loop
-					? createBakedFxSprite(module, params)
-					: createFxSprite(module, params);
-				runtime.layer.addChild(instance.sprite);
-			},
-			update(dt, runtime) {
-				if (!instance) return;
-				if (options.fit === "world") {
-					instance.sprite.scale.set(1);
-					instance.update(dt, targetPosition(runtime));
-					return;
-				}
-				instance.sprite.scale.set(
-					runtime.read.viewport.screen.width / width,
-					runtime.read.viewport.screen.height / height,
-				);
-				instance.update(dt, { x: 0, y: 0 });
-			},
-			exit() {
-				instance?.destroy();
-				instance = undefined;
-			},
-		};
-	};
-	return Object.assign(factory, { fx: options.fx });
+export function updateVisualFx(
+	sprite: FxSprite,
+	command: FxCommand,
+	dt: number,
+	position: Position,
+): void {
+	sprite.update(dt, command.fit === "world" ? position : { x: 0, y: 0 });
 }
