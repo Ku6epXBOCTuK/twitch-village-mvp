@@ -6,7 +6,7 @@
 	import PlayerSheetGrid from "#lib/components/frames/PlayerSheetGrid.svelte";
 	import { type PlayerAction, WORK_ACTIONS } from "#lib/domain/work.js";
 	import { loadPlayerSheet } from "#lib/game/index.js";
-	import "../../../lib/styles/debug-page.css";
+	import "#lib/styles/debug-page.css";
 
 	type Sheet = Awaited<ReturnType<typeof loadPlayerSheet>>;
 

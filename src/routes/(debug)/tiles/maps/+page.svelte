@@ -9,7 +9,7 @@
 		tileNumber,
 		type TerrainGrid,
 	} from "#lib/game/sim/tiles/index.js";
-	import "../../../lib/styles/debug-page.css";
+	import "#lib/styles/debug-page.css";
 
 	const brushes = ["grass", "sand", "water"] as const;
 	type Brush = (typeof brushes)[number];

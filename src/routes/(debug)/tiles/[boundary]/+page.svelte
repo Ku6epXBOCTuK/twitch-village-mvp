@@ -17,7 +17,7 @@
 		type TileReason,
 		tileNumber,
 	} from "#lib/game/sim/tiles/index.js";
-	import "../../../lib/styles/debug-page.css";
+	import "#lib/styles/debug-page.css";
 
 	let { data } = $props();
 

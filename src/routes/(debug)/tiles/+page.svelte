@@ -1,7 +1,7 @@
 <script lang="ts">
 	import TileGrid from "#lib/components/tiles/TileGrid.svelte";
 	import { BOUNDARIES, MIXED_PRESETS } from "#lib/game/sim/tiles/index.js";
-	import "../../lib/styles/debug-page.css";
+	import "#lib/styles/debug-page.css";
 </script>
 
 <svelte:head>

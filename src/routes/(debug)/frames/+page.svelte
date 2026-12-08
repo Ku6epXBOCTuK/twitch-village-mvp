@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { FRAME_GROUPS } from "#lib/assets/frame-groups.js";
-	import "../../lib/styles/debug-page.css";
+	import "#lib/styles/debug-page.css";
 </script>
 
 <svelte:head>

@@ -9,7 +9,7 @@
 		ANIMAL_KINDS,
 		loadAnimals,
 	} from "#lib/game/index.js";
-	import "../../../lib/styles/debug-page.css";
+	import "#lib/styles/debug-page.css";
 
 	type Animals = Awaited<ReturnType<typeof loadAnimals>>;
 	const animalFrames = Array.from({ length: ANIMAL_FRAMES.count }, (_, i) => i);

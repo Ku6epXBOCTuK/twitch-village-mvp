@@ -8,7 +8,7 @@
 		loadPlayerTextures,
 		PLAYER_ANIMATION_SPEED,
 	} from "#lib/game/index.js";
-	import "../../../lib/styles/debug-page.css";
+	import "#lib/styles/debug-page.css";
 
 	type PlayerTextures = Awaited<ReturnType<typeof loadPlayerTextures>>["side"];
 
