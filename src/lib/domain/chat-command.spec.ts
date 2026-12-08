@@ -1,36 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
-import type { ViewerCommands } from "./chat-command.js";
+import * as v from "valibot";
+import { describe, expect, it } from "vitest";
 import {
-	applyViewerCommand,
 	BOT_LIMIT,
 	CHAT_COMMAND_IDS,
 	COMMANDS,
 	matchChatCommand,
 	resolveCommand,
+	viewerCommandSchema,
 } from "./chat-command.js";
-import type { ChatMessage } from "./viewer.js";
 import { WORK_KINDS, WORKS } from "./work.js";
-
-function commands(): ViewerCommands {
-	return {
-		joinViewer: vi.fn(),
-		removeBots: vi.fn(),
-		assignJob: vi.fn(),
-		react: vi.fn(),
-		focusViewer: vi.fn(),
-	};
-}
-
-function message(text: string): ChatMessage {
-	return {
-		channel: "chan",
-		userId: "u1",
-		user: "alice",
-		login: "alice",
-		text,
-		isMod: false,
-	};
-}
 
 describe("chat command catalog", () => {
 	it("matches every declared name to its own command", () => {
@@ -74,6 +52,16 @@ describe("chat command catalog", () => {
 		expect(COMMANDS.react.access?.cooldown?.id).toBe("react:user");
 		expect(COMMANDS["donor-add"].access).toEqual({ modOnly: true });
 		expect(COMMANDS["donor-remove"].access).toEqual({ modOnly: true });
+		expect(COMMANDS["cancel-job"].access).toBeUndefined();
+	});
+
+	it("marks donor commands as server-side and the rest as viewer-side", () => {
+		expect(COMMANDS["donor-add"].target).toBe("server");
+		expect(COMMANDS["donor-remove"].target).toBe("server");
+		for (const id of CHAT_COMMAND_IDS) {
+			if (id === "donor-add" || id === "donor-remove") continue;
+			expect(COMMANDS[id].target, id).toBe("viewer");
+		}
 	});
 
 	it("resolves viewer commands into typed events", () => {
@@ -84,6 +72,7 @@ describe("chat command catalog", () => {
 			count: BOT_LIMIT,
 		});
 		expect(resolveCommand("me", "")).toEqual({ kind: "me" });
+		expect(resolveCommand("cancel-job", "")).toEqual({ kind: "cancel-job" });
 		expect(resolveCommand("donor-add", "alice")).toEqual({
 			kind: "donor-add",
 			login: "alice",
@@ -104,21 +93,18 @@ describe("chat command catalog", () => {
 		}
 	});
 
-	it("applies viewer commands through the viewer port", () => {
-		const target = commands();
-		applyViewerCommand(target, message("!bots"), { kind: "bots", count: 2 });
-		expect(target.joinViewer).toHaveBeenCalledTimes(2);
+	it("validates viewer effects from the registry and rejects server effects", () => {
+		const parse = (value: unknown) => v.safeParse(viewerCommandSchema, value);
+		expect(parse({ kind: "cancel-job" }).success).toBe(true);
+		expect(parse({ kind: "job", work: "chop" }).success).toBe(true);
+		expect(parse({ kind: "donor-add", login: "alice" }).success).toBe(false);
+	});
 
-		applyViewerCommand(target, message("!me"), { kind: "me" });
-		expect(target.focusViewer).toHaveBeenCalledWith("u1");
-
-		applyViewerCommand(target, message("!react"), { kind: "react" });
-		expect(target.react).toHaveBeenCalledWith("u1");
-
-		applyViewerCommand(target, message("!chop"), {
-			kind: "job",
-			work: "chop",
+	it("matches the rest command from chat", () => {
+		expect(matchChatCommand("!отдыхать")).toEqual({
+			id: "cancel-job",
+			argument: "",
 		});
-		expect(target.assignJob).toHaveBeenCalledWith("u1", "chop");
+		expect(resolveCommand("cancel-job", "")).toEqual({ kind: "cancel-job" });
 	});
 });

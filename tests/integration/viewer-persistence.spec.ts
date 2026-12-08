@@ -302,3 +302,58 @@ test("a chat message during initial load does not override a stored job", async 
 	game.dispose();
 	sync.dispose();
 });
+
+test("repeated messages preserve the current work phase", async () => {
+	const { game, sync } = createGame();
+	const identity = { userId: "u1", user: "alice", login: "alice" };
+	game.joinViewer(identity);
+	game.assignJob("u1", "chop");
+	const [entity] = [...game.world.with("viewer", "worker")];
+	if (!entity?.worker) throw new Error("viewer has no worker");
+	for (let i = 0; i < 200 && entity.worker?.state !== "working"; i++) {
+		game.step(0.1);
+	}
+	expect(entity.worker.state).toBe("working");
+	const progress = {
+		phaseIndex: entity.worker.phaseIndex,
+		timer: entity.worker.timer,
+		target: entity.worker.target,
+	};
+
+	for (let i = 0; i < 3; i++) {
+		game.joinViewer({ ...identity, user: `alice-${i}` });
+		sync.tick(0.1);
+		await flush();
+	}
+
+	const [after] = [...game.world.with("viewer", "worker")];
+	expect(after?.worker).toMatchObject(progress);
+	game.dispose();
+	sync.dispose();
+});
+
+test("repeated messages do not restore a cancelled job", async () => {
+	const { game, sync, saved } = createGame();
+	const identity = { userId: "u1", user: "alice", login: "alice" };
+	game.joinViewer(identity);
+	game.assignJob("u1", "chop");
+	sync.tick(0.1);
+	await flush();
+
+	game.cancelJob("u1");
+	sync.tick(0.1);
+	await flush();
+
+	for (let i = 0; i < 3; i++) {
+		game.joinViewer({ ...identity, user: `alice-${i}` });
+		sync.tick(0.1);
+		await flush();
+	}
+
+	expect([...game.world.with("viewer", "worker")]).toHaveLength(0);
+	expect(saved.at(-1)).toEqual([
+		expect.objectContaining({ userId: "u1", state: { version: 1 } }),
+	]);
+	game.dispose();
+	sync.dispose();
+});

@@ -28,7 +28,6 @@ export function createViewerRoster(
 			existing.viewer.user = identity.user;
 			existing.viewer.login = identity.login;
 			existing.viewer.lastSeen = now;
-			viewerState.applyStored(ctx, existing, identity.userId);
 			captureProfile(ctx, existing.viewer);
 			return;
 		}

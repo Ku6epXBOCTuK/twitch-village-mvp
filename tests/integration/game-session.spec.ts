@@ -1,7 +1,7 @@
 import { okAsync } from "neverthrow";
 import { Container } from "pixi.js";
 import { describe, expect, test, vi } from "vitest";
-import type { ViewerCommands } from "#lib/domain/chat-command.js";
+import type { ChatPort } from "#lib/domain/chat-command.js";
 import {
 	createGameSession,
 	type GameSessionDeps,
@@ -107,7 +107,7 @@ describe("game session", () => {
 		const { app } = fakeApp();
 		const save = vi.fn(() => okAsync(undefined));
 		const controller = new AbortController();
-		let commands: ViewerCommands | undefined;
+		let chat: ChatPort | undefined;
 		const session = await createGameSession(
 			makeDeps({
 				createApp: async () => app,
@@ -115,18 +115,21 @@ describe("game session", () => {
 					load: () => okAsync([]),
 					save,
 				},
-				connectChat: (chatCommands) => {
-					commands = chatCommands;
+				connectChat: (connected) => {
+					chat = connected;
 					return { [Symbol.dispose]() {} };
 				},
 			}),
 			controller.signal,
 		);
 
-		commands?.joinViewer({
+		chat?.observe({
 			userId: "u1",
 			user: "alice",
 			login: "alice",
+			channel: "chan",
+			text: "привет",
+			isMod: false,
 		});
 		controller.abort();
 		session[Symbol.dispose]();

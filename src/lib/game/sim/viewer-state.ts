@@ -27,13 +27,9 @@ export interface ViewerStateController {
 }
 
 export function createViewerStateController(): ViewerStateController {
-	const appliedAt = new WeakMap<ViewerEntity, number>();
-
 	const capture = (ctx: ProfilePort, entity: ViewerEntity) => {
 		if (entity.viewer.bot) return;
 		ctx.profiles.upsert([{ ...entity.viewer, state: stateOf(entity) }]);
-		const revision = ctx.profiles.get(entity.viewer.userId)?.revision;
-		if (revision !== undefined) appliedAt.set(entity, revision);
 	};
 
 	const apply = (
@@ -43,12 +39,7 @@ export function createViewerStateController(): ViewerStateController {
 	) => {
 		const state = record.state;
 		if (!state || state.version !== VIEWER_STATE_VERSION) return;
-		if (
-			record.revision <= (appliedAt.get(entity) ?? Number.NEGATIVE_INFINITY)
-		) {
-			return;
-		}
-		appliedAt.set(entity, record.revision);
+		if (state.job === entity.worker?.kind) return;
 		if (state.job) assignWorker(ctx, entity, state.job);
 		else cancelWorker(ctx, entity);
 	};

@@ -1,5 +1,5 @@
 import type { Ticker } from "pixi.js";
-import type { ViewerCommands } from "#lib/domain/chat-command.js";
+import type { ChatPort } from "#lib/domain/chat-command.js";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
 import type { StoragePort } from "#lib/features/persistence/index.js";
 import type { GameAssets } from "../../render/assets.js";
@@ -33,7 +33,7 @@ export interface GameSessionDeps {
 	profileStorage: StoragePort<ViewerRecord[]>;
 	createApp: (canvas: HTMLCanvasElement) => Promise<SessionApp>;
 	loadAssets: () => Promise<GameAssets>;
-	connectChat: (commands: ViewerCommands) => Disposable;
+	connectChat: (commands: ChatPort) => Disposable;
 	now?: () => number;
 	rng?: () => number;
 	platform?: Partial<SessionPlatform>;

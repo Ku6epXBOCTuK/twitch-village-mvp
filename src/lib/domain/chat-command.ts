@@ -1,17 +1,19 @@
 import * as v from "valibot";
 import type { CooldownId, CooldownPolicy } from "./chat-policy.js";
-import { type DonorLogin, parseDonorLogin } from "./donors.js";
-import type { ChatMessage, ViewerIdentity } from "./viewer.js";
+import { parseDonorLogin } from "./donors.js";
+import type { ChatMessage } from "./viewer.js";
 import { chatMessageSchema } from "./viewer.js";
-import { WORKS, type WorkKind, workKindSchema } from "./work.js";
+import { WORKS } from "./work.js";
 
-export interface ViewerCommands {
-	joinViewer(identity: ViewerIdentity, options?: { bot?: boolean }): void;
-	removeBots(): void;
-	assignJob(userId: string, kind: WorkKind): void;
-	react(userId: string): void;
-	focusViewer(userId: string): void;
+export interface ViewerPresencePort {
+	observe(message: ChatMessage): void;
 }
+
+export interface ViewerCommandExecutor {
+	execute(effect: ViewerEffect, message: ChatMessage): void;
+}
+
+export type ChatPort = ViewerPresencePort & ViewerCommandExecutor;
 
 export const BOT_LIMIT = 20;
 
@@ -26,44 +28,51 @@ export interface ChatCommandAccess {
 	readonly cooldown?: ChatCommandCooldown;
 }
 
-export type ViewerCommand =
-	| { readonly kind: "bots"; readonly count: number }
-	| { readonly kind: "unbots" }
-	| { readonly kind: "job"; readonly work: WorkKind }
-	| { readonly kind: "me" }
-	| { readonly kind: "react" };
-
-export type CommandEffect =
-	| ViewerCommand
-	| { readonly kind: "donor-add"; readonly login: DonorLogin }
-	| { readonly kind: "donor-remove"; readonly login: DonorLogin };
+export type CommandTarget = "viewer" | "server";
 
 export interface ChatCommandSpec<
-	E extends { readonly kind: string } = CommandEffect,
+	E extends { readonly kind: string },
+	S extends v.GenericSchema<E, E> = v.GenericSchema<E, E>,
 > {
 	readonly names: readonly string[];
 	readonly usage: string;
 	readonly aliasUsage: string;
 	readonly description: string;
 	readonly access?: ChatCommandAccess;
+	readonly target: CommandTarget;
 	readonly effectKind: E["kind"];
-	readonly effectSchema: v.GenericSchema<E, E>;
+	readonly effectSchema: S;
 	resolve(argument: string): E | null;
 }
 
-export type ChatCommandId =
-	| WorkKind
-	| "bots"
-	| "unbots"
-	| "me"
-	| "react"
-	| "donor-add"
-	| "donor-remove";
+type CommandEntry = {
+	readonly names: readonly string[];
+	readonly usage: string;
+	readonly aliasUsage: string;
+	readonly description: string;
+	readonly access?: ChatCommandAccess;
+	readonly target: CommandTarget;
+	readonly effectKind: string;
+	readonly effectSchema: v.GenericSchema;
+	resolve(argument: string): { readonly kind: string } | null;
+};
 
-function command<E extends CommandEffect>(
-	definition: ChatCommandSpec<E>,
-): ChatCommandSpec<E> {
-	return definition;
+type RegisteredCommand<C extends CommandEntry> = {
+	readonly names: readonly string[];
+	readonly usage: string;
+	readonly aliasUsage: string;
+	readonly description: string;
+	readonly access?: ChatCommandAccess;
+	readonly target: C["target"];
+	readonly effectKind: C["effectKind"];
+	readonly effectSchema: C["effectSchema"];
+	resolve: C["resolve"];
+};
+
+function defineCommands<const C extends Record<string, CommandEntry>>(
+	commands: C,
+): { [K in keyof C]: RegisteredCommand<C[K]> } {
+	return commands;
 }
 
 const botsEffectSchema = v.object({
@@ -73,6 +82,7 @@ const botsEffectSchema = v.object({
 const unbotsEffectSchema = v.object({ kind: v.literal("unbots") });
 const meEffectSchema = v.object({ kind: v.literal("me") });
 const reactEffectSchema = v.object({ kind: v.literal("react") });
+const cancelJobEffectSchema = v.object({ kind: v.literal("cancel-job") });
 const donorAddEffectSchema = v.object({
 	kind: v.literal("donor-add"),
 	login: v.pipe(v.string(), v.minLength(1), v.toLowerCase()),
@@ -82,13 +92,22 @@ const donorRemoveEffectSchema = v.object({
 	login: v.pipe(v.string(), v.minLength(1), v.toLowerCase()),
 });
 
-export const COMMANDS = {
-	bots: command({
+type BotsEffect = v.InferOutput<typeof botsEffectSchema>;
+type UnbotsEffect = v.InferOutput<typeof unbotsEffectSchema>;
+type MeEffect = v.InferOutput<typeof meEffectSchema>;
+type ReactEffect = v.InferOutput<typeof reactEffectSchema>;
+type CancelJobEffect = v.InferOutput<typeof cancelJobEffectSchema>;
+type DonorAddEffect = v.InferOutput<typeof donorAddEffectSchema>;
+type DonorRemoveEffect = v.InferOutput<typeof donorRemoveEffectSchema>;
+
+export const COMMANDS = defineCommands({
+	bots: {
 		names: ["!bots", "!боты"],
 		usage: "!bots [N]",
 		aliasUsage: "!боты [N]",
 		description: "добавить N ботов (только модераторам)",
 		access: { modOnly: true },
+		target: "viewer",
 		effectKind: "bots",
 		effectSchema: botsEffectSchema,
 		resolve(argument) {
@@ -96,19 +115,20 @@ export const COMMANDS = {
 			const count = Number.isNaN(parsed) ? 5 : Math.max(1, parsed);
 			return { kind: "bots", count: Math.min(BOT_LIMIT, count) };
 		},
-	}),
-	unbots: command({
+	} satisfies ChatCommandSpec<BotsEffect, typeof botsEffectSchema>,
+	unbots: {
 		names: ["!unbots", "!боты-"],
 		usage: "!unbots",
 		aliasUsage: "!боты-",
 		description: "убрать ботов (только модераторам)",
 		access: { modOnly: true },
+		target: "viewer",
 		effectKind: "unbots",
 		effectSchema: unbotsEffectSchema,
 		resolve: () => ({ kind: "unbots" }),
-	}),
+	} satisfies ChatCommandSpec<UnbotsEffect, typeof unbotsEffectSchema>,
 	...WORKS,
-	me: command({
+	me: {
 		names: ["!me", "!я"],
 		usage: "!me",
 		aliasUsage: "!я",
@@ -120,11 +140,12 @@ export const COMMANDS = {
 				policy: { scope: "user", durationMs: 30 * 60_000, exemptMods: true },
 			},
 		},
+		target: "viewer",
 		effectKind: "me",
 		effectSchema: meEffectSchema,
 		resolve: () => ({ kind: "me" }),
-	}),
-	react: command({
+	} satisfies ChatCommandSpec<MeEffect, typeof meEffectSchema>,
+	react: {
 		names: ["!react", "!реакция"],
 		usage: "!react",
 		aliasUsage: "!реакция",
@@ -135,37 +156,83 @@ export const COMMANDS = {
 				policy: { scope: "user", durationMs: 3_000, exemptMods: false },
 			},
 		},
+		target: "viewer",
 		effectKind: "react",
 		effectSchema: reactEffectSchema,
 		resolve: () => ({ kind: "react" }),
-	}),
-	"donor-add": command({
+	} satisfies ChatCommandSpec<ReactEffect, typeof reactEffectSchema>,
+	"cancel-job": {
+		names: ["!отдыхать", "!rest"],
+		usage: "!отдыхать",
+		aliasUsage: "!rest",
+		description: "прервать текущую работу зрителя",
+		target: "viewer",
+		effectKind: "cancel-job",
+		effectSchema: cancelJobEffectSchema,
+		resolve: () => ({ kind: "cancel-job" }),
+	} satisfies ChatCommandSpec<CancelJobEffect, typeof cancelJobEffectSchema>,
+	"donor-add": {
 		names: ["!donor add", "!донор добавить"],
 		usage: "!donor add <login>",
 		aliasUsage: "!донор добавить <login>",
 		description: "добавить донора (только модераторам)",
 		access: { modOnly: true },
+		target: "server",
 		effectKind: "donor-add",
 		effectSchema: donorAddEffectSchema,
 		resolve(argument) {
 			const login = parseDonorLogin(argument);
 			return login === null ? null : { kind: "donor-add", login };
 		},
-	}),
-	"donor-remove": command({
+	} satisfies ChatCommandSpec<DonorAddEffect, typeof donorAddEffectSchema>,
+	"donor-remove": {
 		names: ["!donor remove", "!донор удалить"],
 		usage: "!donor remove <login>",
 		aliasUsage: "!донор удалить <login>",
 		description: "удалить донора (только модераторам)",
 		access: { modOnly: true },
+		target: "server",
 		effectKind: "donor-remove",
 		effectSchema: donorRemoveEffectSchema,
 		resolve(argument) {
 			const login = parseDonorLogin(argument);
 			return login === null ? null : { kind: "donor-remove", login };
 		},
-	}),
-} as const satisfies Record<ChatCommandId, ChatCommandSpec>;
+	} satisfies ChatCommandSpec<
+		DonorRemoveEffect,
+		typeof donorRemoveEffectSchema
+	>,
+});
+
+export type ChatCommandId = keyof typeof COMMANDS;
+
+type EffectOf<K extends ChatCommandId> = v.InferOutput<
+	(typeof COMMANDS)[K]["effectSchema"]
+>;
+
+export type ChatCommandEffect = {
+	[K in ChatCommandId]: EffectOf<K>;
+}[ChatCommandId];
+
+type KindOf<K extends ChatCommandId> = (typeof COMMANDS)[K]["effectKind"];
+
+export type ViewerCommandId = {
+	[K in ChatCommandId]: (typeof COMMANDS)[K]["target"] extends "viewer"
+		? K
+		: never;
+}[ChatCommandId];
+
+export type ServerCommandId = Exclude<ChatCommandId, ViewerCommandId>;
+
+export type ViewerEffect = Extract<
+	ChatCommandEffect,
+	{ readonly kind: KindOf<ViewerCommandId> }
+>;
+
+export type ServerEffect = Extract<
+	ChatCommandEffect,
+	{ readonly kind: KindOf<ServerCommandId> }
+>;
 
 export const CHAT_COMMAND_IDS = Object.keys(COMMANDS) as ChatCommandId[];
 
@@ -191,51 +258,19 @@ export function matchChatCommand(text: string): MatchedChatCommand | null {
 export function resolveCommand(
 	id: ChatCommandId,
 	argument: string,
-): CommandEffect | null {
+): ChatCommandEffect | null {
 	return COMMANDS[id].resolve(argument);
 }
 
-export function applyViewerCommand(
-	commands: ViewerCommands,
-	message: ChatMessage,
-	command: ViewerCommand,
-): void {
-	switch (command.kind) {
-		case "bots":
-			for (let i = 0; i < command.count; i++) {
-				const id = Math.random().toString(36).slice(2, 8);
-				commands.joinViewer(
-					{
-						userId: `bot-${id}`,
-						user: `бот-${id}`,
-						login: `bot-${id}`,
-					},
-					{ bot: true },
-				);
-			}
-			return;
-		case "unbots":
-			commands.removeBots();
-			return;
-		case "job":
-			commands.assignJob(message.userId, command.work);
-			return;
-		case "me":
-			commands.focusViewer(message.userId);
-			return;
-		case "react":
-			commands.react(message.userId);
-			return;
-	}
+function isViewerCommandId(id: ChatCommandId): id is ViewerCommandId {
+	return COMMANDS[id].target === "viewer";
 }
 
-export const viewerCommandSchema = v.variant("kind", [
-	botsEffectSchema,
-	unbotsEffectSchema,
-	v.object({ kind: v.literal("job"), work: workKindSchema }),
-	meEffectSchema,
-	reactEffectSchema,
-]);
+const viewerEffectSchemas = CHAT_COMMAND_IDS.filter(isViewerCommandId).map(
+	(id) => COMMANDS[id].effectSchema,
+);
+
+export const viewerCommandSchema = v.variant("kind", viewerEffectSchemas);
 
 export type ViewerCommandSchema = typeof viewerCommandSchema;
 

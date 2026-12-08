@@ -3,17 +3,14 @@ import type {
 	ChatEvent,
 	ChatEventHandler,
 	ChatEventSource,
-	ViewerCommands,
+	ChatPort,
 } from "#lib/domain/chat-command.js";
 import { startChatFlow } from "./flow.js";
 
-function makeCommands(overrides: Partial<ViewerCommands> = {}): ViewerCommands {
+function makeChatPort(overrides: Partial<ChatPort> = {}): ChatPort {
 	return {
-		joinViewer: vi.fn(),
-		removeBots: vi.fn(),
-		assignJob: vi.fn(),
-		react: vi.fn(),
-		focusViewer: vi.fn(),
+		observe: vi.fn(),
+		execute: vi.fn(),
 		...overrides,
 	};
 }
@@ -47,33 +44,38 @@ const message = {
 
 describe("chat flow", () => {
 	it("registers the sender of every message", () => {
-		const commands = makeCommands();
+		const chat = makeChatPort();
 		const { source, emit } = fakeSource();
-		startChatFlow(() => commands, source);
+		startChatFlow(() => chat, source);
 
 		emit({ type: "message", message: { ...message, text: "привет" } });
 
-		expect(commands.joinViewer).toHaveBeenCalledWith({
+		expect(chat.observe).toHaveBeenCalledWith({
 			userId: "u1",
 			user: "alice",
 			login: "alice",
+			channel: "chan",
+			text: "привет",
+			isMod: false,
 		});
+		expect(chat.execute).not.toHaveBeenCalled();
 	});
 
-	it("applies an authorized viewer event without parsing the command", () => {
-		const commands = makeCommands();
+	it("executes an authorized viewer event without parsing the command", () => {
+		const chat = makeChatPort();
 		const { source, emit } = fakeSource();
-		startChatFlow(() => commands, source);
+		startChatFlow(() => chat, source);
 
 		emit({ type: "viewer-command", command: { kind: "me" }, message });
 
-		expect(commands.focusViewer).toHaveBeenCalledWith("u1");
+		expect(chat.observe).toHaveBeenCalledWith(message);
+		expect(chat.execute).toHaveBeenCalledWith({ kind: "me" }, message);
 	});
 
-	it("applies a job event", () => {
-		const commands = makeCommands();
+	it("executes a job event", () => {
+		const chat = makeChatPort();
 		const { source, emit } = fakeSource();
-		startChatFlow(() => commands, source);
+		startChatFlow(() => chat, source);
 
 		emit({
 			type: "viewer-command",
@@ -81,17 +83,35 @@ describe("chat flow", () => {
 			message,
 		});
 
-		expect(commands.assignJob).toHaveBeenCalledWith("u1", "chop");
+		expect(chat.execute).toHaveBeenCalledWith(
+			{ kind: "job", work: "chop" },
+			message,
+		);
+	});
+
+	it("executes a cancel-job event", () => {
+		const chat = makeChatPort();
+		const { source, emit } = fakeSource();
+		startChatFlow(() => chat, source);
+
+		emit({
+			type: "viewer-command",
+			command: { kind: "cancel-job" },
+			message,
+		});
+
+		expect(chat.execute).toHaveBeenCalledWith({ kind: "cancel-job" }, message);
 	});
 
 	it("stops applying events after disposal", () => {
-		const commands = makeCommands();
+		const chat = makeChatPort();
 		const { source, emit } = fakeSource();
-		const stop = startChatFlow(() => commands, source);
+		const stop = startChatFlow(() => chat, source);
 
 		stop();
 		emit({ type: "message", message });
 
-		expect(commands.joinViewer).not.toHaveBeenCalled();
+		expect(chat.observe).not.toHaveBeenCalled();
+		expect(chat.execute).not.toHaveBeenCalled();
 	});
 });

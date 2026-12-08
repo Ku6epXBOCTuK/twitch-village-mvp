@@ -14,13 +14,18 @@ export function jobCommand<K extends string, const T extends object>(
 		readonly aliasUsage: string;
 		readonly description: string;
 	},
-): T & ChatCommandSpec<JobEffect<K>> {
+) {
+	const effectSchema = v.object({
+		kind: v.literal("job"),
+		work: v.literal(id),
+	});
 	return {
 		...data,
-		effectKind: "job",
-		effectSchema: v.object({ kind: v.literal("job"), work: v.literal(id) }),
-		resolve: () => ({ kind: "job", work: id }),
-	};
+		target: "viewer" as const,
+		effectKind: "job" as const,
+		effectSchema,
+		resolve: () => ({ kind: "job" as const, work: id }),
+	} satisfies ChatCommandSpec<JobEffect<K>, typeof effectSchema>;
 }
 
 export const WORKS = {

@@ -1,5 +1,6 @@
 import type { Ticker } from "pixi.js";
-import type { ViewerCommands } from "#lib/domain/chat-command.js";
+import type { ChatPort } from "#lib/domain/chat-command.js";
+import { toViewerIdentity } from "#lib/domain/viewer.js";
 import { createViewerStore } from "#lib/features/persistence/index.js";
 import { PLACE_EFFECTS } from "../../effects/catalog.js";
 import { createRenderContext } from "../../render/render-context.js";
@@ -29,16 +30,48 @@ import type { SessionScope } from "./scope.js";
 
 const MAX_FRAME_MS = 50;
 
-function createSessionCommands(
-	core: GameCore,
-	renderer: GameRenderer,
-): ViewerCommands {
+function createChatPort(core: GameCore, renderer: GameRenderer): ChatPort {
 	return {
-		joinViewer: (identity, options) => core.joinViewer(identity, options),
-		removeBots: () => core.removeBots(),
-		assignJob: (userId, kind) => core.assignJob(userId, kind),
-		react: (userId) => core.react(userId),
-		focusViewer: (userId) => renderer.focusViewer(userId),
+		observe(message) {
+			core.joinViewer(toViewerIdentity(message));
+		},
+		execute(effect, message) {
+			switch (effect.kind) {
+				case "bots": {
+					for (let i = 0; i < effect.count; i++) {
+						const id = Math.random().toString(36).slice(2, 8);
+						core.joinViewer(
+							{
+								userId: `bot-${id}`,
+								user: `бот-${id}`,
+								login: `bot-${id}`,
+							},
+							{ bot: true },
+						);
+					}
+					return;
+				}
+				case "unbots":
+					core.removeBots();
+					return;
+				case "job":
+					core.assignJob(message.userId, effect.work);
+					return;
+				case "cancel-job":
+					core.cancelJob(message.userId);
+					return;
+				case "me":
+					renderer.focusViewer(message.userId);
+					return;
+				case "react":
+					core.react(message.userId);
+					return;
+				default: {
+					const unhandled: never = effect;
+					return unhandled;
+				}
+			}
+		},
 	};
 }
 
@@ -127,8 +160,7 @@ export function composeSession(
 
 	seedInitialWorld(core, renderer, level);
 
-	const commands = createSessionCommands(core, renderer);
-	const chat = deps.connectChat(commands);
+	const chat = deps.connectChat(createChatPort(core, renderer));
 	scope.defer(() => chat[Symbol.dispose]());
 
 	attachSessionLoop(boot.app, core, renderer, sync, scope);

@@ -3,6 +3,7 @@ import {
 	mergeViewerRecord,
 	type ViewerData,
 	type ViewerRecord,
+	viewerRecordContentKey,
 } from "#lib/domain/viewer-record.js";
 import type { ProfileSyncStore, StorageError, StoragePort } from "./port.js";
 
@@ -33,8 +34,15 @@ export class ViewerStore implements ProfileSyncStore {
 
 	upsert(records: readonly ViewerData[]): void {
 		for (const data of records) {
-			const incoming: ViewerRecord = { ...data, revision: ++this.revision };
+			const pending = this.pending.get(data.userId);
+			if (
+				pending &&
+				viewerRecordContentKey(pending) === viewerRecordContentKey(data)
+			) {
+				continue;
+			}
 			const existing = this.get(data.userId);
+			const incoming: ViewerRecord = { ...data, revision: ++this.revision };
 			const merged = mergeViewerRecord(existing, incoming);
 			if (merged === existing) continue;
 			this.pending.set(data.userId, merged);
