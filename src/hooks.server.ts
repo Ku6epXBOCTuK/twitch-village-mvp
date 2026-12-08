@@ -57,7 +57,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.locals.canWriteViewers = true;
 		const url = new URL(event.url);
 		url.searchParams.delete("token");
-		redirect(307, url.href);
+		redirect(307, `${url.pathname}${url.search}`);
 	}
 
 	event.locals.canWriteViewers = decision.kind === "authorized";

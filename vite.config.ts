@@ -3,13 +3,10 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import Icons from "unplugin-icons/vite";
 import { defineConfig } from "vitest/config";
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig({
 	plugins: [
 		sveltekit({
 			adapter: adapterNode({ out: "build-node" }),
-			...(mode === "production"
-				? { paths: { origin: process.env.ORIGIN ?? "http://localhost:45123" } }
-				: {}),
 			compilerOptions: {
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes("node_modules") ? undefined : true,
@@ -38,4 +35,4 @@ export default defineConfig(({ mode }) => ({
 			},
 		],
 	},
-}));
+});

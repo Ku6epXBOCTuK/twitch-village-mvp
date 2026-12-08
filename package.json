@@ -16,7 +16,7 @@
 		"assets:check": "node scripts/check-assets.ts",
 		"build": "vite build",
 		"build:deploy": "pnpm assets:check && vite build",
-		"start": "pnpm build:deploy && node --env-file-if-exists=.env build-node",
+		"start": "node --env-file-if-exists=.env build-node",
 		"prepare": "svelte-kit sync || echo ''",
 		"assets:player-tools": "node scripts/export-player-tools.mjs",
 		"resources:unused": "node scripts/list-unused-resources.ts",

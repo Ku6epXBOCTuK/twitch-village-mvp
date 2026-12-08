@@ -69,13 +69,15 @@ pnpm build
 pnpm start     # http://localhost:45123
 ```
 
-Переменные окружения (см. `.env.example`): `TWITCH_CHANNEL` (обязательный, канал
-без `#`), `SQLITE_PATH` (по умолчанию `data/app.db`), `PORT`, `LOG_LEVEL`.
-`ORIGIN` читается на этапе `pnpm build` (по умолчанию `http://localhost:45123`)
-и задаёт адрес, под которым SvelteKit разрешает remote-запросы. `pnpm start`
-этот параметр не читает. Для `pnpm start` файл `.env` подхватывается
-автоматически через `--env-file-if-exists`. Без `TWITCH_CHANNEL` сервер не
-стартует.
+Артефакт сборки не зависит от адреса. Переменные окружения (см. `.env.example`):
+`TWITCH_CHANNEL` (обязательный, канал без `#`), `SQLITE_PATH` (по умолчанию
+`data/app.db`), `PORT`, `LOG_LEVEL`. Файл `.env` подхватывается автоматически
+через `--env-file-if-exists`. Без `TWITCH_CHANNEL` сервер не стартует.
+
+SvelteKit выводит адрес запроса из заголовков. При прямом запуске по `http` без
+reverse proxy remote-команды получают 403: адаптер считает протокол `https`. Для
+локальной проверки используй прокси, который передаёт заголовок
+`X-Forwarded-Proto` со значением `http`.
 
 `OVERLAY_TOKEN` задаёт общий секрет для записи профилей. Без него сервер
 работает в локальном режиме: запись доступна любому клиенту. Это допустимо
@@ -90,11 +92,23 @@ pnpm start     # http://localhost:45123
 
 ## Публикация
 
-Задай `OVERLAY_TOKEN` длинной случайной строкой. До `pnpm build` задай `ORIGIN`
-равным публичному HTTPS-адресу. Добавь `?token=<секрет>` в адрес Browser Source.
-Сервер обменяет параметр на HttpOnly-cookie и уберёт его из адреса страницы.
-Последующие remote-запросы используют cookie. Запись без разрешения возвращает
-401 и не меняет базу.
+Собери проект в CI и скопируй `build-node` на VPS. Задай `OVERLAY_TOKEN` длинной
+случайной строкой. Перед node поставь nginx с HTTPS и передавай публичный адрес
+в заголовках:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:45123;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}
+```
+
+В `.env` задай `PROTOCOL_HEADER=x-forwarded-proto`. Добавь `?token=<секрет>` в
+адрес Browser Source. Сервер обменяет параметр на HttpOnly-cookie и уберёт его
+из адреса страницы. Последующие remote-запросы используют cookie. Запись без
+разрешения возвращает 401 и не меняет базу.
 
 WARNING: адрес с токеном — секрет. Не публикуй его и используй HTTPS. После
 смены токена перезапусти сервер и обнови адрес в OBS. Чтение профилей остаётся
