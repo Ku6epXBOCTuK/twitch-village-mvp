@@ -1,12 +1,12 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ViewerProfile } from "#lib/domain/viewer.js";
-import type { ViewerData } from "#lib/domain/viewer-record.js";
+import type { ViewerData, ViewerRecord } from "#lib/domain/viewer-record.js";
 import { logger } from "#lib/logger.js";
 import { initDb } from "../db-test-utils.js";
 import {
-	PROFILE_RETENTION_MS,
 	compactViewers,
+	PROFILE_RETENTION_MS,
 	purgeViewers,
 	SqliteViewersRepo,
 } from "./sqlite-adapter.js";
@@ -29,6 +29,18 @@ const writeId = () => `write-${++sequence}`;
 const openRepo = (channel = "c1", db = new DatabaseSync(":memory:")) => {
 	initDb(db);
 	return { db, repo: new SqliteViewersRepo(db, channel) };
+};
+
+const read = (repo: SqliteViewersRepo, userId: string): ViewerRecord | null => {
+	const result = repo.get(userId);
+	if (result.isErr()) throw result.error;
+	return result.value;
+};
+
+const loaded = (repo: SqliteViewersRepo): ViewerRecord[] => {
+	const result = repo.load();
+	if (result.isErr()) throw result.error;
+	return result.value;
 };
 
 function seedRow(
@@ -70,9 +82,9 @@ describe("SqliteViewersRepo", () => {
 
 		repo.upsert([entry(profile({ user: "carol" }))], writeId());
 
-		expect(repo.load()).toHaveLength(2);
-		expect(repo.get("u1")?.user).toBe("carol");
-		expect(repo.get("u2")?.user).toBe("bob");
+		expect(loaded(repo)).toHaveLength(2);
+		expect(read(repo, "u1")?.user).toBe("carol");
+		expect(read(repo, "u2")?.user).toBe("bob");
 	});
 
 	it("assigns a distinct increasing revision to every record in a batch", () => {
@@ -84,12 +96,12 @@ describe("SqliteViewersRepo", () => {
 			],
 			writeId(),
 		);
-		expect(repo.get("u1")?.revision).toBe(1);
-		expect(repo.get("u2")?.revision).toBe(2);
+		expect(read(repo, "u1")?.revision).toBe(1);
+		expect(read(repo, "u2")?.revision).toBe(2);
 
 		repo.upsert([entry(profile({ user: "carol" }))], writeId());
-		expect(repo.get("u1")?.revision).toBe(3);
-		expect(repo.get("u1")?.user).toBe("carol");
+		expect(read(repo, "u1")?.revision).toBe(3);
+		expect(read(repo, "u1")?.user).toBe("carol");
 	});
 
 	it("keeps revisions independent per channel", () => {
@@ -98,8 +110,8 @@ describe("SqliteViewersRepo", () => {
 		repo.upsert([entry(profile())], writeId());
 		other.upsert([entry(profile())], writeId());
 
-		expect(repo.get("u1")?.revision).toBe(1);
-		expect(other.get("u1")?.revision).toBe(1);
+		expect(read(repo, "u1")?.revision).toBe(1);
+		expect(read(other, "u1")?.revision).toBe(1);
 	});
 
 	it("a stored row with a future version does not block later writes", () => {
@@ -107,25 +119,25 @@ describe("SqliteViewersRepo", () => {
 		seedRow(db, "c1", profile(), NOW + 1_000_000);
 
 		repo.upsert([entry(profile({ user: "carol" }))], writeId());
-		expect(repo.get("u1")?.user).toBe("carol");
-		expect(repo.get("u1")?.revision).toBe(NOW + 1_000_001);
+		expect(read(repo, "u1")?.user).toBe("carol");
+		expect(read(repo, "u1")?.revision).toBe(NOW + 1_000_001);
 
 		repo.upsert([entry(profile({ user: "dave" }))], writeId());
-		expect(repo.get("u1")?.user).toBe("dave");
+		expect(read(repo, "u1")?.user).toBe("dave");
 	});
 
 	it("rejects malformed input without consuming a revision", () => {
 		const { repo } = openRepo();
-		expect(() =>
-			repo.upsert(
-				[{ userId: "", user: "alice", login: "alice", lastSeen: NOW }],
-				writeId(),
-			),
-		).toThrow();
-		expect(repo.load()).toEqual([]);
+		const result = repo.upsert(
+			[{ userId: "", user: "alice", login: "alice", lastSeen: NOW }],
+			writeId(),
+		);
+		expect(result.isErr()).toBe(true);
+		if (result.isErr()) expect(result.error.code).toBe("storage.invalid");
+		expect(loaded(repo)).toEqual([]);
 
 		repo.upsert([entry(profile())], writeId());
-		expect(repo.get("u1")?.revision).toBe(1);
+		expect(read(repo, "u1")?.revision).toBe(1);
 	});
 
 	it("isolates channels", () => {
@@ -137,9 +149,9 @@ describe("SqliteViewersRepo", () => {
 			writeId(),
 		);
 
-		expect(repo.get("u1")?.user).toBe("carol");
-		expect(other.get("u2")?.user).toBe("dave");
-		expect(new SqliteViewersRepo(db, "c3").load()).toEqual([]);
+		expect(read(repo, "u1")?.user).toBe("carol");
+		expect(read(other, "u2")?.user).toBe("dave");
+		expect(loaded(new SqliteViewersRepo(db, "c3"))).toEqual([]);
 	});
 
 	it("archives stale and bot rows without deleting them", () => {
@@ -157,7 +169,7 @@ describe("SqliteViewersRepo", () => {
 
 		purgeViewers(db, "c1", NOW);
 
-		expect(repo.load()).toEqual([expect.objectContaining({ userId: "u1" })]);
+		expect(loaded(repo)).toEqual([expect.objectContaining({ userId: "u1" })]);
 		const archived = db
 			.prepare(
 				"SELECT user_id, deleted_at FROM viewers WHERE deleted_at IS NOT NULL ORDER BY user_id",
@@ -220,10 +232,10 @@ describe("SqliteViewersRepo", () => {
 		const { db, repo } = openRepo();
 		repo.upsert([entry(profile())], writeId());
 		purgeViewers(db, "c1", NOW + PROFILE_RETENTION_MS + 2_000);
-		expect(repo.get("u1")).toBeNull();
+		expect(read(repo, "u1")).toBeNull();
 
 		repo.upsert([entry(profile({ user: "carol" }))], writeId());
-		expect(repo.get("u1")).toBeNull();
+		expect(read(repo, "u1")).toBeNull();
 		const row = db
 			.prepare("SELECT deleted_at FROM viewers WHERE user_id = ?")
 			.get("u1") as { deleted_at: number | null };
@@ -235,10 +247,10 @@ describe("SqliteViewersRepo", () => {
 		const warn = vi.spyOn(logger, "warn").mockImplementation(() => {});
 		seedRow(db, "c1", profile(), 1, JSON.stringify({ version: 2 }));
 
-		expect(repo.get("u1")).toEqual(
+		expect(read(repo, "u1")).toEqual(
 			expect.objectContaining({ userId: "u1", user: "alice" }),
 		);
-		expect(repo.get("u1")?.state).toBeUndefined();
+		expect(read(repo, "u1")?.state).toBeUndefined();
 		expect(warn).toHaveBeenCalled();
 	});
 
@@ -247,7 +259,7 @@ describe("SqliteViewersRepo", () => {
 		const warn = vi.spyOn(logger, "warn").mockImplementation(() => {});
 		seedRow(db, "c1", profile(), 1, "{broken");
 
-		expect(repo.get("u1")?.state).toBeUndefined();
+		expect(read(repo, "u1")?.state).toBeUndefined();
 		expect(warn).toHaveBeenCalled();
 	});
 
@@ -260,7 +272,7 @@ describe("SqliteViewersRepo", () => {
 
 		repo.upsert([data], writeId());
 
-		expect(repo.get("u1")).toEqual({ ...data, revision: 1 });
+		expect(read(repo, "u1")).toEqual({ ...data, revision: 1 });
 	});
 
 	it("keeps the stored state when an update has no state", () => {
@@ -272,7 +284,7 @@ describe("SqliteViewersRepo", () => {
 
 		repo.upsert([entry(profile({ user: "carol" }))], writeId());
 
-		expect(repo.get("u1")).toEqual(
+		expect(read(repo, "u1")).toEqual(
 			expect.objectContaining({
 				user: "carol",
 				state: { version: 1, job: "chop" },
@@ -284,11 +296,25 @@ describe("SqliteViewersRepo", () => {
 		const { repo } = openRepo();
 		const id = writeId();
 		repo.upsert([entry(profile())], id);
-		const written = repo.get("u1");
+		const written = read(repo, "u1");
 
 		repo.upsert([entry(profile({ user: "carol" }))], id);
 
-		expect(repo.get("u1")).toEqual(written);
-		expect(repo.get("u1")?.revision).toBe(1);
+		expect(read(repo, "u1")).toEqual(written);
+		expect(read(repo, "u1")?.revision).toBe(1);
+	});
+
+	it("reports a storage failure as a typed failure", () => {
+		const { db, repo } = openRepo();
+		db.close();
+		const result = repo.load();
+
+		expect(result.isErr()).toBe(true);
+		if (result.isErr()) {
+			expect(result.error).toEqual({
+				code: "storage.unavailable",
+				operation: "load",
+			});
+		}
 	});
 });

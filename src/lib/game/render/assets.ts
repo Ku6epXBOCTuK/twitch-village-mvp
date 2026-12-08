@@ -16,6 +16,7 @@ import {
 } from "#lib/assets/visuals.js";
 import type { PlaceKind } from "#lib/domain/catalog.js";
 import { PLAYER_ACTION_IDS, type PlayerAction } from "#lib/domain/work.js";
+import { invariant } from "#lib/invariant.js";
 import { asset } from "$app/paths";
 import { ANIMAL_KINDS, type AnimalKind } from "../sim/animals.js";
 import { ALL_TILES, TILE_SIZE, type TileId } from "../sim/tiles/index.js";
@@ -46,7 +47,7 @@ interface PlayerSources {
 
 async function loadBitmap(path: AssetPath): Promise<ImageBitmap> {
 	const response = await fetch(asset(path));
-	if (!response.ok) throw new Error(`Failed to load asset: ${path}`);
+	invariant(response.ok, `Failed to load asset: ${path}`);
 	return createImageBitmap(await response.blob());
 }
 
@@ -69,7 +70,7 @@ async function loadPlayerSources(): Promise<PlayerSources> {
 		),
 	);
 	const first = bitmaps.get(PLAYER_LAYER_PATHS.outfit[0]);
-	if (!first) throw new Error("Player layers are empty");
+	invariant(first, "Player layers are empty");
 	const createCanvas = () => {
 		const canvas = document.createElement("canvas");
 		canvas.width = first.width;
@@ -78,10 +79,10 @@ async function loadPlayerSources(): Promise<PlayerSources> {
 	};
 	const draw = (canvas: HTMLCanvasElement, order: readonly AssetPath[]) => {
 		const ctx = canvas.getContext("2d");
-		if (!ctx) throw new Error("2D canvas context unavailable");
+		invariant(ctx, "2D canvas context unavailable");
 		for (const path of order) {
 			const bitmap = bitmaps.get(path);
-			if (!bitmap) throw new Error(`Failed to load asset: ${path}`);
+			invariant(bitmap, `Failed to load asset: ${path}`);
 			ctx.drawImage(bitmap, 0, 0);
 		}
 	};
@@ -232,7 +233,7 @@ export async function loadVisuals(): Promise<GameAssets["visuals"]> {
 	for (const id of VISUAL_IDS) {
 		visuals[id] = PLACE_VISUALS[id].frames.map((frame) => {
 			const base = sources.get(frame.path);
-			if (!base) throw new Error(`Failed to load asset: ${frame.path}`);
+			invariant(base, `Failed to load asset: ${frame.path}`);
 			if (!("width" in frame)) return base;
 			return new Texture({
 				source: base.source,

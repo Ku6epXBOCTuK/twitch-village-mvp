@@ -1,8 +1,6 @@
-import { error } from "@sveltejs/kit";
+import { type Failure, unauthorized } from "#lib/failure.js";
 import { getRequestEvent } from "$app/server";
 
-export function requireWriter(): void {
-	if (!getRequestEvent().locals.canWriteViewers) {
-		error(401, "Unauthorized");
-	}
+export function requireWriter(): Failure | undefined {
+	return getRequestEvent().locals.canWriteViewers ? undefined : unauthorized();
 }

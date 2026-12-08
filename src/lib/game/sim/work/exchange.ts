@@ -5,6 +5,7 @@ import {
 	type ResourceId,
 } from "#lib/domain/catalog.js";
 import { workCatalog } from "#lib/domain/work.js";
+import { invariant } from "#lib/invariant.js";
 import { WORK_INTEREST } from "../config.js";
 import type { LevelPort, WorldPort } from "../context.js";
 import { countItem, type Inventory } from "../inventory.js";
@@ -27,7 +28,7 @@ export function interactionOf(place: PlaceInstance): {
 		.flatMap((work) => work.phases)
 		.filter((phase) => phase.target === place.kind);
 	const first = phases[0];
-	if (!first) throw new Error(`No interaction for place ${place.kind}`);
+	invariant(first, `No interaction for place ${place.kind}`);
 	return {
 		action: first.action,
 		duration: phases.reduce((total, phase) => total + phase.duration, 0),

@@ -1,4 +1,5 @@
 import { ASSETS, type AssetPath } from "#lib/assets/manifest.js";
+import { invariant } from "#lib/invariant.js";
 import type {
 	Corner,
 	Direction,
@@ -285,7 +286,7 @@ export const TILE_DEFS = buildTileDefs();
 
 export function getTileDef(id: string): TileDef {
 	const def = TILE_DEFS.get(id);
-	if (!def) throw new Error(`Unknown tile: ${id}`);
+	invariant(def, `Unknown tile: ${id}`);
 	return def;
 }
 

@@ -1,4 +1,5 @@
 import type { Texture } from "pixi.js";
+import { invariant } from "#lib/invariant.js";
 
 export function frameToDataUrl(texture: Texture, scale = 1): string {
 	const frame = texture.frame;
@@ -6,7 +7,7 @@ export function frameToDataUrl(texture: Texture, scale = 1): string {
 	canvas.width = frame.width * scale;
 	canvas.height = frame.height * scale;
 	const ctx = canvas.getContext("2d");
-	if (!ctx) throw new Error("2D canvas context unavailable");
+	invariant(ctx, "2D canvas context unavailable");
 	ctx.imageSmoothingEnabled = false;
 	ctx.drawImage(
 		texture.source.resource as CanvasImageSource,

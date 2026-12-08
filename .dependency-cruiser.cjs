@@ -122,6 +122,26 @@ module.exports = {
 			to: { path: "^src/lib/(game|components)" },
 		},
 		{
+			name: "http-boundary-only",
+			severity: "error",
+			comment:
+				"HTTP error translation lives at the boundary; core layers return typed failures.",
+			from: {
+				path: [
+					"^src/lib/domain/",
+					"^src/lib/features/persistence/",
+					"^src/lib/game/(sim|runtime|render|effects)/",
+					"^src/lib/chat/",
+				],
+			},
+			to: {
+				path: [
+					"^src/lib/server/failure-http\\.ts$",
+					"^src/lib/server/require-writer\\.ts$",
+				],
+			},
+		},
+		{
 			name: "chat-no-game",
 			severity: "error",
 			from: { path: "^src/lib/chat" },

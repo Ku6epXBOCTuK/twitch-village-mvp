@@ -1,19 +1,13 @@
 import { errAsync, okAsync, ResultAsync } from "neverthrow";
 import { expect, test, vi } from "vitest";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
-import {
-	type StorageError,
-	toStorageError,
-} from "#lib/features/persistence/port.js";
+import { type Failure, storageUnavailable } from "#lib/failure.js";
 import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
 import { createProfileSync } from "./profile-sync.js";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-const loadError: StorageError = {
-	operation: "load",
-	cause: new Error("offline"),
-};
+const loadFailure: Failure = storageUnavailable("load");
 
 const data = {
 	userId: "u1",
@@ -27,7 +21,7 @@ const record: ViewerRecord = { ...data, revision: 1 };
 function makeStore(load: ViewerStore["load"]) {
 	return new ViewerStore({
 		load,
-		save: () => okAsync<ViewerRecord[], StorageError>([]),
+		save: () => okAsync<ViewerRecord[], Failure>([]),
 	});
 }
 
@@ -38,7 +32,7 @@ test("a late successful load after dispose is not applied", async () => {
 			new Promise<ViewerRecord[]>((resolve) => {
 				release = resolve;
 			}),
-			toStorageError("load"),
+			() => loadFailure,
 		),
 	);
 	const spawn = vi.fn();
@@ -52,8 +46,28 @@ test("a late successful load after dispose is not applied", async () => {
 	expect(spawn).not.toHaveBeenCalled();
 });
 
+test("a permanent failure stops retries", async () => {
+	const denial: Failure = { code: "auth.unauthorized" };
+	const load = vi.fn(() => errAsync<ViewerRecord[], Failure>(denial));
+	const onFailure = vi.fn();
+	const sync = createProfileSync({
+		store: makeStore(load),
+		spawn: () => {},
+		onFailure,
+	});
+
+	sync.start();
+	await flush();
+	sync.tick(2);
+	await flush();
+
+	expect(onFailure).toHaveBeenCalledWith(denial);
+	expect(load).toHaveBeenCalledTimes(1);
+	sync.dispose();
+});
+
 test("dispose stops retries", async () => {
-	const load = vi.fn(() => errAsync<ViewerRecord[], StorageError>(loadError));
+	const load = vi.fn(() => errAsync<ViewerRecord[], Failure>(loadFailure));
 	const sync = createProfileSync({
 		store: makeStore(load),
 		spawn: () => {},
@@ -69,7 +83,7 @@ test("dispose stops retries", async () => {
 });
 
 test("dispose flushes pending changes before the initial load", async () => {
-	const save = vi.fn(() => okAsync<ViewerRecord[], StorageError>([]));
+	const save = vi.fn(() => okAsync<ViewerRecord[], Failure>([]));
 	const store = new ViewerStore({ load: () => okAsync([record]), save });
 	store.upsert([data]);
 	const sync = createProfileSync({ store, spawn: () => {} });
@@ -81,7 +95,7 @@ test("dispose flushes pending changes before the initial load", async () => {
 });
 
 test("throttles pending flushes to the configured interval", async () => {
-	const save = vi.fn(() => okAsync<ViewerRecord[], StorageError>([]));
+	const save = vi.fn(() => okAsync<ViewerRecord[], Failure>([]));
 	const store = new ViewerStore({ load: () => okAsync([record]), save });
 	const sync = createProfileSync({
 		store,
@@ -110,7 +124,7 @@ test("throttles pending flushes to the configured interval", async () => {
 });
 
 test("flushes pending changes on dispose", async () => {
-	const save = vi.fn(() => okAsync<ViewerRecord[], StorageError>([]));
+	const save = vi.fn(() => okAsync<ViewerRecord[], Failure>([]));
 	const store = new ViewerStore({ load: () => okAsync([record]), save });
 	const sync = createProfileSync({
 		store,

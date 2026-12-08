@@ -9,6 +9,7 @@ import { assertAssets } from "#lib/assets/check.ts";
 import { logger } from "#lib/logger.ts";
 import { loadServerConfig } from "#lib/server/config.js";
 import { reportServerError } from "#lib/server/error-report.js";
+import { toHttpError } from "#lib/server/failure-http.js";
 import {
 	decideWriterSession,
 	OVERLAY_SESSION_COOKIE,
@@ -44,7 +45,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	});
 
 	if (decision.kind === "invalid-token") {
-		return new Response("Invalid overlay token", { status: 401 });
+		throw toHttpError({ code: "auth.invalid-token" });
 	}
 
 	if (decision.kind === "exchange") {
@@ -79,4 +80,5 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 export const handleError: HandleServerError = (input) => {
 	reportServerError(input, logger, import.meta.env.DEV);
+	return { code: "internal.unexpected" };
 };

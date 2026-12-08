@@ -1,21 +1,14 @@
 import type { ResultAsync } from "neverthrow";
 import type { ViewerData, ViewerRecord } from "#lib/domain/viewer-record.js";
+import type { Failure } from "#lib/failure.js";
 
 export type { ProfileSyncStore } from "#lib/domain/profile-sync-store.js";
-
-export interface StorageError {
-	operation: "load" | "save";
-	cause: unknown;
-}
-
-export function toStorageError(operation: StorageError["operation"]) {
-	return (cause: unknown): StorageError => ({ operation, cause });
-}
+export type { Failure } from "#lib/failure.js";
 
 export interface ViewerTransport {
-	load(): ResultAsync<ViewerRecord[], StorageError>;
+	load(): ResultAsync<ViewerRecord[], Failure>;
 	save(
 		viewers: readonly ViewerData[],
 		writeId: string,
-	): ResultAsync<ViewerRecord[], StorageError>;
+	): ResultAsync<ViewerRecord[], Failure>;
 }

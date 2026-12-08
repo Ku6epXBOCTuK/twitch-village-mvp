@@ -1,4 +1,5 @@
 import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
+import { err, ok, type Result } from "neverthrow";
 import * as v from "valibot";
 import {
 	mergeViewerData,
@@ -8,6 +9,12 @@ import {
 } from "#lib/domain/viewer-record.js";
 import { viewerStateSchema } from "#lib/domain/viewer-state.js";
 import type { ViewersRepo } from "#lib/domain/viewers-repo.js";
+import {
+	type Failure,
+	type StorageOperation,
+	storageInvalid,
+	storageUnavailable,
+} from "#lib/failure.js";
 import { describeError, logger } from "#lib/logger.js";
 
 export const PROFILE_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
@@ -95,36 +102,43 @@ export class SqliteViewersRepo implements ViewersRepo {
 		private readonly channel: string,
 	) {}
 
-	load(): ViewerRecord[] {
-		const rows = this.db
-			.prepare(
-				`SELECT ${SELECT_COLUMNS} FROM viewers WHERE channel = ? AND deleted_at IS NULL`,
-			)
-			.all(this.channel) as Row[];
-		return rows.map(decode);
+	load(): Result<ViewerRecord[], Failure> {
+		return this.attempt("load", () => this.loadRecords());
 	}
 
-	get(userId: string): ViewerRecord | null {
-		const row = this.db
-			.prepare(
-				`SELECT ${SELECT_COLUMNS} FROM viewers
-				WHERE channel = ? AND user_id = ? AND deleted_at IS NULL`,
-			)
-			.get(this.channel, userId) as Row | undefined;
-		return row ? decode(row) : null;
+	get(userId: string): Result<ViewerRecord | null, Failure> {
+		return this.attempt("load", () => {
+			const row = this.db
+				.prepare(
+					`SELECT ${SELECT_COLUMNS} FROM viewers
+					WHERE channel = ? AND user_id = ? AND deleted_at IS NULL`,
+				)
+				.get(this.channel, userId) as Row | undefined;
+			return row ? decode(row) : null;
+		});
 	}
 
 	upsert(
 		records: ViewerData[],
 		writeId: string = crypto.randomUUID(),
-	): ViewerRecord[] {
-		const data = records.map((record) => v.parse(viewerDataSchema, record));
+	): Result<ViewerRecord[], Failure> {
+		const data: ViewerData[] = [];
+		for (const record of records) {
+			const parsed = v.safeParse(viewerDataSchema, record);
+			if (!parsed.success) return err(storageInvalid("save"));
+			data.push(parsed.output);
+		}
 		if (data.length === 0) return this.load();
 
-		const seen = this.db
-			.prepare("SELECT 1 FROM viewer_writes WHERE channel = ? AND write_id = ?")
-			.get(this.channel, writeId);
-		if (seen) return this.load();
+		const seen = this.attempt("load", () =>
+			this.db
+				.prepare(
+					"SELECT 1 FROM viewer_writes WHERE channel = ? AND write_id = ?",
+				)
+				.get(this.channel, writeId),
+		);
+		if (seen.isErr()) return err(seen.error);
+		if (seen.value) return this.load();
 
 		const seed = this.db.prepare(`
 			INSERT INTO viewer_revisions (channel, revision)
@@ -155,41 +169,67 @@ export class SqliteViewersRepo implements ViewersRepo {
 			"INSERT INTO viewer_writes (channel, write_id, expires_at) VALUES (?, ?, ?)",
 		);
 
-		this.db.exec("BEGIN IMMEDIATE");
+		return this.attempt("save", () => {
+			this.db.exec("BEGIN IMMEDIATE");
+			try {
+				seed.run(this.channel, this.channel);
+				const row = advance.get(data.length, this.channel) as {
+					revision: SQLOutputValue;
+				};
+				const base = Number(row.revision) - data.length;
+				const now = Date.now();
+				data.forEach((incoming, index) => {
+					const storedRow = current.get(this.channel, incoming.userId) as
+						| Row
+						| undefined;
+					if (storedRow && storedRow.deleted_at !== null) return;
+					const merged = mergeViewerData(
+						storedRow ? decode(storedRow) : undefined,
+						incoming,
+					);
+					insert.run(
+						this.channel,
+						merged.userId,
+						merged.user,
+						merged.login,
+						merged.lastSeen,
+						merged.bot ? 1 : 0,
+						merged.state === undefined ? null : JSON.stringify(merged.state),
+						base + index + 1,
+					);
+				});
+				forget.run(now);
+				remember.run(this.channel, writeId, now + WRITE_ID_RETENTION_MS);
+				this.db.exec("COMMIT");
+			} catch (error) {
+				this.db.exec("ROLLBACK");
+				throw error;
+			}
+			return this.loadRecords();
+		});
+	}
+
+	private attempt<T>(
+		operation: StorageOperation,
+		run: () => T,
+	): Result<T, Failure> {
 		try {
-			seed.run(this.channel, this.channel);
-			const row = advance.get(data.length, this.channel) as {
-				revision: SQLOutputValue;
-			};
-			const base = Number(row.revision) - data.length;
-			const now = Date.now();
-			data.forEach((incoming, index) => {
-				const storedRow = current.get(this.channel, incoming.userId) as
-					| Row
-					| undefined;
-				if (storedRow && storedRow.deleted_at !== null) return;
-				const merged = mergeViewerData(
-					storedRow ? decode(storedRow) : undefined,
-					incoming,
-				);
-				insert.run(
-					this.channel,
-					merged.userId,
-					merged.user,
-					merged.login,
-					merged.lastSeen,
-					merged.bot ? 1 : 0,
-					merged.state === undefined ? null : JSON.stringify(merged.state),
-					base + index + 1,
-				);
+			return ok(run());
+		} catch (cause) {
+			logger.error("[viewers] storage operation failed", {
+				operation,
+				...describeError(cause),
 			});
-			forget.run(now);
-			remember.run(this.channel, writeId, now + WRITE_ID_RETENTION_MS);
-			this.db.exec("COMMIT");
-		} catch (error) {
-			this.db.exec("ROLLBACK");
-			throw error;
+			return err(storageUnavailable(operation));
 		}
-		return this.load();
+	}
+
+	private loadRecords(): ViewerRecord[] {
+		const rows = this.db
+			.prepare(
+				`SELECT ${SELECT_COLUMNS} FROM viewers WHERE channel = ? AND deleted_at IS NULL`,
+			)
+			.all(this.channel) as Row[];
+		return rows.map(decode);
 	}
 }

@@ -1,3 +1,4 @@
+import { invariant } from "#lib/invariant.js";
 import type { AnimalKind } from "./animals.js";
 import {
 	MAP_HEIGHT_PX,
@@ -28,7 +29,7 @@ type SpawnPort = WorldPort & RngPort & SettingsPort & LevelPort;
 
 function randomWalkStart(ctx: SpawnPort, extent: number) {
 	const home = ctx.level.home;
-	if (!home) throw new Error("No home available");
+	invariant(home, "No home available");
 	const angle = ctx.rng.next() * Math.PI * 2;
 	const radius = SPAWN_RADIUS * Math.sqrt(ctx.rng.next());
 	const margin = extent / 2 + WALK_EDGE_MARGIN;

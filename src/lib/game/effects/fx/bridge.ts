@@ -7,6 +7,7 @@ import {
 	Sprite,
 	Texture,
 } from "pixi.js";
+import { invariant } from "#lib/invariant.js";
 import type { Position } from "../../sim/types.js";
 import type { FxModule, FxParams } from "./types.js";
 
@@ -35,7 +36,7 @@ export function createBakedFxSprite(
 
 	const canvas = DOMAdapter.get().createCanvas(columns * w, rows * h);
 	const context = canvas.getContext("2d");
-	if (!context) throw new Error("[pixelfx] 2D canvas context is unavailable");
+	invariant(context, "[pixelfx] 2D canvas context is unavailable");
 	context.imageSmoothingEnabled = false;
 	const imageData = context.createImageData(w, h);
 	const pixels = new Uint8Array(w * h * 4);
@@ -108,7 +109,7 @@ function createLiveFxSprite(module: FxModule, params: FxParams): FxSprite {
 	const pixels = new Uint8Array(w * h * 4);
 	const canvas = DOMAdapter.get().createCanvas(w, h);
 	const context = canvas.getContext("2d");
-	if (!context) throw new Error("[pixelfx] 2D canvas context is unavailable");
+	invariant(context, "[pixelfx] 2D canvas context is unavailable");
 	const imageData = context.createImageData(w, h);
 	const source = new CanvasSource({
 		resource: canvas,

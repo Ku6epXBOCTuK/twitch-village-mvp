@@ -3,7 +3,7 @@ import { Container } from "pixi.js";
 import { describe, expect, test, vi } from "vitest";
 import type { ChatPort } from "#lib/domain/chat-command.js";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
-import type { StorageError } from "#lib/features/persistence/port.js";
+import type { Failure } from "#lib/failure.js";
 import {
 	createGameSession,
 	type GameSessionDeps,
@@ -32,8 +32,8 @@ function makeDeps(overrides: Partial<GameSessionDeps> = {}): GameSessionDeps {
 		canvas: {} as HTMLCanvasElement,
 		settings: defaultSettings(),
 		profileStorage: {
-			load: () => okAsync<ViewerRecord[], StorageError>([]),
-			save: () => okAsync<ViewerRecord[], StorageError>([]),
+			load: () => okAsync<ViewerRecord[], Failure>([]),
+			save: () => okAsync<ViewerRecord[], Failure>([]),
 		},
 		createApp: async () => fakeApp().app,
 		loadAssets: async () => makeGameAssets(),
@@ -107,14 +107,14 @@ describe("game session", () => {
 
 	test("a disposed session saves pending profiles after bootstrap abort", async () => {
 		const { app } = fakeApp();
-		const save = vi.fn(() => okAsync<ViewerRecord[], StorageError>([]));
+		const save = vi.fn(() => okAsync<ViewerRecord[], Failure>([]));
 		const controller = new AbortController();
 		let chat: ChatPort | undefined;
 		const session = await createGameSession(
 			makeDeps({
 				createApp: async () => app,
 				profileStorage: {
-					load: () => okAsync<ViewerRecord[], StorageError>([]),
+					load: () => okAsync<ViewerRecord[], Failure>([]),
 					save,
 				},
 				connectChat: (connected) => {

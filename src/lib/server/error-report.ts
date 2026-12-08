@@ -30,6 +30,14 @@ function statusOf(error: unknown): number {
 	return typeof status === "number" ? status : 500;
 }
 
+function codeOf(error: unknown): string | undefined {
+	if (typeof error !== "object" || error === null) return undefined;
+	const body = Reflect.get(error, "body");
+	if (typeof body !== "object" || body === null) return undefined;
+	const code = Reflect.get(body, "code");
+	return typeof code === "string" ? code : undefined;
+}
+
 function fingerprintOf(error: unknown): string | undefined {
 	const text =
 		error instanceof Error
@@ -67,6 +75,8 @@ export function reportServerError(
 		method: METHODS.has(method) ? method : "OTHER",
 		...describeError(input.error, verbose),
 	};
+	const code = codeOf(input.error);
+	if (code) context.code = code;
 	const fingerprint = fingerprintOf(input.error);
 	if (fingerprint) context.fingerprint = fingerprint;
 	log.error("[server] unexpected error", context);

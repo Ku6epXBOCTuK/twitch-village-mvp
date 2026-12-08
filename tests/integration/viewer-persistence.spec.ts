@@ -1,10 +1,7 @@
 import { errAsync, okAsync, ResultAsync } from "neverthrow";
 import { expect, test, vi } from "vitest";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
-import {
-	type StorageError,
-	toStorageError,
-} from "#lib/features/persistence/port.js";
+import { type Failure, storageUnavailable } from "#lib/failure.js";
 import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
 import { createViewportController } from "#lib/game/runtime/context.js";
 import { VIEWER_TIMEOUT_MS } from "#lib/game/sim/config.js";
@@ -30,20 +27,14 @@ const storedViewer = (overrides: Partial<ViewerRecord> = {}): ViewerRecord => ({
 	...overrides,
 });
 
-const loadError: StorageError = {
-	operation: "load",
-	cause: new Error("offline"),
-};
-const saveError: StorageError = {
-	operation: "save",
-	cause: new Error("offline"),
-};
+const loadFailure: Failure = storageUnavailable("load");
+const saveFailure: Failure = storageUnavailable("save");
 
 function createGame(
 	options: {
 		load?: Promise<ViewerRecord[]>;
-		loadFn?: () => ResultAsync<ViewerRecord[], StorageError>;
-		saveFn?: () => ResultAsync<ViewerRecord[], StorageError>;
+		loadFn?: () => ResultAsync<ViewerRecord[], Failure>;
+		saveFn?: () => ResultAsync<ViewerRecord[], Failure>;
 	} = {},
 ) {
 	const saved: ViewerRecord[][] = [];
@@ -53,13 +44,13 @@ function createGame(
 			(() =>
 				ResultAsync.fromPromise(
 					options.load ?? Promise.resolve([]),
-					toStorageError("load"),
+					() => loadFailure,
 				)),
 		save: (viewers) => {
 			saved.push([...viewers]);
 			return (
 				options.saveFn?.() ??
-				okAsync<ViewerRecord[], StorageError>(
+				okAsync<ViewerRecord[], Failure>(
 					viewers.map((viewer) => ({ ...viewer, revision: 1 })),
 				)
 			);
@@ -183,10 +174,10 @@ test("a failed first load is retried and restores stored viewers", async () => {
 	const load = vi
 		.fn()
 		.mockImplementationOnce(() =>
-			errAsync<ViewerRecord[], StorageError>(loadError),
+			errAsync<ViewerRecord[], Failure>(loadFailure),
 		)
 		.mockImplementationOnce(() =>
-			okAsync<ViewerRecord[], StorageError>([storedViewer()]),
+			okAsync<ViewerRecord[], Failure>([storedViewer()]),
 		);
 	const { game, sync } = createGame({ loadFn: load });
 	await flush();
@@ -205,9 +196,9 @@ test("a failed save keeps the pending change and writes it after recovery", asyn
 	const save = vi
 		.fn()
 		.mockImplementationOnce(() =>
-			errAsync<ViewerRecord[], StorageError>(saveError),
+			errAsync<ViewerRecord[], Failure>(saveFailure),
 		)
-		.mockImplementation(() => okAsync<ViewerRecord[], StorageError>([]));
+		.mockImplementation(() => okAsync<ViewerRecord[], Failure>([]));
 	const { game, sync, saved } = createGame({ saveFn: () => save() });
 
 	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });

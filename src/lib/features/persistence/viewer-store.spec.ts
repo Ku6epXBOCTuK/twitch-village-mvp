@@ -1,7 +1,7 @@
 import { errAsync, okAsync, ResultAsync } from "neverthrow";
 import { describe, expect, it, vi } from "vitest";
 import type { ViewerData, ViewerRecord } from "#lib/domain/viewer-record.js";
-import { type StorageError, toStorageError } from "./port.js";
+import { type Failure, storageUnavailable } from "#lib/failure.js";
 import { ViewerStore } from "./viewer-store.js";
 
 const data: ViewerData = {
@@ -13,13 +13,10 @@ const data: ViewerData = {
 
 const record: ViewerRecord = { ...data, revision: 1 };
 
-const storageError: StorageError = {
-	operation: "load",
-	cause: new Error("offline"),
-};
+const loadFailure: Failure = storageUnavailable("load");
 
 const ok = (records: ViewerRecord[] = []) =>
-	okAsync<ViewerRecord[], StorageError>(records);
+	okAsync<ViewerRecord[], Failure>(records);
 
 describe("ViewerStore", () => {
 	it("does not write before the initial load finished", async () => {
@@ -29,7 +26,7 @@ describe("ViewerStore", () => {
 				new Promise<ViewerRecord[]>((resolve) => {
 					release = resolve;
 				}),
-				() => storageError,
+				() => loadFailure,
 			),
 		);
 		const save = vi.fn(() => ok());
@@ -61,7 +58,7 @@ describe("ViewerStore", () => {
 		let attempt = 0;
 		const load = vi.fn(() =>
 			attempt++ === 0
-				? errAsync<ViewerRecord[], StorageError>(storageError)
+				? errAsync<ViewerRecord[], Failure>(loadFailure)
 				: ok([record]),
 		);
 		const store = new ViewerStore({ load, save: vi.fn(() => ok()) });
@@ -133,10 +130,7 @@ describe("ViewerStore", () => {
 		const save = vi
 			.fn()
 			.mockImplementationOnce(() =>
-				errAsync<ViewerRecord[], StorageError>({
-					operation: "save",
-					cause: new Error("offline"),
-				}),
+				errAsync<ViewerRecord[], Failure>(storageUnavailable("save")),
 			)
 			.mockImplementation(() => ok());
 		const store = new ViewerStore({ load: () => ok(), save });
@@ -156,7 +150,7 @@ describe("ViewerStore", () => {
 				new Promise<ViewerRecord[]>((resolve) =>
 					setTimeout(() => resolve([]), 0),
 				),
-				toStorageError("save"),
+				() => storageUnavailable("save"),
 			),
 		);
 		const store = new ViewerStore({ load: () => ok(), save });

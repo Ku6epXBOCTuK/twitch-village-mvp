@@ -5,14 +5,10 @@ import {
 	type ViewerRecord,
 	viewerRecordContentKey,
 } from "#lib/domain/viewer-record.js";
-import type {
-	ProfileSyncStore,
-	StorageError,
-	ViewerTransport,
-} from "./port.js";
+import type { Failure, ProfileSyncStore, ViewerTransport } from "./port.js";
 
 export class ViewerStore implements ProfileSyncStore {
-	private loading: ResultAsync<ViewerRecord[], StorageError> | null = null;
+	private loading: ResultAsync<ViewerRecord[], Failure> | null = null;
 	private readonly stored = new Map<string, ViewerRecord>();
 	private readonly pending = new Map<string, ViewerData>();
 	private writeId: string | null = null;
@@ -22,7 +18,7 @@ export class ViewerStore implements ProfileSyncStore {
 		private readonly newWriteId: () => string = () => crypto.randomUUID(),
 	) {}
 
-	load(): ResultAsync<ViewerRecord[], StorageError> {
+	load(): ResultAsync<ViewerRecord[], Failure> {
 		this.loading ??= this.fetch().orTee(() => {
 			this.loading = null;
 		});
@@ -57,7 +53,7 @@ export class ViewerStore implements ProfileSyncStore {
 		return this.pending.size > 0;
 	}
 
-	flush(): ResultAsync<void, StorageError> {
+	flush(): ResultAsync<void, Failure> {
 		if (!this.hasPending()) return okAsync(undefined);
 		const batch = [...this.pending.values()];
 		const writeId = (this.writeId ??= this.newWriteId());
@@ -74,7 +70,7 @@ export class ViewerStore implements ProfileSyncStore {
 			});
 	}
 
-	private fetch(): ResultAsync<ViewerRecord[], StorageError> {
+	private fetch(): ResultAsync<ViewerRecord[], Failure> {
 		return this.storage.load().map((records) => {
 			this.applySnapshot(records);
 			return records;

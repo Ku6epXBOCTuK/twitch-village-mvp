@@ -1,3 +1,4 @@
+import { ok } from "neverthrow";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -33,6 +34,7 @@ describe("viewersSave writer guard", () => {
 	beforeEach(() => {
 		state.locals.canWriteViewers = false;
 		state.locals.viewersRepo.upsert.mockClear();
+		state.locals.viewersRepo.upsert.mockReturnValue(ok([]));
 	});
 
 	it("does not change profiles without permission", async () => {

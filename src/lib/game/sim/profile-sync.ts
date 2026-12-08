@@ -1,6 +1,8 @@
 import type { ProfileSyncStore } from "#lib/domain/profile-sync-store.js";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
-import { describeError, logger } from "#lib/logger.js";
+import type { Failure } from "#lib/failure.js";
+import { isRetryable } from "#lib/failure.js";
+import { logger } from "#lib/logger.js";
 
 const RETRY_DELAYS_MS = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000] as const;
 export const DEFAULT_PROFILE_FLUSH_INTERVAL_MS = 5 * 60 * 1000;
@@ -9,6 +11,7 @@ export interface ProfileSyncDeps {
 	store: ProfileSyncStore;
 	spawn: (records: readonly ViewerRecord[]) => void;
 	onLoaded?: (records: readonly ViewerRecord[]) => void;
+	onFailure?: (failure: Failure) => void;
 	snapshot?: () => void;
 	flushIntervalMs?: number;
 }
@@ -25,6 +28,7 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 	let pending = false;
 	let loaded = false;
 	let disposed = false;
+	let stopped = false;
 	let retryIndex = 0;
 	let retryIn = 0;
 	let flushCooldownMs = 0;
@@ -41,8 +45,21 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 		loaded = false;
 	};
 
+	const fail = (failure: Failure, message: string) => {
+		logger.error(message, { code: failure.code });
+		if (isRetryable(failure)) {
+			scheduleRetry();
+			return;
+		}
+		stopped = true;
+		pending = false;
+		rerun = false;
+		retryIn = 0;
+		deps.onFailure?.(failure);
+	};
+
 	const run = async (): Promise<void> => {
-		if (disposed) return;
+		if (disposed || stopped) return;
 		if (running) {
 			rerun = true;
 			return;
@@ -50,76 +67,65 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 		running = true;
 		try {
 			const result = await deps.store.load();
-			if (disposed) return;
+			if (disposed || stopped) return;
 
 			if (result.isErr()) {
-				logger.error(
-					"[profiles] failed to load profiles",
-					describeError(result.error.cause),
-				);
-				scheduleRetry();
-			} else {
-				retryIndex = 0;
-				retryIn = 0;
-				deps.spawn(result.value);
-				loaded = true;
-				deps.onLoaded?.(result.value);
+				fail(result.error, "[profiles] failed to load profiles");
+				return;
+			}
+			retryIndex = 0;
+			retryIn = 0;
+			deps.spawn(result.value);
+			loaded = true;
+			deps.onLoaded?.(result.value);
 
-				if (deps.store.hasPending()) {
-					const saved = await deps.store.flush();
-					if (disposed) return;
+			if (deps.store.hasPending()) {
+				const saved = await deps.store.flush();
+				if (disposed || stopped) return;
 
-					if (saved.isErr()) {
-						logger.error(
-							"[profiles] failed to save profiles",
-							describeError(saved.error.cause),
-						);
-						scheduleRetry();
-					} else {
-						flushCooldownMs = flushIntervalMs;
-						if (!deps.store.hasPending()) pending = false;
-					}
-				} else {
-					pending = false;
+				if (saved.isErr()) {
+					fail(saved.error, "[profiles] failed to save profiles");
+					return;
 				}
+				flushCooldownMs = flushIntervalMs;
+				if (!deps.store.hasPending()) pending = false;
+			} else {
+				pending = false;
 			}
 		} finally {
 			running = false;
 		}
 
-		if (rerun && !disposed) {
+		if (rerun && !disposed && !stopped) {
 			rerun = false;
 			void run();
 		}
 	};
 
 	const stop = () => {
-		const shouldFlush = !disposed && deps.store.hasPending();
+		const shouldFlush = !disposed && !stopped && deps.store.hasPending();
 		disposed = true;
 		pending = false;
 		rerun = false;
 		retryIn = 0;
 		if (shouldFlush) {
-			void deps.store
-				.flush()
-				.mapErr((error) =>
-					logger.error(
-						"[profiles] failed to save profiles on dispose",
-						describeError(error.cause),
-					),
-				);
+			void deps.store.flush().mapErr((failure) =>
+				logger.error("[profiles] failed to save profiles on dispose", {
+					code: failure.code,
+				}),
+			);
 		}
 	};
 
 	return {
 		start() {
-			if (disposed) return;
+			if (disposed || stopped) return;
 			pending = true;
 			void run();
 		},
 
 		tick(dt) {
-			if (disposed) return;
+			if (disposed || stopped) return;
 			if (loaded) deps.snapshot?.();
 			if (deps.store.hasPending()) pending = true;
 

@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ViewersRepo } from "#lib/domain/viewers-repo.js";
 import type { ServerConfig } from "./config.js";
 import { createServerContext } from "./context.js";
 
@@ -16,6 +17,12 @@ const config = (name: string, channel = "c1"): ServerConfig => ({
 	channel,
 	writerAccess: local,
 });
+
+const read = (repo: ViewersRepo, userId: string) => {
+	const result = repo.get(userId);
+	if (result.isErr()) throw result.error;
+	return result.value;
+};
 
 describe("createServerContext", () => {
 	afterEach(() => {
@@ -40,7 +47,7 @@ describe("createServerContext", () => {
 			WRITE,
 		);
 
-		expect(second.get("u1")).toEqual(
+		expect(read(second, "u1")).toEqual(
 			expect.objectContaining({ user: "alice" }),
 		);
 	});
@@ -81,7 +88,7 @@ describe("createServerContext", () => {
 			channel,
 			writerAccess: local,
 		});
-		expect(context.viewers().get("old")).toEqual(
+		expect(read(context.viewers(), "old")).toEqual(
 			expect.objectContaining({ userId: "old" }),
 		);
 	});
@@ -138,17 +145,17 @@ describe("createServerContext", () => {
 		});
 		context.purgeStaleViewers(now);
 
-		expect(context.viewers().get("fresh")).toEqual(
+		expect(read(context.viewers(), "fresh")).toEqual(
 			expect.objectContaining({ userId: "fresh" }),
 		);
-		expect(context.viewers().get("old")).toBeNull();
+		expect(read(context.viewers(), "old")).toBeNull();
 
 		using otherAfter = createServerContext({
 			dbPath: path,
 			channel: "c2",
 			writerAccess: local,
 		});
-		expect(otherAfter.viewers().get("other-old")).toEqual(
+		expect(read(otherAfter.viewers(), "other-old")).toEqual(
 			expect.objectContaining({ userId: "other-old" }),
 		);
 	});
@@ -180,7 +187,7 @@ describe("createServerContext", () => {
 			writerAccess: local,
 		});
 		context.purgeStaleViewers(now);
-		expect(context.viewers().get("old")).toBeNull();
+		expect(read(context.viewers(), "old")).toBeNull();
 
 		context.compactViewers(now + 1);
 		const db = new DatabaseSync(path);
