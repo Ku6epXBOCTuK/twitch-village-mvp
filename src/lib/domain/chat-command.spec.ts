@@ -3,9 +3,10 @@ import type { ViewerCommands } from "./chat-command.js";
 import {
 	applyViewerCommand,
 	BOT_LIMIT,
-	CHAT_COMMANDS,
+	CHAT_COMMAND_IDS,
+	COMMANDS,
 	matchChatCommand,
-	resolveViewerCommand,
+	resolveCommand,
 } from "./chat-command.js";
 import type { ChatMessage } from "./viewer.js";
 import { WORK_KINDS, WORKS } from "./work.js";
@@ -32,10 +33,18 @@ function message(text: string): ChatMessage {
 }
 
 describe("chat command catalog", () => {
+	it("matches every declared name to its own command", () => {
+		for (const id of CHAT_COMMAND_IDS) {
+			for (const name of COMMANDS[id].names) {
+				expect(matchChatCommand(name)?.id, name).toBe(id);
+			}
+		}
+	});
+
 	it("matches English and Russian job names and aliases", () => {
 		for (const text of ["!CHOP", "!рубить", "!fish", "!рыбалка"]) {
 			const matched = matchChatCommand(text);
-			expect(matched?.command.id).toBe(
+			expect(matched?.id).toBe(
 				text === "!рыбалка" || text === "!fish" ? "fish" : "chop",
 			);
 		}
@@ -48,52 +57,47 @@ describe("chat command catalog", () => {
 
 	it("matches donor management commands with a login argument", () => {
 		const matched = matchChatCommand("!donor add Alice");
-		expect(matched?.command.id).toBe("donor-add");
+		expect(matched?.id).toBe("donor-add");
 		expect(matched?.argument).toBe("Alice");
-		expect(matchChatCommand("!донор удалить BOB")?.command.id).toBe(
-			"donor-remove",
-		);
+		expect(matchChatCommand("!донор удалить BOB")?.id).toBe("donor-remove");
 	});
 
 	it("declares access and cooldown policies", () => {
-		const find = (id: string) => CHAT_COMMANDS.find((c) => c.id === id);
-		expect(find("bots")?.access?.modOnly).toBe(true);
-		expect(find("me")?.access).toEqual({
+		expect(COMMANDS.bots.access?.modOnly).toBe(true);
+		expect(COMMANDS.me.access).toMatchObject({
 			donorOnly: true,
-			cooldownId: "me:user",
+			cooldown: {
+				id: "me:user",
+				policy: { scope: "user", exemptMods: true },
+			},
 		});
-		expect(find("react")?.access?.cooldownId).toBe("react:user");
-		expect(find("donor-add")?.access).toEqual({ modOnly: true });
-		expect(find("donor-remove")?.access).toEqual({ modOnly: true });
+		expect(COMMANDS.react.access?.cooldown?.id).toBe("react:user");
+		expect(COMMANDS["donor-add"].access).toEqual({ modOnly: true });
+		expect(COMMANDS["donor-remove"].access).toEqual({ modOnly: true });
 	});
 
 	it("resolves viewer commands into typed events", () => {
-		expect(resolveViewerCommand(CHAT_COMMANDS[0], "3")).toEqual({
-			kind: "bots",
-			count: 3,
-		});
-		expect(resolveViewerCommand(CHAT_COMMANDS[0], "")).toEqual({
-			kind: "bots",
-			count: 5,
-		});
-		expect(
-			resolveViewerCommand(CHAT_COMMANDS[0], String(BOT_LIMIT + 10)),
-		).toEqual({
+		expect(resolveCommand("bots", "3")).toEqual({ kind: "bots", count: 3 });
+		expect(resolveCommand("bots", "")).toEqual({ kind: "bots", count: 5 });
+		expect(resolveCommand("bots", String(BOT_LIMIT + 10))).toEqual({
 			kind: "bots",
 			count: BOT_LIMIT,
 		});
-		const me = CHAT_COMMANDS.find((command) => command.id === "me");
-		expect(me && resolveViewerCommand(me, "")).toEqual({ kind: "me" });
-		const donor = CHAT_COMMANDS.find((c) => c.id === "donor-add");
-		expect(donor && resolveViewerCommand(donor, "alice")).toBeNull();
+		expect(resolveCommand("me", "")).toEqual({ kind: "me" });
+		expect(resolveCommand("donor-add", "alice")).toEqual({
+			kind: "donor-add",
+			login: "alice",
+		});
+		expect(resolveCommand("donor-add", "two words")).toBeNull();
 	});
 
 	it("resolves every job command into a typed job event", () => {
 		for (const kind of WORK_KINDS) {
-			const matched = matchChatCommand(WORKS[kind].name);
-			if (!matched) throw new Error(`No match for ${WORKS[kind].name}`);
-			expect(matched.command.id).toBe(kind);
-			expect(resolveViewerCommand(matched.command, "")).toEqual({
+			const name = WORKS[kind].names[0];
+			const matched = matchChatCommand(name);
+			if (!matched) throw new Error(`No match for ${name}`);
+			expect(matched.id).toBe(kind);
+			expect(resolveCommand(kind, "")).toEqual({
 				kind: "job",
 				work: kind,
 			});
@@ -102,8 +106,7 @@ describe("chat command catalog", () => {
 
 	it("applies viewer commands through the viewer port", () => {
 		const target = commands();
-		const bots = resolveViewerCommand(CHAT_COMMANDS[0], "2");
-		if (bots !== null) applyViewerCommand(target, message("!bots"), bots);
+		applyViewerCommand(target, message("!bots"), { kind: "bots", count: 2 });
 		expect(target.joinViewer).toHaveBeenCalledTimes(2);
 
 		applyViewerCommand(target, message("!me"), { kind: "me" });

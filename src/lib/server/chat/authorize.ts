@@ -1,13 +1,9 @@
 import {
-	type ChatCommandSpec,
+	type ChatCommandId,
+	COMMANDS,
 	matchChatCommand,
 } from "#lib/domain/chat-command.js";
-import {
-	COOLDOWNS,
-	type CommandGate,
-	type CooldownId,
-	isDonorLogin,
-} from "#lib/domain/chat-policy.js";
+import { type CommandGate, isDonorLogin } from "#lib/domain/chat-policy.js";
 import type { DonorLookup } from "#lib/domain/donors.js";
 import type { ChatMessage } from "#lib/domain/viewer.js";
 
@@ -23,7 +19,7 @@ export type AuthorizeDecision =
 	| { readonly kind: "denied"; readonly reason: DenialReason }
 	| {
 			readonly kind: "allowed";
-			readonly command: ChatCommandSpec;
+			readonly id: ChatCommandId;
 			readonly argument: string;
 	  };
 
@@ -34,7 +30,7 @@ export function authorize(
 	const matched = matchChatCommand(message.text);
 	if (!matched) return { kind: "no-command" };
 
-	const access = matched.command.access;
+	const access = COMMANDS[matched.id].access;
 	if (access?.modOnly === true && !message.isMod) {
 		return { kind: "denied", reason: "mod-only" };
 	}
@@ -46,11 +42,11 @@ export function authorize(
 		return { kind: "denied", reason: "donor-only" };
 	}
 
-	const cooldownId: CooldownId | undefined = access?.cooldownId;
-	if (cooldownId !== undefined) {
+	const cooldown = access?.cooldown;
+	if (cooldown !== undefined) {
 		const result = gate.tryAcquire(
-			cooldownId,
-			COOLDOWNS[cooldownId],
+			cooldown.id,
+			cooldown.policy,
 			message.userId,
 			message.isMod,
 		);
@@ -59,7 +55,7 @@ export function authorize(
 
 	return {
 		kind: "allowed",
-		command: matched.command,
+		id: matched.id,
 		argument: matched.argument,
 	};
 }

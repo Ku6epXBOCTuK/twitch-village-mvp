@@ -105,7 +105,7 @@ describe("chat authorization", () => {
 		expect(decision).toMatchObject({
 			kind: "allowed",
 			argument: "3",
-			command: { id: "bots" },
+			id: "bots",
 		});
 	});
 });

@@ -370,8 +370,7 @@ describe("work system", () => {
 		const customKind = "custom" as WorkKind;
 		const works: WorkCatalog = {
 			[customKind]: {
-				name: "!custom",
-				aliases: [],
+				names: ["!custom"],
 				phases: [
 					{ action: "farm", target: "bed", duration: 1, interest: 0 },
 					{ action: "water", target: "bed", duration: 2, interest: 0 },
@@ -411,8 +410,7 @@ describe("work system", () => {
 		const customKind = "bedCycle" as WorkKind;
 		const works: WorkCatalog = {
 			[customKind]: {
-				name: "!bedCycle",
-				aliases: [],
+				names: ["!bedCycle"],
 				phases: [{ action: "farm", target: "bed", duration: 1, interest: 0 }],
 				nextPlace: "bed",
 			},
@@ -663,8 +661,7 @@ describe("work system", () => {
 		const customKind = "customMine" as WorkKind;
 		const works: WorkCatalog = {
 			[customKind]: {
-				name: "!customMine",
-				aliases: [],
+				names: ["!customMine"],
 				phases: [
 					{
 						action: "mine",

@@ -121,8 +121,7 @@ export interface WorkPhase<A extends string = string> {
 }
 
 export interface WorkSpec<A extends string = string> {
-	name: string;
-	aliases: readonly string[];
+	names: readonly string[];
 	phases: readonly WorkPhase<A>[];
 	nextPlace?: PlaceKind;
 }

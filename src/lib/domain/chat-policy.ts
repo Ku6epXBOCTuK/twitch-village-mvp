@@ -22,20 +22,7 @@ export interface CommandGate {
 	): CooldownCheck;
 }
 
-export const COOLDOWNS = {
-	"me:user": {
-		scope: "user",
-		durationMs: 30 * 60_000,
-		exemptMods: true,
-	},
-	"react:user": {
-		scope: "user",
-		durationMs: 3_000,
-		exemptMods: false,
-	},
-} as const satisfies Record<string, CooldownPolicy>;
-
-export type CooldownId = keyof typeof COOLDOWNS;
+export type CooldownId = string;
 
 export function isDonorLogin(donors: DonorLookup, login: string): boolean {
 	return donors.has(login.toLowerCase());

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { CHAT_COMMANDS, type ChatEvent } from "#lib/domain/chat-command.js";
+import type { ChatEvent } from "#lib/domain/chat-command.js";
 import type { DonorRegistry } from "#lib/domain/donors.js";
 import type { ChatMessage } from "#lib/domain/viewer.js";
 import { dispatchChatCommand } from "./dispatch.js";
@@ -22,25 +22,19 @@ const message: ChatMessage = {
 	isMod: true,
 };
 
-function command(id: string) {
-	const spec = CHAT_COMMANDS.find((candidate) => candidate.id === id);
-	if (spec === undefined) throw new Error(`missing command ${id}`);
-	return spec;
-}
-
 describe("chat command dispatch", () => {
 	it("adds and removes donors through the registry", () => {
 		const donors = registry();
 		const publish = vi.fn();
 
-		dispatchChatCommand(command("donor-add"), message, " BOB ", {
+		dispatchChatCommand("donor-add", message, " BOB ", {
 			donors,
 			publish,
 		});
 		expect(donors.has("bob")).toBe(true);
 		expect(donors.add).toHaveBeenCalledWith("bob");
 
-		dispatchChatCommand(command("donor-remove"), message, "BOB", {
+		dispatchChatCommand("donor-remove", message, "BOB", {
 			donors,
 			publish,
 		});
@@ -51,7 +45,7 @@ describe("chat command dispatch", () => {
 
 	it("ignores an invalid donor login", () => {
 		const donors = registry();
-		dispatchChatCommand(command("donor-add"), message, "two words", {
+		dispatchChatCommand("donor-add", message, "two words", {
 			donors,
 			publish: vi.fn(),
 		});
@@ -60,7 +54,7 @@ describe("chat command dispatch", () => {
 
 	it("publishes an authorized viewer command as a typed event", () => {
 		const published: ChatEvent[] = [];
-		dispatchChatCommand(command("me"), message, "", {
+		dispatchChatCommand("me", message, "", {
 			donors: registry(),
 			publish: (event) => published.push(event),
 		});

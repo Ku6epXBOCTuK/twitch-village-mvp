@@ -36,7 +36,7 @@ export function createChatGateway(deps: ChatGatewayDeps): ChatGateway {
 			gate: deps.gate,
 		});
 		if (decision.kind === "allowed") {
-			dispatchChatCommand(decision.command, message, decision.argument, {
+			dispatchChatCommand(decision.id, message, decision.argument, {
 				donors: deps.donors,
 				publish,
 			});

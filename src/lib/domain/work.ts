@@ -1,12 +1,34 @@
 import * as v from "valibot";
 import type { WorkCatalog } from "./catalog.js";
+import type { ChatCommandSpec } from "./chat-command.js";
 
 export const REUSED_ACTION_CLIP = { row: 39, tools: false } as const;
 
+type JobEffect<K extends string> = { readonly kind: "job"; readonly work: K };
+
+export function jobCommand<K extends string, const T extends object>(
+	id: K,
+	data: T & {
+		readonly names: readonly string[];
+		readonly usage: string;
+		readonly aliasUsage: string;
+		readonly description: string;
+	},
+): T & ChatCommandSpec<JobEffect<K>> {
+	return {
+		...data,
+		effectKind: "job",
+		effectSchema: v.object({ kind: v.literal("job"), work: v.literal(id) }),
+		resolve: () => ({ kind: "job", work: id }),
+	};
+}
+
 export const WORKS = {
-	chop: {
-		name: "!chop",
-		aliases: ["!рубить"],
+	chop: jobCommand("chop", {
+		names: ["!chop", "!рубить"],
+		usage: "!chop",
+		aliasUsage: "!рубить",
+		description: "зритель рубит деревья",
 		phases: [
 			{
 				action: "chop",
@@ -17,10 +39,12 @@ export const WORKS = {
 				clip: { row: 33, tools: true },
 			},
 		],
-	},
-	plant: {
-		name: "!plant",
-		aliases: ["!сажать"],
+	}),
+	plant: jobCommand("plant", {
+		names: ["!plant", "!сажать"],
+		usage: "!plant",
+		aliasUsage: "!сажать",
+		description: "зритель сажает растения",
 		nextPlace: "bed",
 		phases: [
 			{
@@ -40,10 +64,12 @@ export const WORKS = {
 				clip: { row: 42, tools: true },
 			},
 		],
-	},
-	mine: {
-		name: "!mine",
-		aliases: ["!шахта", "!добывать", "!долбить"],
+	}),
+	mine: jobCommand("mine", {
+		names: ["!mine", "!шахта", "!добывать", "!долбить"],
+		usage: "!mine",
+		aliasUsage: "!шахта",
+		description: "зритель добывает камни и руду",
 		nextPlace: "quarry",
 		phases: [
 			{
@@ -55,10 +81,12 @@ export const WORKS = {
 				clip: { row: 36, tools: true },
 			},
 		],
-	},
-	fish: {
-		name: "!fish",
-		aliases: ["!рыбалка", "!рыбачить"],
+	}),
+	fish: jobCommand("fish", {
+		names: ["!fish", "!рыбалка", "!рыбачить"],
+		usage: "!fish",
+		aliasUsage: "!рыбалка",
+		description: "зритель ловит рыбу",
 		nextPlace: "fishing_spot",
 		phases: [
 			{
@@ -78,10 +106,12 @@ export const WORKS = {
 				clip: { row: 48, tools: true },
 			},
 		],
-	},
-	cook: {
-		name: "!cook",
-		aliases: ["!готовить", "!жарить"],
+	}),
+	cook: jobCommand("cook", {
+		names: ["!cook", "!готовить", "!жарить"],
+		usage: "!cook",
+		aliasUsage: "!готовить",
+		description: "зритель готовит рыбу",
 		phases: [
 			{
 				action: "cook",
@@ -92,7 +122,7 @@ export const WORKS = {
 				clip: REUSED_ACTION_CLIP,
 			},
 		],
-	},
+	}),
 } as const;
 
 export type WorkKind = keyof typeof WORKS;

@@ -1,10 +1,19 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { COOLDOWNS, type CooldownPolicy } from "#lib/domain/chat-policy.js";
+import { COMMANDS } from "#lib/domain/chat-command.js";
+import type { CooldownPolicy } from "#lib/domain/chat-policy.js";
 import { initDb } from "../db-test-utils.js";
 import { SqliteCommandGate } from "./cooldowns.js";
 
-const POLICY: CooldownPolicy = COOLDOWNS["react:user"];
+function cooldownPolicy(id: string): CooldownPolicy {
+	for (const command of Object.values(COMMANDS)) {
+		const cooldown = command.access?.cooldown;
+		if (cooldown?.id === id) return cooldown.policy;
+	}
+	throw new Error(`missing cooldown ${id}`);
+}
+
+const POLICY = cooldownPolicy("react:user");
 
 let db: DatabaseSync;
 let now: number;
@@ -54,7 +63,7 @@ describe("sqlite command gate", () => {
 
 		expect(gate.tryAcquire("react:user", POLICY, "u1", true).ok).toBe(false);
 		expect(
-			gate.tryAcquire("me:user", COOLDOWNS["me:user"], "u2", true).ok,
+			gate.tryAcquire("me:user", cooldownPolicy("me:user"), "u2", true).ok,
 		).toBe(true);
 	});
 
@@ -66,7 +75,7 @@ describe("sqlite command gate", () => {
 			makeGate("c2").tryAcquire("react:user", POLICY, "u1", false).ok,
 		).toBe(true);
 		expect(
-			gate.tryAcquire("me:user", COOLDOWNS["me:user"], "u1", false).ok,
+			gate.tryAcquire("me:user", cooldownPolicy("me:user"), "u1", false).ok,
 		).toBe(true);
 	});
 });

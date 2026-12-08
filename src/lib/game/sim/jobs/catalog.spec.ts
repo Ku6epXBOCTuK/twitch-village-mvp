@@ -5,7 +5,7 @@ import { WORK_ACTIONS, WORK_KINDS, WORKS } from "#lib/domain/work.js";
 describe("work catalog", () => {
 	it("declares a chat command for every work", () => {
 		for (const kind of WORK_KINDS) {
-			expect(matchChatCommand(WORKS[kind].name)?.command.id).toBe(kind);
+			expect(matchChatCommand(WORKS[kind].names[0])?.id).toBe(kind);
 		}
 	});
 

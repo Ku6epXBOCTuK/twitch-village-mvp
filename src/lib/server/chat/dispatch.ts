@@ -1,9 +1,9 @@
 import {
-	type ChatCommandSpec,
+	type ChatCommandId,
 	type ChatEvent,
-	resolveViewerCommand,
+	resolveCommand,
 } from "#lib/domain/chat-command.js";
-import { type DonorRegistry, parseDonorLogin } from "#lib/domain/donors.js";
+import type { DonorRegistry } from "#lib/domain/donors.js";
 import type { ChatMessage } from "#lib/domain/viewer.js";
 
 export interface ChatCommandDispatchDeps {
@@ -12,21 +12,22 @@ export interface ChatCommandDispatchDeps {
 }
 
 export function dispatchChatCommand(
-	command: ChatCommandSpec,
+	id: ChatCommandId,
 	message: ChatMessage,
 	argument: string,
 	{ donors, publish }: ChatCommandDispatchDeps,
 ): void {
-	if (command.id === "donor-add" || command.id === "donor-remove") {
-		const login = parseDonorLogin(argument);
-		if (login === null) return;
-		if (command.id === "donor-add") donors.add(login);
-		else donors.remove(login);
-		return;
-	}
+	const effect = resolveCommand(id, argument);
+	if (effect === null) return;
 
-	const viewerCommand = resolveViewerCommand(command, argument);
-	if (viewerCommand !== null) {
-		publish({ type: "viewer-command", command: viewerCommand, message });
+	switch (effect.kind) {
+		case "donor-add":
+			donors.add(effect.login);
+			return;
+		case "donor-remove":
+			donors.remove(effect.login);
+			return;
+		default:
+			publish({ type: "viewer-command", command: effect, message });
 	}
 }
