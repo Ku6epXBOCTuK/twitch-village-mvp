@@ -4,12 +4,7 @@ import type { ViewerProfile } from "#lib/domain/viewer.js";
 import type { ViewerData, ViewerRecord } from "#lib/domain/viewer-record.js";
 import { logger } from "#lib/logger.js";
 import { initDb } from "../db-test-utils.js";
-import {
-	compactViewers,
-	PROFILE_RETENTION_MS,
-	purgeViewers,
-	SqliteViewersRepo,
-} from "./sqlite-adapter.js";
+import { PROFILE_RETENTION_MS, SqliteViewersRepo } from "./sqlite-adapter.js";
 
 const NOW = 1_700_000_000_000;
 
@@ -26,9 +21,13 @@ const entry = (data: ViewerProfile): ViewerData => ({ ...data });
 let sequence = 0;
 const writeId = () => `write-${++sequence}`;
 
-const openRepo = (channel = "c1", db = new DatabaseSync(":memory:")) => {
+const openRepo = (
+	channel = "c1",
+	db = new DatabaseSync(":memory:"),
+	now: () => number = () => NOW,
+) => {
 	initDb(db);
-	return { db, repo: new SqliteViewersRepo(db, channel) };
+	return { db, repo: new SqliteViewersRepo(db, channel, now) };
 };
 
 const read = (repo: SqliteViewersRepo, userId: string): ViewerRecord | null => {
@@ -106,7 +105,7 @@ describe("SqliteViewersRepo", () => {
 
 	it("keeps revisions independent per channel", () => {
 		const { db, repo } = openRepo();
-		const other = new SqliteViewersRepo(db, "c2");
+		const other = new SqliteViewersRepo(db, "c2", () => NOW);
 		repo.upsert([entry(profile())], writeId());
 		other.upsert([entry(profile())], writeId());
 
@@ -142,7 +141,7 @@ describe("SqliteViewersRepo", () => {
 
 	it("isolates channels", () => {
 		const { db, repo } = openRepo();
-		const other = new SqliteViewersRepo(db, "c2");
+		const other = new SqliteViewersRepo(db, "c2", () => NOW);
 		repo.upsert([entry(profile({ user: "carol" }))], writeId());
 		other.upsert(
 			[entry(profile({ userId: "u2", user: "dave", login: "dave" }))],
@@ -151,95 +150,80 @@ describe("SqliteViewersRepo", () => {
 
 		expect(read(repo, "u1")?.user).toBe("carol");
 		expect(read(other, "u2")?.user).toBe("dave");
-		expect(loaded(new SqliteViewersRepo(db, "c3"))).toEqual([]);
+		expect(loaded(new SqliteViewersRepo(db, "c3", () => NOW))).toEqual([]);
 	});
 
-	it("archives stale and bot rows without deleting them", () => {
+	it("hides stale and bot profiles in reads", () => {
 		const { db, repo } = openRepo();
-		repo.upsert(
-			[
-				entry(profile()),
-				entry(
-					profile({ userId: "old", lastSeen: NOW - PROFILE_RETENTION_MS - 1 }),
-				),
-				entry(profile({ userId: "bot-1", bot: true })),
-			],
-			writeId(),
+		seedRow(db, "c1", profile());
+		seedRow(
+			db,
+			"c1",
+			profile({ userId: "old", lastSeen: NOW - PROFILE_RETENTION_MS - 1 }),
 		);
-
-		purgeViewers(db, "c1", NOW);
+		seedRow(db, "c1", profile({ userId: "bot-1", bot: true }));
 
 		expect(loaded(repo)).toEqual([expect.objectContaining({ userId: "u1" })]);
-		const archived = db
-			.prepare(
-				"SELECT user_id, deleted_at FROM viewers WHERE deleted_at IS NOT NULL ORDER BY user_id",
-			)
-			.all() as { user_id: string; deleted_at: number }[];
-		expect(archived).toEqual([
-			{ user_id: "bot-1", deleted_at: NOW },
-			{ user_id: "old", deleted_at: NOW },
-		]);
+		expect(read(repo, "old")).toBeNull();
+		expect(read(repo, "bot-1")).toBeNull();
 	});
 
-	it("keeps archived rows archived on later purges", () => {
-		const { db } = openRepo();
-		seedRow(db, "c1", profile({ userId: "old", lastSeen: 1 }));
+	it("applies retention as time passes without a write", () => {
+		const db = new DatabaseSync(":memory:");
+		initDb(db);
+		let now = NOW;
+		const repo = new SqliteViewersRepo(db, "c1", () => now);
+		seedRow(db, "c1", profile());
 
-		purgeViewers(db, "c1", NOW);
-		purgeViewers(db, "c1", NOW + 10_000);
-
-		const row = db
-			.prepare("SELECT deleted_at FROM viewers WHERE user_id = ?")
-			.get("old") as { deleted_at: number };
-		expect(row.deleted_at).toBe(NOW);
+		expect(read(repo, "u1")).not.toBeNull();
+		now = NOW + PROFILE_RETENTION_MS + 1;
+		expect(read(repo, "u1")).toBeNull();
+		expect(loaded(repo)).toEqual([]);
 	});
 
-	it("compacts only archived rows older than the cutoff", () => {
+	it("deletes inactive rows on the next save, scoped to the channel", () => {
 		const { db, repo } = openRepo();
+		seedRow(db, "c1", profile({ userId: "old", lastSeen: 1 }));
+		seedRow(db, "c1", profile({ userId: "fresh" }));
+		seedRow(db, "c2", profile({ userId: "old", lastSeen: 1 }));
+
 		repo.upsert(
-			[entry(profile()), entry(profile({ userId: "old", lastSeen: 1 }))],
-			writeId(),
-		);
-		const other = new SqliteViewersRepo(db, "c2");
-		other.upsert(
-			[
-				entry(
-					profile({
-						userId: "old",
-						user: "other",
-						login: "other",
-						lastSeen: 1,
-					}),
-				),
-			],
+			[entry(profile({ userId: "u2", user: "bob", login: "bob" }))],
 			writeId(),
 		);
 
-		purgeViewers(db, "c1", NOW);
-		purgeViewers(db, "c2", NOW);
-		compactViewers(db, "c1", NOW + 1);
-
-		const remaining = db
+		const rows = db
 			.prepare("SELECT channel, user_id FROM viewers ORDER BY channel, user_id")
 			.all() as { channel: string; user_id: string }[];
-		expect(remaining).toEqual([
-			{ channel: "c1", user_id: "u1" },
+		expect(rows).toEqual([
+			{ channel: "c1", user_id: "fresh" },
+			{ channel: "c1", user_id: "u2" },
 			{ channel: "c2", user_id: "old" },
 		]);
 	});
 
-	it("does not resurrect an archived profile on upsert", () => {
-		const { db, repo } = openRepo();
+	it("ignores stale snapshots without reviving the profile", () => {
+		const db = new DatabaseSync(":memory:");
+		initDb(db);
+		let now = NOW;
+		const repo = new SqliteViewersRepo(db, "c1", () => now);
 		repo.upsert([entry(profile())], writeId());
-		purgeViewers(db, "c1", NOW + PROFILE_RETENTION_MS + 2_000);
-		expect(read(repo, "u1")).toBeNull();
+		expect(read(repo, "u1")?.revision).toBe(1);
 
+		now = NOW + PROFILE_RETENTION_MS + 2_000;
+		expect(read(repo, "u1")).toBeNull();
 		repo.upsert([entry(profile({ user: "carol" }))], writeId());
 		expect(read(repo, "u1")).toBeNull();
-		const row = db
-			.prepare("SELECT deleted_at FROM viewers WHERE user_id = ?")
-			.get("u1") as { deleted_at: number | null };
-		expect(row.deleted_at).not.toBeNull();
+		const rows = db.prepare("SELECT user, updated_at FROM viewers").all() as {
+			user: string;
+			updated_at: number;
+		}[];
+		expect(rows).toEqual([{ user: "alice", updated_at: 1 }]);
+
+		repo.upsert([entry(profile({ user: "dave", lastSeen: now }))], writeId());
+		expect(read(repo, "u1")).toEqual(
+			expect.objectContaining({ user: "dave", revision: 2 }),
+		);
 	});
 
 	it("keeps a profile with an invalid state", () => {

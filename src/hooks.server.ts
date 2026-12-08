@@ -23,7 +23,6 @@ export const init: ServerInit = () => {
 	if (!building)
 		assertAssets(resolve(process.cwd(), dev ? "static" : "build-node/client"));
 	const context = initServerContext(loadServerConfig());
-	context.purgeStaleViewers();
 	if (!building) context.chat.connect();
 };
 

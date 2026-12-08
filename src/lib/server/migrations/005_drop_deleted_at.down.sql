@@ -1,0 +1,1 @@
+ALTER TABLE viewers ADD COLUMN deleted_at INTEGER;

@@ -24,6 +24,7 @@ type Row = Record<string, SQLOutputValue>;
 
 const SELECT_COLUMNS =
 	"user_id, user, login, last_seen, bot, state, updated_at";
+const ACTIVE = "last_seen >= ? AND bot = 0";
 
 function decodeState(raw: string) {
 	let parsed: unknown;
@@ -61,45 +62,11 @@ function decode(row: Row): ViewerRecord {
 	};
 }
 
-export function purgeViewers(
-	db: DatabaseSync,
-	channel: string,
-	now: number = Date.now(),
-): void {
-	const result = db
-		.prepare(`
-			UPDATE viewers
-			SET deleted_at = ?
-			WHERE channel = ?
-				AND deleted_at IS NULL
-				AND last_seen IS NOT NULL
-				AND (last_seen < ? OR bot = 1)
-		`)
-		.run(now, channel, now - PROFILE_RETENTION_MS);
-	if (result.changes === 0) return;
-	logger.info("[viewers] archived profiles", { count: Number(result.changes) });
-}
-
-export function compactViewers(
-	db: DatabaseSync,
-	channel: string,
-	before: number,
-): void {
-	const result = db
-		.prepare(
-			"DELETE FROM viewers WHERE channel = ? AND deleted_at IS NOT NULL AND deleted_at < ?",
-		)
-		.run(channel, before);
-	if (result.changes === 0) return;
-	logger.info("[viewers] compacted profiles", {
-		count: Number(result.changes),
-	});
-}
-
 export class SqliteViewersRepo implements ViewersRepo {
 	constructor(
 		private readonly db: DatabaseSync,
 		private readonly channel: string,
+		private readonly now: () => number = Date.now,
 	) {}
 
 	load(): Result<ViewerRecord[], Failure> {
@@ -111,9 +78,11 @@ export class SqliteViewersRepo implements ViewersRepo {
 			const row = this.db
 				.prepare(
 					`SELECT ${SELECT_COLUMNS} FROM viewers
-					WHERE channel = ? AND user_id = ? AND deleted_at IS NULL`,
+					WHERE channel = ? AND user_id = ? AND ${ACTIVE}`,
 				)
-				.get(this.channel, userId) as Row | undefined;
+				.get(this.channel, userId, this.now() - PROFILE_RETENTION_MS) as
+				| Row
+				| undefined;
 			return row ? decode(row) : null;
 		});
 	}
@@ -140,6 +109,13 @@ export class SqliteViewersRepo implements ViewersRepo {
 		if (seen.isErr()) return err(seen.error);
 		if (seen.value) return this.load();
 
+		const now = this.now();
+		const cutoff = now - PROFILE_RETENTION_MS;
+		const active = data.filter(
+			(record) => !record.bot && record.lastSeen >= cutoff,
+		);
+		if (active.length === 0) return this.load();
+
 		const seed = this.db.prepare(`
 			INSERT INTO viewer_revisions (channel, revision)
 			SELECT ?, COALESCE(MAX(updated_at), 0) FROM viewers WHERE channel = ?
@@ -149,7 +125,7 @@ export class SqliteViewersRepo implements ViewersRepo {
 			"UPDATE viewer_revisions SET revision = revision + ? WHERE channel = ? RETURNING revision",
 		);
 		const current = this.db.prepare(
-			`SELECT ${SELECT_COLUMNS}, deleted_at FROM viewers WHERE channel = ? AND user_id = ?`,
+			`SELECT ${SELECT_COLUMNS} FROM viewers WHERE channel = ? AND user_id = ? AND ${ACTIVE}`,
 		);
 		const insert = this.db.prepare(`
 			INSERT INTO viewers (channel, user_id, user, login, last_seen, bot, state, updated_at)
@@ -162,6 +138,9 @@ export class SqliteViewersRepo implements ViewersRepo {
 				state = excluded.state,
 				updated_at = excluded.updated_at
 		`);
+		const remove = this.db.prepare(
+			`DELETE FROM viewers WHERE channel = ? AND NOT (${ACTIVE})`,
+		);
 		const forget = this.db.prepare(
 			"DELETE FROM viewer_writes WHERE expires_at < ?",
 		);
@@ -172,17 +151,23 @@ export class SqliteViewersRepo implements ViewersRepo {
 		return this.attempt("save", () => {
 			this.db.exec("BEGIN IMMEDIATE");
 			try {
+				const removed = remove.run(this.channel, cutoff);
+				if (removed.changes > 0) {
+					logger.info("[viewers] removed inactive profiles", {
+						count: Number(removed.changes),
+					});
+				}
 				seed.run(this.channel, this.channel);
-				const row = advance.get(data.length, this.channel) as {
+				const row = advance.get(active.length, this.channel) as {
 					revision: SQLOutputValue;
 				};
-				const base = Number(row.revision) - data.length;
-				const now = Date.now();
-				data.forEach((incoming, index) => {
-					const storedRow = current.get(this.channel, incoming.userId) as
-						| Row
-						| undefined;
-					if (storedRow && storedRow.deleted_at !== null) return;
+				const base = Number(row.revision) - active.length;
+				active.forEach((incoming, index) => {
+					const storedRow = current.get(
+						this.channel,
+						incoming.userId,
+						cutoff,
+					) as Row | undefined;
 					const merged = mergeViewerData(
 						storedRow ? decode(storedRow) : undefined,
 						incoming,
@@ -205,7 +190,7 @@ export class SqliteViewersRepo implements ViewersRepo {
 				this.db.exec("ROLLBACK");
 				throw error;
 			}
-			return this.loadRecords();
+			return this.loadRecords(cutoff);
 		});
 	}
 
@@ -224,12 +209,14 @@ export class SqliteViewersRepo implements ViewersRepo {
 		}
 	}
 
-	private loadRecords(): ViewerRecord[] {
+	private loadRecords(
+		cutoff: number = this.now() - PROFILE_RETENTION_MS,
+	): ViewerRecord[] {
 		const rows = this.db
 			.prepare(
-				`SELECT ${SELECT_COLUMNS} FROM viewers WHERE channel = ? AND deleted_at IS NULL`,
+				`SELECT ${SELECT_COLUMNS} FROM viewers WHERE channel = ? AND ${ACTIVE}`,
 			)
-			.all(this.channel) as Row[];
+			.all(this.channel, cutoff) as Row[];
 		return rows.map(decode);
 	}
 }
