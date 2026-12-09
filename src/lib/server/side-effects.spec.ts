@@ -13,6 +13,7 @@ describe("server storage lifecycle", () => {
 		const config = loadServerConfig({
 			TWITCH_CHANNEL: "chan",
 			SQLITE_PATH: path,
+			OVERLAY_TOKEN: undefined,
 		});
 
 		expect(existsSync(path)).toBe(false);
