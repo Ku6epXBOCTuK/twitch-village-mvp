@@ -3,9 +3,9 @@ import {
 	PLACE_SPECS,
 	type PlaceKind,
 } from "#lib/domain/catalog.js";
+import type { TerrainGrid } from "#lib/domain/tiles.js";
 import { MAP_BORDER_PX } from "./config.js";
 import { generatePlaces, type PlaceInstance } from "./places.js";
-import type { TerrainGrid } from "./tiles/types.js";
 import type { Position } from "./types.js";
 
 export {

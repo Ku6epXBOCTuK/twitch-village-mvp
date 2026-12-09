@@ -11,11 +11,10 @@
 	},
 	"type": "module",
 	"scripts": {
-		"dev": "pnpm assets:check && vite dev --mode dev",
-		"dev:logs": "pnpm assets:check && cross-env VITE_LOG_LEVEL=debug vite dev --mode dev",
+		"dev": "vite dev --mode dev",
+		"dev:logs": "cross-env VITE_LOG_LEVEL=debug vite dev --mode dev",
 		"assets:check": "node scripts/check-assets.ts",
 		"build": "vite build",
-		"build:deploy": "pnpm assets:check && vite build",
 		"start": "node --env-file-if-exists=.env build-node",
 		"prepare": "svelte-kit sync || echo ''",
 		"assets:player-tools": "node scripts/export-player-tools.mjs",
@@ -26,7 +25,7 @@
 		"lint:arch": "depcruise src tests --config .dependency-cruiser.cjs",
 		"format": "biome format --write .",
 		"format:check": "biome format .",
-		"post-check": "goh comments && pnpm run format && pnpm run format:check && pnpm run lint && pnpm run check && pnpm run test",
+		"post-check": "goh comments && pnpm run assets:check && pnpm run format && pnpm run format:check && pnpm run lint && pnpm run check && pnpm run test",
 		"test:unit": "vitest",
 		"test": "npm run test:unit -- --run"
 	},

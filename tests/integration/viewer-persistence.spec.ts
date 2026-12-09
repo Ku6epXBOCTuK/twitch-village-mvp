@@ -1,6 +1,11 @@
 import { errAsync, okAsync, ResultAsync } from "neverthrow";
+import * as v from "valibot";
 import { expect, test, vi } from "vitest";
-import type { ViewerRecord } from "#lib/domain/viewer-record.js";
+import {
+	type ViewerRecord,
+	viewerRecordSchema,
+} from "#lib/domain/viewer-record.js";
+import { VIEWER_STATE_VERSION } from "#lib/domain/viewer-state.js";
 import { type Failure, storageUnavailable } from "#lib/failure.js";
 import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
 import { createViewportController } from "#lib/game/runtime/context.js";
@@ -18,14 +23,15 @@ import { makeGameLevel } from "#lib/game/testing.js";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-const storedViewer = (overrides: Partial<ViewerRecord> = {}): ViewerRecord => ({
-	userId: "u1",
-	user: "alice",
-	login: "alice",
-	lastSeen: 1_000_000,
-	revision: 1,
-	...overrides,
-});
+const storedViewer = (overrides: Partial<ViewerRecord> = {}): ViewerRecord =>
+	v.parse(viewerRecordSchema, {
+		userId: "u1",
+		user: "alice",
+		login: "alice",
+		lastSeen: 1_000_000,
+		revision: 1,
+		...overrides,
+	});
 
 const loadFailure: Failure = storageUnavailable("load");
 const saveFailure: Failure = storageUnavailable("save");
@@ -38,6 +44,7 @@ function createGame(
 	} = {},
 ) {
 	const saved: ViewerRecord[][] = [];
+	let revision = 0;
 	const viewerStore = new ViewerStore({
 		load:
 			options.loadFn ??
@@ -47,13 +54,12 @@ function createGame(
 					() => loadFailure,
 				)),
 		save: (viewers) => {
-			saved.push([...viewers]);
-			return (
-				options.saveFn?.() ??
-				okAsync<ViewerRecord[], Failure>(
-					viewers.map((viewer) => ({ ...viewer, revision: 1 })),
-				)
-			);
+			const records = viewers.map((viewer) => {
+				revision += 1;
+				return { ...viewer, revision };
+			});
+			saved.push(records);
+			return options.saveFn?.() ?? okAsync<ViewerRecord[], Failure>(records);
 		},
 	});
 	let now = 1_000_000;
@@ -228,7 +234,7 @@ test("an assigned job is persisted and restored after restart", async () => {
 	expect(saved.at(-1)).toEqual([
 		expect.objectContaining({
 			userId: "u1",
-			state: { version: 1, job: "chop" },
+			state: { version: VIEWER_STATE_VERSION, job: "chop" },
 		}),
 	]);
 
@@ -261,7 +267,7 @@ test("cancelling a job removes it from persisted state", async () => {
 	expect(saved.at(-1)).toEqual([
 		expect.objectContaining({
 			userId: "u1",
-			state: { version: 1 },
+			state: { version: VIEWER_STATE_VERSION },
 		}),
 	]);
 	game.dispose();
@@ -275,7 +281,7 @@ test("a chat message during initial load does not override a stored job", async 
 	});
 	const stored = storedViewer({
 		lastSeen: 1_000_000 - VIEWER_TIMEOUT_MS * 2,
-		state: { version: 1, job: "plant" },
+		state: { version: VIEWER_STATE_VERSION, job: "plant" },
 	});
 	const { game, sync, saved } = createGame({ load });
 
@@ -294,7 +300,7 @@ test("a chat message during initial load does not override a stored job", async 
 	expect(saved).not.toContainEqual([
 		expect.objectContaining({
 			userId: "u1",
-			state: { version: 1 },
+			state: { version: VIEWER_STATE_VERSION },
 		}),
 	]);
 	game.dispose();

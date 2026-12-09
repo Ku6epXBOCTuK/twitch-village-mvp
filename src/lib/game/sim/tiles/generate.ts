@@ -1,3 +1,4 @@
+import type { TerrainGrid, TerrainId } from "#lib/domain/tiles.js";
 import {
 	MAP_BORDER_CELLS,
 	MAP_CONTENT_HEIGHT_CELLS,
@@ -6,7 +7,6 @@ import {
 	MAP_SEED,
 	MAP_WIDTH_CELLS,
 } from "../config.js";
-import type { TerrainGrid, TerrainId } from "./types.js";
 
 export function createRng(seed: number): () => number {
 	let state = seed >>> 0;

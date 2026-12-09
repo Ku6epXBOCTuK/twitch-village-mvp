@@ -1,10 +1,10 @@
-import { ENTITY_BASE_SIZE } from "#lib/domain/catalog.js";
+import { ENTITY_BASE_SIZE } from "#lib/domain/catalog.ts";
 import {
 	PLAYER_ACTION_IDS,
 	type PlayerAction,
 	WORK_ACTIONS,
-} from "#lib/domain/work.js";
-import { ASSETS } from "./manifest.js";
+} from "#lib/domain/work.ts";
+import { ASSETS } from "./manifest.ts";
 
 const COLUMNS = 6;
 

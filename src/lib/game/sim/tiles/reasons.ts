@@ -1,5 +1,5 @@
+import type { TerrainGrid, TileReason } from "#lib/domain/tiles.js";
 import { neighborMask } from "./autotile.js";
-import type { TerrainGrid, TileReason } from "./types.js";
 
 export const TILE_REASON_NOTES: Record<TileReason, string> = {
 	plain: "Нет границы с другим типом: середина террейна.",

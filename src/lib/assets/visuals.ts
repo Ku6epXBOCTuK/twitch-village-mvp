@@ -1,5 +1,5 @@
-import type { PlaceKind } from "#lib/domain/catalog.js";
-import { type AssetPath, PLACE_VISUALS as DATA } from "./manifest.js";
+import type { PlaceKind } from "#lib/domain/catalog.ts";
+import { type AssetPath, PLACE_VISUALS as DATA } from "./manifest.ts";
 
 export interface VisualCrop {
 	readonly path: AssetPath;

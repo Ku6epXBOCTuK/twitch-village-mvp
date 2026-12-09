@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { TerrainGrid, TileReason } from "#lib/domain/tiles.js";
 import { analyzeTerrain, autotile, mapTerrain } from "./autotile.js";
 import { PRESETS } from "./presets.js";
 import { TILE_REASON_NOTES } from "./reasons.js";
-import type { TerrainGrid, TileReason } from "./types.js";
 
 const T: Record<string, TerrainGrid["cells"][number]> = {
 	".": "grass",
