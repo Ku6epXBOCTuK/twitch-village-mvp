@@ -1,9 +1,9 @@
-import type { TerrainGrid, TerrainId } from "#lib/domain/tiles.js";
+import type { BoundaryId, TerrainGrid, TerrainId } from "#lib/domain/tiles.js";
 
 export interface GridPreset {
 	id: string;
 	name: string;
-	boundaryId?: string;
+	boundaryId?: BoundaryId;
 	grid: TerrainGrid;
 }
 
@@ -330,7 +330,7 @@ export const PRESETS: GridPreset[] = [
 	...mixed,
 ];
 
-export const PRESETS_BY_BOUNDARY = new Map<string, GridPreset[]>();
+export const PRESETS_BY_BOUNDARY = new Map<BoundaryId, GridPreset[]>();
 for (const preset of PRESETS) {
 	if (!preset.boundaryId) continue;
 	const list = PRESETS_BY_BOUNDARY.get(preset.boundaryId) ?? [];
