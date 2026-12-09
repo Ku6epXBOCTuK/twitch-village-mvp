@@ -1,4 +1,20 @@
 export {
+	BOUNDARY_IDS,
+	type BoundaryId,
+	type Corner,
+	type Direction,
+	middleTileId,
+	type TerrainGrid,
+	type TerrainId,
+	TILE_SIZE,
+	type TileDef,
+	type TileId,
+	type TileReason,
+	type TileResult,
+	type TileRole,
+	tileId,
+} from "#lib/domain/tiles.js";
+export {
 	ALL_TILES,
 	atlasTilesForBoundary,
 	BOUNDARIES,
@@ -37,19 +53,3 @@ export {
 	PRESETS_BY_BOUNDARY,
 } from "./presets.js";
 export { borderMask, TILE_REASON_NOTES } from "./reasons.js";
-export {
-	BOUNDARY_IDS,
-	type BoundaryId,
-	type Corner,
-	type Direction,
-	middleTileId,
-	type TerrainGrid,
-	type TerrainId,
-	TILE_SIZE,
-	type TileDef,
-	type TileId,
-	type TileReason,
-	type TileResult,
-	type TileRole,
-	tileId,
-} from "./types.js";

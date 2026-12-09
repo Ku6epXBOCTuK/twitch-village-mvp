@@ -1,21 +1,21 @@
-import {
-	BOUNDARIES,
-	type BoundaryDef,
-	EDGE_ROLE,
-	INNER_CORNER_ROLE,
-	OUTER_CORNER_ROLE,
-	TERRAIN_PRIORITY,
-	boundaryFor,
-	middleTile,
-	tileFor,
-} from "./atlas.js";
 import type {
 	Corner,
 	Direction,
 	TerrainGrid,
 	TerrainId,
 	TileResult,
-} from "./types.js";
+} from "#lib/domain/tiles.js";
+import {
+	BOUNDARIES,
+	type BoundaryDef,
+	boundaryFor,
+	EDGE_ROLE,
+	INNER_CORNER_ROLE,
+	middleTile,
+	OUTER_CORNER_ROLE,
+	TERRAIN_PRIORITY,
+	tileFor,
+} from "./atlas.js";
 
 export interface BoundaryAnalysis {
 	boundary: BoundaryDef;

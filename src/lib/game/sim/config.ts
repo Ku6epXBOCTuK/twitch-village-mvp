@@ -1,11 +1,11 @@
 import type { PlaceKind } from "#lib/domain/catalog.js";
+import { TILE_SIZE } from "#lib/domain/tiles.js";
 import {
 	PLAYER_ACTION_IDS,
 	type PlayerAction,
 	WORK_ACTIONS,
 } from "#lib/domain/work.js";
 import type { PlacementArea } from "./tiles/placement.js";
-import { TILE_SIZE } from "./tiles/types.js";
 import type { Position } from "./types.js";
 
 export {

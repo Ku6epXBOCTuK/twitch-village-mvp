@@ -1,5 +1,5 @@
+import { type TerrainGrid, TILE_SIZE } from "#lib/domain/tiles.js";
 import type { Position, Size } from "../types.js";
-import { type TerrainGrid, TILE_SIZE } from "./types.js";
 
 export interface PlacementArea {
 	readonly origin: Position;

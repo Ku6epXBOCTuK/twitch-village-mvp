@@ -1,4 +1,3 @@
-import { invariant } from "#lib/invariant.js";
 import {
 	type BoundaryId,
 	type Corner,
@@ -9,7 +8,8 @@ import {
 	type TileId,
 	type TileRole,
 	tileId,
-} from "./types.js";
+} from "#lib/domain/tiles.js";
+import { invariant } from "#lib/invariant.js";
 
 export interface BoundaryDef {
 	readonly id: BoundaryId;

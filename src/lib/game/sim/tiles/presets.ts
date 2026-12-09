@@ -1,4 +1,4 @@
-import type { TerrainGrid, TerrainId } from "./types.js";
+import type { TerrainGrid, TerrainId } from "#lib/domain/tiles.js";
 
 export interface GridPreset {
 	id: string;

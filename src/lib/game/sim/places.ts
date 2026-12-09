@@ -4,10 +4,10 @@ import {
 	type PlaceKind,
 	type ResourceId,
 } from "#lib/domain/catalog.js";
+import type { TerrainGrid } from "#lib/domain/tiles.js";
 import { PLACE_LAYOUTS } from "./config.js";
 import { createRng } from "./tiles/generate.js";
 import { grid, scatter } from "./tiles/placement.js";
-import type { TerrainGrid } from "./tiles/types.js";
 import type { Position } from "./types.js";
 
 export interface PlaceInstance {

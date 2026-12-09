@@ -4,5 +4,5 @@
 		"strict": true,
 		"types": ["$app/types", "node"]
 	},
-	"include": ["src", "scripts/**/*.ts", "vite.config.ts"]
+	"include": ["src", "scripts/**/*.ts", "tests/**/*.ts", "vite.config.ts"]
 }
