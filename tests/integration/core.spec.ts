@@ -17,12 +17,12 @@ import { createGameCore } from "#lib/game/sim/core.js";
 import { countItem } from "#lib/game/sim/inventory.js";
 import { createLevel, DEFAULT_CAMPFIRE_POSITION } from "#lib/game/sim/level.js";
 import { defaultSettings } from "#lib/game/sim/settings.js";
+import { createLogicSystems } from "#lib/game/sim/systems/index.js";
 import { createDefaultTerrain } from "#lib/game/sim/tiles/index.js";
 import type { Entity } from "#lib/game/sim/types.js";
 import { createViewerCommandService } from "#lib/game/sim/viewer-commands.js";
 import { createViewerRoster } from "#lib/game/sim/viewer-roster.js";
 import { createViewerStateController } from "#lib/game/sim/viewer-state.js";
-import { createLogicSystems } from "#lib/game/systems/index.js";
 import { makeGameAssets } from "#lib/game/testing.js";
 
 function makeLevel() {

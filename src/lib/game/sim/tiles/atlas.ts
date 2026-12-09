@@ -1,128 +1,57 @@
-import { ASSETS, type AssetPath } from "#lib/assets/manifest.js";
 import { invariant } from "#lib/invariant.js";
-import type {
-	Corner,
-	Direction,
-	TerrainId,
-	TileDef,
-	TileRole,
+import {
+	type BoundaryId,
+	type Corner,
+	type Direction,
+	middleTileId,
+	type TerrainId,
+	type TileDef,
+	type TileId,
+	type TileRole,
+	tileId,
 } from "./types.js";
-import { TILE_SIZE } from "./types.js";
-
-type RoleDef = {
-	col: number;
-	row: number;
-	image?: AssetPath;
-	width?: number;
-	height?: number;
-};
 
 export interface BoundaryDef {
-	id: string;
-	inner: TerrainId;
-	outer: TerrainId;
-	label: string;
-	atlas: string;
-	atlasWidth: number;
-	atlasHeight: number;
-	middle: string;
-	roles: Partial<Record<TileRole, RoleDef>>;
+	readonly id: BoundaryId;
+	readonly inner: TerrainId;
+	readonly outer: TerrainId;
+	readonly label: string;
+	readonly roles: readonly TileRole[];
 }
 
-const STANDARD_ROLES: Partial<Record<TileRole, { col: number; row: number }>> =
-	{
-		outerCornerNW: { col: 0, row: 0 },
-		edgeN: { col: 1, row: 0 },
-		outerCornerNE: { col: 2, row: 0 },
-		edgeW: { col: 0, row: 1 },
-		edgeE: { col: 2, row: 1 },
-		outerCornerSW: { col: 0, row: 2 },
-		edgeS: { col: 1, row: 2 },
-		outerCornerSE: { col: 2, row: 2 },
-		innerCornerSE: { col: 0, row: 3 },
-		innerCornerSW: { col: 1, row: 3 },
-		innerCornerNE: { col: 0, row: 4 },
-		innerCornerNW: { col: 1, row: 4 },
-		decor0: { col: 0, row: 5 },
-		decor1: { col: 1, row: 5 },
-		decor2: { col: 2, row: 5 },
-	};
+const STANDARD_ROLES: readonly TileRole[] = [
+	"outerCornerNW",
+	"edgeN",
+	"outerCornerNE",
+	"edgeW",
+	"edgeE",
+	"outerCornerSW",
+	"edgeS",
+	"outerCornerSE",
+	"innerCornerSE",
+	"innerCornerSW",
+	"innerCornerNE",
+	"innerCornerNW",
+];
 
-const SAND_ROLES: Partial<Record<TileRole, RoleDef>> = {
-	outerCornerNW: { col: 0, row: 5 },
-	edgeN: { col: 1, row: 5 },
-	outerCornerNE: { col: 2, row: 5 },
-	edgeW: { col: 0, row: 6 },
-	edgeE: { col: 2, row: 6 },
-	outerCornerSW: { col: 0, row: 7 },
-	edgeS: { col: 1, row: 7 },
-	outerCornerSE: { col: 2, row: 7 },
-	innerCornerSE: { col: 0, row: 8 },
-	innerCornerSW: { col: 1, row: 8 },
-	innerCornerNE: { col: 0, row: 9 },
-	innerCornerNW: { col: 1, row: 9 },
-	decor0: {
-		col: 0,
-		row: 0,
-		image: ASSETS.tiles.sandDecor,
-		width: 48,
-		height: 16,
-	},
-	decor1: {
-		col: 1,
-		row: 0,
-		image: ASSETS.tiles.sandDecor,
-		width: 48,
-		height: 16,
-	},
-	decor2: {
-		col: 2,
-		row: 0,
-		image: ASSETS.tiles.sandDecor,
-		width: 48,
-		height: 16,
-	},
-};
+const DECOR_ROLES: readonly TileRole[] = ["decor0", "decor1", "decor2"];
 
-const WATER_ROLES: Partial<Record<TileRole, RoleDef>> = {
-	...STANDARD_ROLES,
-	decor0: {
-		col: 0,
-		row: 0,
-		image: ASSETS.tiles.waterDecor,
-		width: 48,
-		height: 16,
-	},
-	decor1: {
-		col: 1,
-		row: 0,
-		image: ASSETS.tiles.waterDecor,
-		width: 48,
-		height: 16,
-	},
-	decor2: {
-		col: 2,
-		row: 0,
-		image: ASSETS.tiles.waterDecor,
-		width: 48,
-		height: 16,
-	},
-};
-
-const BEACH_ROLES: Partial<Record<TileRole, RoleDef>> = {
-	innerCornerSE: { col: 0, row: 0 },
-	edgeS: { col: 1, row: 0 },
-	innerCornerSW: { col: 2, row: 0 },
-	edgeE: { col: 0, row: 1 },
-	edgeW: { col: 2, row: 1 },
-	innerCornerNE: { col: 0, row: 2 },
-	edgeN: { col: 1, row: 2 },
-	innerCornerNW: { col: 2, row: 2 },
-	outerCornerNW: { col: 3, row: 0 },
-	outerCornerNE: { col: 4, row: 0 },
-	outerCornerSW: { col: 3, row: 1 },
-	outerCornerSE: { col: 4, row: 1 },
-};
+const SAND_ROLES: readonly TileRole[] = [...STANDARD_ROLES, ...DECOR_ROLES];
+const WATER_ROLES: readonly TileRole[] = [...STANDARD_ROLES, ...DECOR_ROLES];
+const BEACH_ROLES: readonly TileRole[] = [
+	"innerCornerSE",
+	"edgeS",
+	"innerCornerSW",
+	"edgeE",
+	"edgeW",
+	"innerCornerNE",
+	"edgeN",
+	"innerCornerNW",
+	"outerCornerNW",
+	"outerCornerNE",
+	"outerCornerSW",
+	"outerCornerSE",
+];
 
 export const BOUNDARIES: readonly BoundaryDef[] = [
 	{
@@ -130,10 +59,6 @@ export const BOUNDARIES: readonly BoundaryDef[] = [
 		inner: "sand",
 		outer: "grass",
 		label: "Трава / Песок",
-		atlas: ASSETS.tiles.sandAtlas,
-		atlasWidth: 256,
-		atlasHeight: 160,
-		middle: ASSETS.tiles.sandMiddle,
 		roles: SAND_ROLES,
 	},
 	{
@@ -141,10 +66,6 @@ export const BOUNDARIES: readonly BoundaryDef[] = [
 		inner: "water",
 		outer: "grass",
 		label: "Вода / Трава",
-		atlas: ASSETS.tiles.waterAtlas,
-		atlasWidth: 48,
-		atlasHeight: 80,
-		middle: ASSETS.tiles.waterMiddle,
 		roles: WATER_ROLES,
 	},
 	{
@@ -152,15 +73,13 @@ export const BOUNDARIES: readonly BoundaryDef[] = [
 		inner: "water",
 		outer: "sand",
 		label: "Вода / Песок",
-		atlas: ASSETS.tiles.beachAtlas,
-		atlasWidth: 480,
-		atlasHeight: 48,
-		middle: ASSETS.tiles.waterMiddle,
 		roles: BEACH_ROLES,
 	},
 ];
 
-export const BOUNDARY_BY_ID = new Map(BOUNDARIES.map((b) => [b.id, b]));
+export const BOUNDARY_BY_ID = new Map<string, BoundaryDef>(
+	BOUNDARIES.map((boundary) => [boundary.id, boundary]),
+);
 
 export const BOUNDARY_BY_PAIR = new Map<string, BoundaryDef>();
 for (const boundary of BOUNDARIES) {
@@ -179,13 +98,10 @@ export function boundaryFor(
 	return BOUNDARY_BY_PAIR.get(pairKey(a, b));
 }
 
-export const TERRAIN_MIDDLES: Record<
-	TerrainId,
-	{ image: string; label: string }
-> = {
-	grass: { image: ASSETS.tiles.grassMiddle, label: "Трава, середина" },
-	sand: { image: ASSETS.tiles.sandMiddle, label: "Песок, середина" },
-	water: { image: ASSETS.tiles.waterMiddle, label: "Вода, середина" },
+export const TERRAIN_MIDDLES: Record<TerrainId, { label: string }> = {
+	grass: { label: "Трава, середина" },
+	sand: { label: "Песок, середина" },
+	water: { label: "Вода, середина" },
 };
 
 export const TERRAIN_PRIORITY: Record<TerrainId, number> = {
@@ -234,47 +150,25 @@ export const INNER_CORNER_ROLE: Record<Corner, TileRole> = {
 	sw: "innerCornerSW",
 };
 
-function tileId(boundary: string, role: TileRole): string {
-	return `${boundary}:${role}`;
-}
-
-function middleTileId(terrain: TerrainId): string {
-	return `${terrain}:middle`;
-}
-
-export function buildTileDefs(): Map<string, TileDef> {
-	const defs = new Map<string, TileDef>();
+export function buildTileDefs(): Map<TileId, TileDef> {
+	const defs = new Map<TileId, TileDef>();
 
 	for (const [terrain, info] of Object.entries(TERRAIN_MIDDLES) as [
 		TerrainId,
-		{ image: string; label: string },
+		{ label: string },
 	][]) {
 		const id = middleTileId(terrain);
-		defs.set(id, {
-			id,
-			image: info.image,
-			col: 0,
-			row: 0,
-			sheetWidth: TILE_SIZE,
-			sheetHeight: TILE_SIZE,
-			label: info.label,
-		});
+		defs.set(id, { id, label: info.label, role: "middle" });
 	}
 
 	for (const boundary of BOUNDARIES) {
-		for (const [role, pos] of Object.entries(boundary.roles) as [
-			TileRole,
-			RoleDef,
-		][]) {
+		for (const role of boundary.roles) {
 			const id = tileId(boundary.id, role);
 			defs.set(id, {
 				id,
-				image: pos.image ?? boundary.atlas,
-				col: pos.col,
-				row: pos.row,
-				sheetWidth: pos.width ?? boundary.atlasWidth,
-				sheetHeight: pos.height ?? boundary.atlasHeight,
 				label: `${boundary.label}: ${ROLE_LABELS[role]}`,
+				role,
+				boundary: boundary.id,
 			});
 		}
 	}
@@ -284,42 +178,36 @@ export function buildTileDefs(): Map<string, TileDef> {
 
 export const TILE_DEFS = buildTileDefs();
 
-export function getTileDef(id: string): TileDef {
+export function getTileDef(id: TileId): TileDef {
 	const def = TILE_DEFS.get(id);
 	invariant(def, `Unknown tile: ${id}`);
 	return def;
 }
 
-export function tileFor(boundaryId: string, role: TileRole): string {
-	return tileId(boundaryId, role);
+export function tileFor(boundary: BoundaryId, role: TileRole): TileId {
+	return tileId(boundary, role);
 }
 
-export function middleTile(terrain: TerrainId): string {
+export function middleTile(terrain: TerrainId): TileId {
 	return middleTileId(terrain);
 }
 
 export const ALL_TILES: readonly TileDef[] = [...TILE_DEFS.values()];
 
-export const TILE_NUMBERS = new Map<string, number>(
+export const TILE_NUMBERS = new Map<TileId, number>(
 	ALL_TILES.map((tile, index) => [tile.id, index + 1]),
 );
 
-export function tileNumber(id: string): number {
+export function tileNumber(id: TileId): number {
 	return TILE_NUMBERS.get(id) ?? 0;
 }
 
-export function tilesForBoundary(boundaryId: string): TileDef[] {
-	return ALL_TILES.filter(
-		(tile) =>
-			tile.id.startsWith(`${boundaryId}:`) && !tile.id.includes(":decor"),
-	);
+export function tilesForBoundary(boundary: BoundaryId): TileDef[] {
+	return ALL_TILES.filter((tile) => tile.boundary === boundary);
 }
 
-export function atlasTilesForBoundary(boundaryId: string): TileDef[] {
-	return ALL_TILES.filter(
-		(tile) =>
-			tile.id.startsWith(`${boundaryId}:`) &&
-			tile.sheetWidth > TILE_SIZE &&
-			!tile.id.includes(":decor"),
+export function atlasTilesForBoundary(boundary: BoundaryId): TileDef[] {
+	return tilesForBoundary(boundary).filter(
+		(tile) => !tile.role.startsWith("decor"),
 	);
 }

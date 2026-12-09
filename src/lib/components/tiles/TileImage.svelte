@@ -1,21 +1,22 @@
 <script lang="ts">
-	import { getTileDef, TILE_SIZE } from "#lib/game/sim/tiles/index.js";
+	import { getTileVisual } from "#lib/game/index.js";
+	import { TILE_SIZE, type TileId } from "#lib/game/sim/tiles/index.js";
 	import { asset } from "$app/paths";
 
 	interface Props {
-		tile: string;
+		tile: TileId;
 		scale?: number;
 		class?: string;
 	}
 
 	let { tile, scale = 1, class: className = "" }: Props = $props();
 
-	const def = $derived(getTileDef(tile));
+	const visual = $derived(getTileVisual(tile));
 	const style = $derived(
 		`width: ${TILE_SIZE * scale}px; height: ${TILE_SIZE * scale}px; ` +
-			`background-image: url("${asset(def.image as never)}"); ` +
-			`background-size: ${def.sheetWidth * scale}px ${def.sheetHeight * scale}px; ` +
-			`background-position: -${def.col * TILE_SIZE * scale}px -${def.row * TILE_SIZE * scale}px;`,
+			`background-image: url("${asset(visual.image)}"); ` +
+			`background-size: ${visual.sheetWidth * scale}px ${visual.sheetHeight * scale}px; ` +
+			`background-position: -${visual.col * TILE_SIZE * scale}px -${visual.row * TILE_SIZE * scale}px;`,
 	);
 </script>
 

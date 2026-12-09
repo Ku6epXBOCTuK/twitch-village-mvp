@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { ensureCamera, findCamera } from "#lib/game/sim/camera.js";
 import { createGameCore } from "#lib/game/sim/core.js";
 import { createLevel } from "#lib/game/sim/level.js";
+import { createLogicSystems } from "#lib/game/sim/systems/index.js";
 import { createDefaultTerrain } from "#lib/game/sim/tiles/index.js";
 import { createViewerCommandService } from "#lib/game/sim/viewer-commands.js";
 import { createViewerRoster } from "#lib/game/sim/viewer-roster.js";
 import { createViewerStateController } from "#lib/game/sim/viewer-state.js";
-import { createLogicSystems } from "#lib/game/systems/index.js";
 import { makeGameRuntime } from "#lib/game/testing.js";
 
 describe("chop camera follow", () => {

@@ -12,6 +12,8 @@ export type ResourceId = (typeof RESOURCE_IDS)[number];
 
 export const STAMINA_CAPACITY = 5;
 
+export const ENTITY_BASE_SIZE = 32;
+
 export const RESOURCE_CAPACITY: Partial<Record<ResourceId, number>> = {
 	stamina: STAMINA_CAPACITY,
 };

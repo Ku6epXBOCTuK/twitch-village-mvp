@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANIMAL_FRAMES } from "#lib/assets/sheets.js";
+import { ENTITY_BASE_SIZE } from "#lib/domain/catalog.js";
 import { makeGameRuntime } from "../testing.js";
 import { ANIMAL_SCALE } from "./animals.js";
 import { VIEWER_WIDTH } from "./config.js";
@@ -21,6 +21,6 @@ describe("spawn geometry", () => {
 		expect(viewer.scale).toBe(3);
 		expect(viewer.size.width).toBe(VIEWER_WIDTH * 3);
 		expect(chicken.scale).toBe(ANIMAL_SCALE);
-		expect(chicken.size.width).toBe(ANIMAL_FRAMES.size);
+		expect(chicken.size.width).toBe(ENTITY_BASE_SIZE);
 	});
 });

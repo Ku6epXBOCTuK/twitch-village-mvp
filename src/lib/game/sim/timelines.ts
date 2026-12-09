@@ -1,4 +1,4 @@
-import { easeInOut } from "../runtime/tween.js";
+import { easeInOut } from "../runtime/easing.js";
 import type { VisualCommand } from "../runtime/visual-command.js";
 import {
 	EFFECT_PAN_DURATION,

@@ -11,21 +11,14 @@ module.exports = {
 			to: { circular: true },
 		},
 		{
-			name: "no-game-root-shims",
-			severity: "error",
-			comment:
-				"Game modules must be imported from canonical layer paths or curated barrels (index.ts, testing.ts, systems/index.ts).",
-			from: { path: "^src" },
-			to: {
-				path: "^src/lib/game/(?!index\\.ts$|testing\\.ts$|sim/|render/|runtime/|effects/|bootstrap/|systems/)",
-			},
-		},
-		{
 			name: "game-public-api-only",
 			severity: "error",
 			comment:
-				"Only game code may depend on game internals; consumers use curated barrels.",
-			from: { path: "^src/", pathNot: "^src/lib/game/" },
+				"Production code uses curated game barrels; specs may import internals.",
+			from: {
+				path: ["^src/", "^tests/"],
+				pathNot: ["^src/lib/game/", SPEC],
+			},
 			to: { path: "^src/lib/game/", pathNot: GAME_ENTRY },
 		},
 		{
@@ -33,6 +26,12 @@ module.exports = {
 			severity: "error",
 			from: { path: "^src/lib/game/sim", pathNot: SPEC },
 			to: { path: "^node_modules/pixi\\.js" },
+		},
+		{
+			name: "sim-no-assets",
+			severity: "error",
+			from: { path: "^src/lib/game/sim", pathNot: SPEC },
+			to: { path: "^src/lib/assets/" },
 		},
 		{
 			name: "sim-no-render-effects-bootstrap",

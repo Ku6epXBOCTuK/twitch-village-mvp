@@ -2,6 +2,7 @@
 	import { SvelteMap } from "svelte/reactivity";
 	import TileGrid from "#lib/components/tiles/TileGrid.svelte";
 	import TileImage from "#lib/components/tiles/TileImage.svelte";
+	import { getBoundaryVisual, getTileVisual } from "#lib/game/index.js";
 	import {
 		autotile,
 		BOUNDARY_BY_ID,
@@ -13,8 +14,10 @@
 		type TerrainGrid,
 		TILE_DEFS,
 		TILE_REASON_NOTES,
+		TILE_SIZE,
 		type TileId,
 		type TileReason,
+		tileId,
 		tileNumber,
 	} from "#lib/game/sim/tiles/index.js";
 	import "#lib/styles/debug-page.css";
@@ -23,13 +26,17 @@
 
 	const boundary = $derived(BOUNDARY_BY_ID.get(data.boundaryId)!);
 	const presets = $derived(PRESETS_BY_BOUNDARY.get(data.boundaryId) ?? []);
-	const atlasCols = $derived(boundary.atlasWidth / 16);
-	const atlasRows = $derived(boundary.atlasHeight / 16);
+	const boundaryVisual = $derived(getBoundaryVisual(boundary.id));
+	const atlasCols = $derived(boundaryVisual.width / TILE_SIZE);
+	const atlasRows = $derived(boundaryVisual.height / TILE_SIZE);
 
 	const atlasPositions = $derived.by(() => {
-		const byPos = new SvelteMap<string, string>();
-		for (const [role, pos] of Object.entries(boundary.roles)) {
-			byPos.set(`${pos.col},${pos.row}`, `${boundary.id}:${role}`);
+		const byPos = new SvelteMap<string, TileId>();
+		for (const [role, pos] of Object.entries(boundaryVisual.roles)) {
+			byPos.set(
+				`${pos.col},${pos.row}`,
+				tileId(boundary.id, role as Parameters<typeof tileId>[1]),
+			);
 		}
 		return Array.from({ length: atlasCols * atlasRows }, (_, index) => {
 			const col = index % atlasCols;
@@ -63,7 +70,7 @@
 					reason,
 					note,
 					mask: null as number | null,
-					tile: null as string | null,
+					tile: null as TileId | null,
 					invalid: false,
 					example: "—",
 				};
@@ -71,7 +78,7 @@
 		);
 	});
 
-	let selected = $state<TileId>("");
+	let selected = $state<TileId>(middleTile("grass"));
 	let sandbox = $state<TerrainGrid>({ width: 1, height: 1, cells: ["grass"] });
 	let brush = $state<string>("");
 	let selectedCell = $state<number | null>(null);
@@ -164,11 +171,12 @@
 			</div>
 			{#if selected && TILE_DEFS.has(selected)}
 				{@const def = getTileDef(selected)}
+				{@const visual = getTileVisual(selected)}
 				<div class="detail">
 					<TileImage tile={selected} scale={8} />
 					<div>
 						<h3>№{tileNumber(selected)} · {def.label}</h3>
-						<p class="mono">кадр {def.col},{def.row} · {def.image}</p>
+						<p class="mono">кадр {visual.col},{visual.row} · {visual.image}</p>
 					</div>
 				</div>
 			{/if}

@@ -20,6 +20,7 @@ import { invariant } from "#lib/invariant.js";
 import { asset } from "$app/paths";
 import { ANIMAL_KINDS, type AnimalKind } from "../sim/animals.js";
 import { ALL_TILES, TILE_SIZE, type TileId } from "../sim/tiles/index.js";
+import { getTileVisual } from "./tile-visuals.js";
 
 export interface PlayerTextures {
 	idle: Texture[];
@@ -195,21 +196,23 @@ export async function loadAnimals(): Promise<GameAssets["animals"]> {
 }
 
 export async function loadTiles(): Promise<GameAssets["tiles"]> {
-	const sources = new Map<string, Texture>();
+	const sources = new Map<AssetPath, Texture>();
 	for (const def of ALL_TILES) {
-		if (sources.has(def.image)) continue;
-		sources.set(def.image, await loadTexture(def.image as AssetPath));
+		const visual = getTileVisual(def.id);
+		if (sources.has(visual.image)) continue;
+		sources.set(visual.image, await loadTexture(visual.image));
 	}
 
 	const tiles: Record<string, Texture> = {};
 	for (const def of ALL_TILES) {
-		const base = sources.get(def.image);
+		const visual = getTileVisual(def.id);
+		const base = sources.get(visual.image);
 		if (!base) continue;
 		tiles[def.id] = new Texture({
 			source: base.source,
 			frame: new Rectangle(
-				def.col * TILE_SIZE,
-				def.row * TILE_SIZE,
+				visual.col * TILE_SIZE,
+				visual.row * TILE_SIZE,
 				TILE_SIZE,
 				TILE_SIZE,
 			),

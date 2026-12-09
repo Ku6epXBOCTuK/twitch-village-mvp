@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { ANIMAL_FRAMES } from "#lib/assets/sheets.js";
+import { ENTITY_BASE_SIZE } from "#lib/domain/catalog.js";
 import { makeEntity } from "../testing.js";
 import { ANIMAL_SCALE } from "./animals.js";
 import { VIEWER_HEIGHT, VIEWER_WIDTH } from "./config.js";
@@ -23,7 +23,7 @@ describe("entity geometry", () => {
 
 	it("keeps animal geometry independent of the viewer scale", () => {
 		expect(animalBody("chicken")).toEqual({
-			size: { width: ANIMAL_FRAMES.size, height: ANIMAL_FRAMES.size },
+			size: { width: ENTITY_BASE_SIZE, height: ENTITY_BASE_SIZE },
 			scale: ANIMAL_SCALE,
 		});
 	});
@@ -40,8 +40,8 @@ describe("entity geometry", () => {
 			height: VIEWER_HEIGHT * 3,
 		});
 		expect(physicalSizeOf(chicken)).toEqual({
-			width: ANIMAL_FRAMES.size,
-			height: ANIMAL_FRAMES.size,
+			width: ENTITY_BASE_SIZE,
+			height: ENTITY_BASE_SIZE,
 		});
 	});
 

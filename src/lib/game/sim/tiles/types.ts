@@ -2,7 +2,15 @@ export const TILE_SIZE = 16;
 
 export type TerrainId = "grass" | "sand" | "water";
 
+export const BOUNDARY_IDS = [
+	"grass-sand",
+	"water-grass",
+	"water-sand",
+] as const;
+export type BoundaryId = (typeof BOUNDARY_IDS)[number];
+
 export type Direction = "n" | "e" | "s" | "w";
+
 export type Corner = "nw" | "ne" | "se" | "sw";
 
 export type TileRole =
@@ -23,16 +31,23 @@ export type TileRole =
 	| "decor1"
 	| "decor2";
 
-export type TileId = string;
+declare const tileIdBrand: unique symbol;
+
+export type TileId = string & { readonly [tileIdBrand]: true };
+
+export function tileId(boundary: BoundaryId, role: TileRole): TileId {
+	return `${boundary}:${role}` as TileId;
+}
+
+export function middleTileId(terrain: TerrainId): TileId {
+	return `${terrain}:middle` as TileId;
+}
 
 export interface TileDef {
-	id: TileId;
-	image: string;
-	col: number;
-	row: number;
-	sheetWidth: number;
-	sheetHeight: number;
-	label: string;
+	readonly id: TileId;
+	readonly label: string;
+	readonly role: TileRole;
+	readonly boundary?: BoundaryId;
 }
 
 export interface TerrainGrid {
@@ -51,7 +66,7 @@ export type TileReason =
 	| "unrepresentable";
 
 export interface TileResult {
-	tile: string;
+	tile: TileId;
 	invalid: boolean;
 	reason: TileReason;
 }

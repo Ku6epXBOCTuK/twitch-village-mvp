@@ -9,11 +9,11 @@ import { createGameRuntime } from "#lib/game/sim/context.js";
 import { createGameCore } from "#lib/game/sim/core.js";
 import { createProfileSync } from "#lib/game/sim/profile-sync.js";
 import { defaultSettings } from "#lib/game/sim/settings.js";
+import { createLogicSystems } from "#lib/game/sim/systems/index.js";
 import { createViewerTimeoutSystem } from "#lib/game/sim/systems/viewer-timeout.js";
 import { createViewerCommandService } from "#lib/game/sim/viewer-commands.js";
 import { createViewerRoster } from "#lib/game/sim/viewer-roster.js";
 import { createViewerStateController } from "#lib/game/sim/viewer-state.js";
-import { createLogicSystems } from "#lib/game/systems/index.js";
 import { makeGameLevel } from "#lib/game/testing.js";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));

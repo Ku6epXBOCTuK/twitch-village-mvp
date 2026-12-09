@@ -1,3 +1,4 @@
+import { ENTITY_BASE_SIZE } from "#lib/domain/catalog.js";
 import {
 	PLAYER_ACTION_IDS,
 	type PlayerAction,
@@ -97,7 +98,7 @@ export const PLAYER_SHEET = {
 export type PlayerClip = keyof typeof PLAYER_SHEET.clips;
 
 export const ANIMAL_FRAMES = {
-	size: 32,
+	size: ENTITY_BASE_SIZE,
 	columns: 4,
 	count: 4,
 } as const;

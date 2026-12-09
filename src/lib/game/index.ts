@@ -23,6 +23,12 @@ export {
 	type RenderRuntime,
 } from "./render/render-context.js";
 export { createGameRenderer, type GameRenderer } from "./render/renderer.js";
+export {
+	type BoundaryVisual,
+	getBoundaryVisual,
+	getTileVisual,
+	type TileVisual,
+} from "./render/tile-visuals.js";
 export type {
 	ClockPort,
 	ProfilePort,

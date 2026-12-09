@@ -1,5 +1,5 @@
 import type { World } from "miniplex";
-import { easeInOut } from "../runtime/tween.js";
+import { easeInOut } from "../runtime/easing.js";
 import { FOCUS_ZOOM, MAP_HEIGHT_PX, MAP_WIDTH_PX } from "./config.js";
 import type { ViewportPort, WorldPort } from "./context.js";
 import type { CameraCommand } from "./timelines.js";

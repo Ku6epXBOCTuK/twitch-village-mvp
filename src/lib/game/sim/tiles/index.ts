@@ -1,19 +1,21 @@
 export {
 	ALL_TILES,
+	atlasTilesForBoundary,
 	BOUNDARIES,
 	BOUNDARY_BY_ID,
+	BOUNDARY_BY_PAIR,
 	type BoundaryDef,
+	boundaryFor,
+	buildTileDefs,
 	EDGE_ROLE,
+	getTileDef,
 	INNER_CORNER_ROLE,
+	middleTile,
 	OUTER_CORNER_ROLE,
 	TERRAIN_MIDDLES,
 	TERRAIN_PRIORITY,
 	TILE_DEFS,
 	TILE_NUMBERS,
-	atlasTilesForBoundary,
-	boundaryFor,
-	getTileDef,
-	middleTile,
 	tileFor,
 	tileNumber,
 	tilesForBoundary,
@@ -21,29 +23,33 @@ export {
 export {
 	analyzeTerrain,
 	autotile,
+	type BoundaryAnalysis,
 	describeMask,
 	mapTerrain,
 	neighborMask,
-	type BoundaryAnalysis,
 	type TerrainAnalysis,
 } from "./autotile.js";
 export { createDefaultTerrain, createRng, generateMap } from "./generate.js";
 export {
+	type GridPreset,
 	MIXED_PRESETS,
 	PRESETS,
 	PRESETS_BY_BOUNDARY,
-	type GridPreset,
 } from "./presets.js";
-export { TILE_REASON_NOTES, borderMask } from "./reasons.js";
+export { borderMask, TILE_REASON_NOTES } from "./reasons.js";
 export {
+	BOUNDARY_IDS,
+	type BoundaryId,
 	type Corner,
 	type Direction,
+	middleTileId,
 	type TerrainGrid,
 	type TerrainId,
+	TILE_SIZE,
 	type TileDef,
 	type TileId,
 	type TileReason,
 	type TileResult,
 	type TileRole,
-	TILE_SIZE,
+	tileId,
 } from "./types.js";
