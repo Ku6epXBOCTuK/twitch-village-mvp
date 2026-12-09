@@ -2,6 +2,8 @@ export const TILE_SIZE = 16;
 
 export type TerrainId = "grass" | "sand" | "water";
 
+export const TERRAIN_IDS = ["grass", "sand", "water"] as const;
+
 export const BOUNDARY_IDS = [
 	"grass-sand",
 	"water-grass",

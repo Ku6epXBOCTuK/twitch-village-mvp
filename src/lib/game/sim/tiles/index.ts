@@ -4,6 +4,7 @@ export {
 	type Corner,
 	type Direction,
 	middleTileId,
+	TERRAIN_IDS,
 	type TerrainGrid,
 	type TerrainId,
 	TILE_SIZE,
