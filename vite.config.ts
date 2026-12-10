@@ -18,6 +18,7 @@ export default defineConfig({
 		},
 		sveltekit({
 			adapter: adapterNode({ out: "build-node" }),
+			paths: { relative: false },
 			compilerOptions: {
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes("node_modules") ? undefined : true,

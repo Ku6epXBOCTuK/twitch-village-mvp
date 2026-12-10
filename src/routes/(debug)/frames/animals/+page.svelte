@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { ANIMAL_FRAMES } from "#lib/assets/sheets.js";
+	import DebugHeader from "#lib/components/debug/DebugHeader.svelte";
 	import ClipCard from "#lib/components/frames/ClipCard.svelte";
 	import FrameClipPanel from "#lib/components/frames/FrameClipPanel.svelte";
 	import FrameNav from "#lib/components/frames/FrameNav.svelte";
@@ -39,16 +40,10 @@
 </svelte:head>
 
 <main class="debug-page">
-	<header>
-		<div>
-			<h1>Кадры животных</h1>
-			<p>Анимации животных по видам.</p>
-		</div>
-		<div class="header-actions">
-			<a href="/">К игре</a>
-			<a href="/tiles">К тайлам</a>
-		</div>
-	</header>
+	<DebugHeader
+		title="Кадры животных"
+		description="Анимации животных по видам."
+	/>
 
 	<FrameNav current="animals" />
 

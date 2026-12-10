@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { SvelteMap } from "svelte/reactivity";
+	import DebugHeader from "#lib/components/debug/DebugHeader.svelte";
 	import TileGrid from "#lib/components/tiles/TileGrid.svelte";
 	import TileImage from "#lib/components/tiles/TileImage.svelte";
 	import TileSandbox from "#lib/components/tiles/TileSandbox.svelte";
@@ -93,19 +94,10 @@
 </svelte:head>
 
 <main class="debug-page">
-	<header>
-		<div>
-			<h1>{boundary.label}</h1>
-			<p>
-				Граница {boundary.outer} / {boundary.inner}. Клетки 16×16, переход
-				рисуется внутри тайла.
-			</p>
-		</div>
-		<div class="header-actions">
-			<a href="/tiles">К границам</a>
-			<a href="/">К игре</a>
-		</div>
-	</header>
+	<DebugHeader
+		title={boundary.label}
+		description={`Граница ${boundary.outer} / ${boundary.inner}. Клетки 16×16, переход рисуется внутри тайла.`}
+	/>
 
 	<section>
 		<h2>Атлас</h2>

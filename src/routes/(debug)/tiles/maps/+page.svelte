@@ -1,4 +1,5 @@
 <script lang="ts">
+	import DebugHeader from "#lib/components/debug/DebugHeader.svelte";
 	import TileGrid from "#lib/components/tiles/TileGrid.svelte";
 	import TileSandbox from "#lib/components/tiles/TileSandbox.svelte";
 	import {
@@ -14,16 +15,10 @@
 </svelte:head>
 
 <main class="debug-page">
-	<header>
-		<div>
-			<h1>Карты и островки</h1>
-			<p>Смешанные террейны: grass, sand, water.</p>
-		</div>
-		<div class="header-actions">
-			<a href="/tiles">К границам</a>
-			<a href="/">К игре</a>
-		</div>
-	</header>
+	<DebugHeader
+		title="Карты и островки"
+		description="Смешанные террейны: grass, sand, water."
+	/>
 
 	<section>
 		<h2>Примеры</h2>

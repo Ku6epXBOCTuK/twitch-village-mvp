@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { FRAME_GROUPS } from "#lib/assets/frame-groups.js";
+	import DebugHeader from "#lib/components/debug/DebugHeader.svelte";
 	import "#lib/styles/debug-page.css";
 </script>
 
@@ -8,19 +9,10 @@
 </svelte:head>
 
 <main class="debug-page">
-	<header>
-		<div>
-			<h1>Кадры и анимации</h1>
-			<p>
-				Готовые кадры и клипы персонажей. Выбери группу, чтобы посмотреть атлас
-				и проигрыватель без смешанных анимаций.
-			</p>
-		</div>
-		<div class="header-actions">
-			<a href="/">К игре</a>
-			<a href="/tiles">К тайлам</a>
-		</div>
-	</header>
+	<DebugHeader
+		title="Кадры и анимации"
+		description="Готовые кадры и клипы персонажей. Выбери группу, чтобы посмотреть атлас и проигрыватель без смешанных анимаций."
+	/>
 
 	<section>
 		<h2>Группы</h2>

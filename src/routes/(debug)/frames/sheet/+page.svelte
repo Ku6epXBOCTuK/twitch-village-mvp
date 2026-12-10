@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { PLAYER_SHEET, type PlayerClip } from "#lib/assets/sheets.js";
+	import DebugHeader from "#lib/components/debug/DebugHeader.svelte";
 	import FrameImage from "#lib/components/frames/FrameImage.svelte";
 	import FrameNav from "#lib/components/frames/FrameNav.svelte";
 	import PlayerSheetGrid from "#lib/components/frames/PlayerSheetGrid.svelte";
@@ -68,20 +69,10 @@
 </svelte:head>
 
 <main class="debug-page">
-	<header>
-		<div>
-			<h1>Все кадры игрока</h1>
-			<p>
-				Полный лист: {PLAYER_SHEET.columns} кадров × {PLAYER_SHEET.rows}
-				анимаций. Номер на кадре — индекс в листе; зелёная рамка — кадры,
-				используемые в боковых клипах. Спрайт смотрит вправо, влево зеркалится.
-			</p>
-		</div>
-		<div class="header-actions">
-			<a href="/">К игре</a>
-			<a href="/tiles">К тайлам</a>
-		</div>
-	</header>
+	<DebugHeader
+		title="Все кадры игрока"
+		description={`Полный лист: ${PLAYER_SHEET.columns} кадров × ${PLAYER_SHEET.rows} анимаций. Номер на кадре — индекс в листе; зелёная рамка — кадры, используемые в боковых клипах. Спрайт смотрит вправо, влево зеркалится.`}
+	/>
 
 	<FrameNav current="sheet" />
 
