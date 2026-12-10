@@ -109,7 +109,7 @@ export const PLACE_VISUALS = {
 				path: "local-assets/Cute_Fantasy/Buildings/House_Decor/Fireplaces.png",
 				x: 0,
 				y: 0,
-				width: 24,
+				width: 32,
 				height: 48,
 			},
 		],
