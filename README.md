@@ -65,13 +65,12 @@ pnpm dev       # http://localhost:5173
 ## Локальный сервер
 
 ```sh
-pnpm build
 pnpm start     # http://localhost:45123
 ```
 
-Build before you start the server. `pnpm start` applies pending migrations from
-the built bundle. Do not run migrations separately: the database can advance
-past an older bundle and the server will refuse to start.
+`pnpm start` builds the app and applies pending migrations from the built
+bundle. Do not run migrations separately: the database can advance past an older
+bundle and the server will refuse to start.
 
 Артефакт сборки не зависит от адреса. Переменные окружения (см. `.env.example`):
 `TWITCH_CHANNEL` (обязательный, канал без `#`), `SQLITE_PATH` (по умолчанию

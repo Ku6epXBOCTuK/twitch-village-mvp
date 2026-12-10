@@ -1,4 +1,5 @@
 <script lang="ts">
+	import DebugHeader from "#lib/components/debug/DebugHeader.svelte";
 	import TileGrid from "#lib/components/tiles/TileGrid.svelte";
 	import { BOUNDARIES, MIXED_PRESETS } from "#lib/game/sim/tiles/index.js";
 	import "#lib/styles/debug-page.css";
@@ -9,15 +10,10 @@
 </svelte:head>
 
 <main class="debug-page">
-	<header>
-		<div>
-			<h1>Тайлы и границы</h1>
-			<p>Границы террейнов, автотайлинг и карты с островками.</p>
-		</div>
-		<div class="header-actions">
-			<a href="/">К игре</a>
-		</div>
-	</header>
+	<DebugHeader
+		title="Тайлы и границы"
+		description="Границы террейнов, автотайлинг и карты с островками."
+	/>
 
 	<section>
 		<h2>Границы</h2>

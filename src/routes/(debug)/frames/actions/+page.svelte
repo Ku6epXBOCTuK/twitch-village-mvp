@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { PLAYER_SHEET } from "#lib/assets/sheets.js";
+	import DebugHeader from "#lib/components/debug/DebugHeader.svelte";
 	import ClipCard from "#lib/components/frames/ClipCard.svelte";
 	import FrameClipPanel from "#lib/components/frames/FrameClipPanel.svelte";
 	import FrameNav from "#lib/components/frames/FrameNav.svelte";
@@ -45,16 +46,10 @@
 </svelte:head>
 
 <main class="debug-page">
-	<header>
-		<div>
-			<h1>Кадры действий</h1>
-			<p>Работы игрока, разделённые по инструментам.</p>
-		</div>
-		<div class="header-actions">
-			<a href="/">К игре</a>
-			<a href="/tiles">К тайлам</a>
-		</div>
-	</header>
+	<DebugHeader
+		title="Кадры действий"
+		description="Работы игрока, разделённые по инструментам."
+	/>
 
 	<FrameNav current="actions" />
 

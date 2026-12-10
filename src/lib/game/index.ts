@@ -12,6 +12,7 @@ export {
 	loadAssets,
 	loadPlayerSheet,
 	loadPlayerTextures,
+	loadVisuals,
 } from "./render/assets.js";
 export { frameToDataUrl } from "./render/framePreview.js";
 export {
