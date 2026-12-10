@@ -50,10 +50,7 @@ export {
 	type WorldPort,
 } from "./sim/context.js";
 export { createGameCore, type GameCore } from "./sim/core.js";
-export {
-	PLAYER_ACTION_ANIMATION_SPEED,
-	PLAYER_ANIMATION_SPEED,
-} from "./sim/player.js";
+export { PLAYER_ANIMATION_SPEED } from "./sim/player.js";
 export { parseSettings } from "./sim/settings.js";
 export type {
 	System,

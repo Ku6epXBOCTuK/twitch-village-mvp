@@ -6,10 +6,7 @@
 	import FrameClipPanel from "#lib/components/frames/FrameClipPanel.svelte";
 	import FrameNav from "#lib/components/frames/FrameNav.svelte";
 	import { type PlayerAction, WORK_ACTIONS } from "#lib/domain/work.js";
-	import {
-		loadPlayerTextures,
-		PLAYER_ACTION_ANIMATION_SPEED,
-	} from "#lib/game/index.js";
+	import { loadPlayerTextures } from "#lib/game/index.js";
 	import "#lib/styles/debug-page.css";
 
 	type PlayerSide = Awaited<ReturnType<typeof loadPlayerTextures>>["side"];
@@ -68,7 +65,7 @@
 						name={entry.name}
 						frames={entry.frames}
 						textures={entry.textures}
-						speed={PLAYER_ACTION_ANIMATION_SPEED}
+						speed={WORK_ACTIONS[entry.name].clip.fps / 60}
 					/>
 				</div>
 			</section>

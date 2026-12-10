@@ -1,22 +1,24 @@
 import type { Query, With } from "miniplex";
 import { AnimatedSprite, type BitmapText, type Texture } from "pixi.js";
-import type { RenderContext } from "../render-context.js";
+import type { WorkClipPlayback } from "#lib/domain/work.js";
 import type { Entity } from "../../sim/types.js";
-import {
-	type AnimationState,
-	advanceAnimation,
-	createAnimationState,
-} from "./animation-state.js";
+import type { RenderContext } from "../render-context.js";
+import { frameAt } from "./animation-state.js";
 import type { System } from "./types.js";
 
 export const LABEL_GAP = 4;
 
 type AnimatedEntity = With<Entity, "position" | "scale" | "walker">;
 
+export interface SpriteClip {
+	textures: Texture[];
+	playback: WorkClipPlayback;
+}
+
 export interface AnimatedSpritesOptions<E extends AnimatedEntity> {
 	entities: Query<E>;
-	texturesFor(entity: E): Texture[];
-	speedFor(textures: Texture[]): number;
+	clipFor(entity: E): SpriteClip;
+	elapsedFor?(entity: E): number | undefined;
 	flip: 1 | -1;
 	scaleFor(entity: E): number;
 	labelFor?(entity: E): BitmapText | undefined;
@@ -30,8 +32,8 @@ export function createAnimatedSpriteLayer<E extends AnimatedEntity>(
 ): System {
 	const {
 		entities,
-		texturesFor,
-		speedFor,
+		clipFor,
+		elapsedFor,
 		flip,
 		scaleFor,
 		labelFor,
@@ -40,18 +42,18 @@ export function createAnimatedSpriteLayer<E extends AnimatedEntity>(
 	const { sprites, labels } = ctx.render.registry;
 	const appliedDirection = new Map<E, 1 | -1>();
 	const appliedClip = new Map<E, Texture[]>();
-	const animations = new Map<E, AnimationState>();
+	const elapsedTimes = new Map<E, number>();
 
 	const unsubscribeAdded = entities.onEntityAdded.subscribe((entity) => {
 		const direction = entity.walker.direction;
-		const textures = texturesFor(entity);
+		const { textures, playback } = clipFor(entity);
 		const sprite = new AnimatedSprite(textures, false);
 		sprite.anchor.set(0.5);
 		const scale = scaleFor(entity);
 		sprite.scale.set(flip * direction * scale, scale);
-		const animation = createAnimationState(rng, textures.length);
-		sprite.currentFrame = Math.floor(animation.phase) % textures.length;
-		animations.set(entity, animation);
+		const elapsed = rng();
+		sprite.currentFrame = frameAt(playback, elapsed, textures.length);
+		elapsedTimes.set(entity, elapsed);
 		sprites.set(entity, sprite);
 		appliedDirection.set(entity, direction);
 		appliedClip.set(entity, textures);
@@ -71,7 +73,7 @@ export function createAnimatedSpriteLayer<E extends AnimatedEntity>(
 		sprites.delete(entity);
 		appliedDirection.delete(entity);
 		appliedClip.delete(entity);
-		animations.delete(entity);
+		elapsedTimes.delete(entity);
 		labels.get(entity)?.destroy();
 		labels.delete(entity);
 	});
@@ -79,17 +81,21 @@ export function createAnimatedSpriteLayer<E extends AnimatedEntity>(
 	const system: System = (dt) => {
 		for (const entity of entities) {
 			const sprite = sprites.get(entity);
-			const animation = animations.get(entity);
-			if (!sprite || !animation) continue;
+			if (!sprite) continue;
 
-			const textures = texturesFor(entity);
-			if (appliedClip.get(entity) !== textures) {
+			const { textures, playback } = clipFor(entity);
+			const clipChanged = appliedClip.get(entity) !== textures;
+			if (clipChanged) {
 				sprite.textures = textures;
 				appliedClip.set(entity, textures);
-				animation.phase = 0;
 			}
 
-			advanceAnimation(sprite, animation, textures, speedFor(textures), dt);
+			let elapsed = elapsedFor?.(entity);
+			if (elapsed === undefined) {
+				elapsed = clipChanged ? 0 : (elapsedTimes.get(entity) ?? 0) + dt;
+				elapsedTimes.set(entity, elapsed);
+			}
+			sprite.currentFrame = frameAt(playback, elapsed, textures.length);
 
 			const direction = entity.walker.direction;
 			if (appliedDirection.get(entity) !== direction) {
@@ -116,7 +122,7 @@ export function createAnimatedSpriteLayer<E extends AnimatedEntity>(
 		unsubscribeRemoved();
 		appliedDirection.clear();
 		appliedClip.clear();
-		animations.clear();
+		elapsedTimes.clear();
 		for (const entity of entities) {
 			sprites.get(entity)?.destroy();
 			sprites.delete(entity);

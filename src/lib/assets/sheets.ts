@@ -3,6 +3,7 @@ import {
 	PLAYER_ACTION_IDS,
 	type PlayerAction,
 	WORK_ACTIONS,
+	type WorkClipPlayback,
 } from "#lib/domain/work.ts";
 import { ASSETS } from "./manifest.ts";
 
@@ -32,6 +33,7 @@ export type PlayerView = "side" | "front" | "back";
 export interface PlayerActionClip {
 	frames: readonly number[];
 	tools: boolean;
+	playback: WorkClipPlayback;
 }
 
 export interface PlayerViewClips {
@@ -42,8 +44,8 @@ export interface PlayerViewClips {
 
 const sideActionClips = PLAYER_ACTION_IDS.reduce(
 	(clips, action) => {
-		const { row, tools } = WORK_ACTIONS[action].clip;
-		clips[action] = { frames: rowFrames(row), tools };
+		const { row, tools, kind, fps } = WORK_ACTIONS[action].clip;
+		clips[action] = { frames: rowFrames(row), tools, playback: { kind, fps } };
 		return clips;
 	},
 	{} as Record<PlayerAction, PlayerActionClip>,

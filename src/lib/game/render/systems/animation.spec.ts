@@ -1,34 +1,65 @@
-import { AnimatedSprite, type BitmapText, Container, Texture } from "pixi.js";
+import {
+	type AnimatedSprite,
+	type BitmapText,
+	Container,
+	Texture,
+} from "pixi.js";
 import { describe, expect, it } from "vitest";
+import { WORKS } from "#lib/domain/work.js";
 import { ANIMAL_SCALE } from "../../sim/animals.js";
-import { VIEWER_HEIGHT } from "../../sim/config.js";
-import { createRenderContext, type RenderContext } from "../render-context.js";
+import { VIEWER_HEIGHT, WORK_DURATION } from "../../sim/config.js";
+import { createWallet } from "../../sim/inventory.js";
 import { spawnAnimal } from "../../sim/spawn.js";
-import { makeEntity, makeGameAssets, makeGameRuntime } from "../../testing.js";
+import { createWorkSystem } from "../../sim/systems/work.js";
+import type { Entity, Position, WorkKind } from "../../sim/types.js";
+import {
+	makeEntity,
+	makeGameAssets,
+	makeGameLevel,
+	makeGameRuntime,
+} from "../../testing.js";
+import { createRenderContext, type RenderContext } from "../render-context.js";
 import { createAnimalRenderSystem } from "./animal-render.js";
 import { LABEL_GAP } from "./animated-sprites.js";
-import {
-	ANIMATION_SPEED_VARIATION,
-	advanceAnimation,
-	createAnimationState,
-} from "./animation-state.js";
 import { createViewerRenderSystem } from "./viewer-render.js";
 
 const makeTextures = (count: number) =>
 	Array.from({ length: count }, () => Texture.EMPTY);
 
-function renderContext(frameCount: number): RenderContext {
+const sequence = (...values: number[]) => {
+	let index = 0;
+	return () => values[index++] ?? 0.5;
+};
+
+function renderContext(
+	frameCount: number,
+	entities: Entity[] = [],
+): RenderContext {
 	const textures = makeTextures(frameCount);
-	return createRenderContext(makeGameRuntime(), {
+	return createRenderContext(makeGameRuntime(entities), {
 		app: { stage: new Container(), renderer: { render() {} } },
 		assets: makeGameAssets({ textures }),
 	});
 }
 
-const sequence = (...values: number[]) => {
-	let index = 0;
-	return () => values[index++] ?? 0.5;
-};
+function workEntity(kind: WorkKind, position: Position): Entity {
+	return makeEntity({
+		viewer: { userId: "u", user: "u", login: "u", lastSeen: 0 },
+		position,
+		scale: 2,
+		walker: { direction: 1, heading: 0, speed: 90, timer: 10 },
+		inventory: createWallet(),
+		worker: {
+			kind,
+			action: WORKS[kind].phases[0].action,
+			phaseIndex: 0,
+			state: "walking",
+			timer: 0,
+			speed: 30,
+			pointIndices: {},
+		},
+	});
+}
 
 const addViewer = (
 	ctx: RenderContext,
@@ -41,30 +72,6 @@ const addViewer = (
 			position,
 		}),
 	);
-
-describe("animation state", () => {
-	it("seeds the phase and keeps speed within the variation range", () => {
-		const slow = createAnimationState(() => 0, 4);
-		const fast = createAnimationState(() => 1, 4);
-
-		expect(slow.phase).toBe(0);
-		expect(fast.phase).toBe(4);
-		expect(slow.speedScale).toBeCloseTo(1 - ANIMATION_SPEED_VARIATION);
-		expect(fast.speedScale).toBeCloseTo(1 + ANIMATION_SPEED_VARIATION);
-	});
-
-	it("advances the displayed frame within the texture range", () => {
-		const textures = makeTextures(4);
-		const sprite = new AnimatedSprite(textures, false);
-		const state = createAnimationState(sequence(0.25, 0), 4);
-		const initialFrame = sprite.currentFrame;
-
-		advanceAnimation(sprite, state, textures, 0.1, 2);
-
-		expect(sprite.currentFrame).not.toBe(initialFrame);
-		expect(sprite.currentFrame).toBeLessThan(textures.length);
-	});
-});
 
 describe("render animation", () => {
 	it("staggers viewer start frames and keeps them off the shared ticker", () => {
@@ -112,24 +119,6 @@ describe("render animation", () => {
 		system.dispose?.();
 	});
 
-	it("applies the per-viewer speed variation", () => {
-		const ctx = renderContext(6);
-		const system = createViewerRenderSystem(ctx, sequence(0, 0, 0, 1));
-		const slow = addViewer(ctx, "slow");
-		const fast = addViewer(ctx, "fast");
-		const slowSprite = ctx.render.registry.sprites.get(slow) as AnimatedSprite;
-		const fastSprite = ctx.render.registry.sprites.get(fast) as AnimatedSprite;
-		const slowStart = slowSprite.currentFrame;
-		const fastStart = fastSprite.currentFrame;
-
-		system(1);
-
-		expect(slowSprite.currentFrame).not.toBe(slowStart);
-		expect(fastSprite.currentFrame).not.toBe(fastStart);
-		expect(slowSprite.currentFrame).not.toBe(fastSprite.currentFrame);
-		system.dispose?.();
-	});
-
 	it("staggers animal start frames and advances them by dt", () => {
 		const frameCount = 4;
 		const ctx = renderContext(frameCount);
@@ -165,5 +154,98 @@ describe("render animation", () => {
 		expect(Math.abs(sprite.scale.x)).toBeCloseTo(ANIMAL_SCALE);
 		expect(sprite.scale.y).toBeCloseTo(ANIMAL_SCALE);
 		system.dispose?.();
+	});
+});
+
+function advancesWithoutWrap(frames: number[]): boolean {
+	let previous = -1;
+	for (const frame of frames) {
+		if (frame < previous) return false;
+		previous = frame;
+	}
+	return true;
+}
+
+describe("work animation", () => {
+	it("plays the cast clip once and holds its last frame until the phase ends", () => {
+		const point = makeGameLevel().placePoints.fishing_spot[0];
+		const entity = workEntity("fish", { ...point });
+		const ctx = renderContext(6, [entity]);
+		const work = createWorkSystem(ctx.game);
+		const render = createViewerRenderSystem(ctx, () => 0.5);
+		const sprite = ctx.render.registry.sprites.get(entity) as AnimatedSprite;
+
+		work(0.016);
+		work(0.016);
+		expect(entity.worker?.state).toBe("working");
+
+		const frames: number[] = [];
+		for (let i = 0; i < 200; i++) {
+			work(0.1);
+			render(0.1);
+			if (entity.worker?.action === "fishCast") {
+				frames.push(sprite.currentFrame);
+			}
+		}
+
+		expect(frames[0]).toBe(0);
+		expect(frames[frames.length - 1]).toBe(5);
+		expect(advancesWithoutWrap(frames)).toBe(true);
+		render.dispose?.();
+	});
+
+	it("plays the pull clip once after the cast clip in the same cycle", () => {
+		const point = makeGameLevel().placePoints.fishing_spot[0];
+		const entity = workEntity("fish", { ...point });
+		const ctx = renderContext(6, [entity]);
+		const work = createWorkSystem(ctx.game);
+		const render = createViewerRenderSystem(ctx, () => 0.5);
+		const sprite = ctx.render.registry.sprites.get(entity) as AnimatedSprite;
+
+		work(0.016);
+		work(0.016);
+		work(WORK_DURATION.fishCast + 1);
+		expect(entity.worker?.action).toBe("fishPull");
+		work(0.016);
+		expect(entity.worker?.state).toBe("working");
+
+		const frames: number[] = [];
+		for (let i = 0; i < 250; i++) {
+			work(0.1);
+			render(0.1);
+			if (entity.worker?.action === "fishPull") {
+				frames.push(sprite.currentFrame);
+			}
+		}
+
+		expect(frames[0]).toBe(0);
+		expect(frames[frames.length - 1]).toBe(5);
+		expect(advancesWithoutWrap(frames)).toBe(true);
+		render.dispose?.();
+	});
+
+	it("loops a continuous work clip while its phase lasts", () => {
+		const point = makeGameLevel().placePoints.tree[0];
+		const entity = workEntity("chop", { ...point });
+		const ctx = renderContext(6, [entity]);
+		const work = createWorkSystem(ctx.game);
+		const render = createViewerRenderSystem(ctx, () => 0.5);
+		const sprite = ctx.render.registry.sprites.get(entity) as AnimatedSprite;
+
+		work(0.016);
+		work(0.016);
+
+		const frames: number[] = [];
+		for (let i = 0; i < 30; i++) {
+			work(0.1);
+			render(0.1);
+			frames.push(sprite.currentFrame);
+		}
+
+		const wrapped = frames.findIndex(
+			(frame, index) => index > 0 && frames[index - 1] === 5 && frame === 0,
+		);
+		expect(wrapped).toBeGreaterThan(0);
+		render.dispose?.();
 	});
 });

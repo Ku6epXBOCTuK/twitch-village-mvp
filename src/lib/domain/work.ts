@@ -2,7 +2,32 @@ import * as v from "valibot";
 import type { WorkCatalog } from "./catalog.js";
 import type { ChatCommandSpec } from "./chat-command.js";
 
-export const REUSED_ACTION_CLIP = { row: 39, tools: false } as const;
+export type WorkClipPlayback =
+	| { readonly kind: "loop"; readonly fps: number }
+	| { readonly kind: "once"; readonly fps: number };
+
+export type WorkClip = {
+	readonly row: number;
+	readonly tools: boolean;
+} & WorkClipPlayback;
+
+export const WORK_CLIP_FPS = 6;
+
+const loopClip = (row: number, tools: boolean): WorkClip => ({
+	row,
+	tools,
+	kind: "loop",
+	fps: WORK_CLIP_FPS,
+});
+
+const onceClip = (row: number, tools: boolean): WorkClip => ({
+	row,
+	tools,
+	kind: "once",
+	fps: WORK_CLIP_FPS,
+});
+
+export const REUSED_ACTION_CLIP = loopClip(39, false);
 
 type JobEffect<K extends string> = { readonly kind: "job"; readonly work: K };
 
@@ -41,7 +66,7 @@ export const WORKS = {
 				duration: 60,
 				interest: 0.35,
 				tool: "Топор",
-				clip: { row: 33, tools: true },
+				clip: loopClip(33, true),
 			},
 		],
 	}),
@@ -58,7 +83,7 @@ export const WORKS = {
 				duration: 30,
 				interest: 0.3,
 				tool: "Мотыга",
-				clip: { row: 39, tools: true },
+				clip: loopClip(39, true),
 			},
 			{
 				action: "water",
@@ -66,7 +91,7 @@ export const WORKS = {
 				duration: 30,
 				interest: 0.2,
 				tool: "Лейка",
-				clip: { row: 42, tools: true },
+				clip: loopClip(42, true),
 			},
 		],
 	}),
@@ -83,7 +108,7 @@ export const WORKS = {
 				duration: 60,
 				interest: 0.5,
 				tool: "Кирка",
-				clip: { row: 36, tools: true },
+				clip: loopClip(36, true),
 			},
 		],
 	}),
@@ -100,7 +125,7 @@ export const WORKS = {
 				duration: 20,
 				interest: 0.35,
 				tool: "Удочка",
-				clip: { row: 45, tools: true },
+				clip: onceClip(45, true),
 			},
 			{
 				action: "fishPull",
@@ -108,7 +133,7 @@ export const WORKS = {
 				duration: 25,
 				interest: 0.35,
 				tool: "Удочка",
-				clip: { row: 48, tools: true },
+				clip: onceClip(48, true),
 			},
 		],
 	}),

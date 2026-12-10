@@ -73,15 +73,16 @@ export function makeGameAssets(
 	} = {},
 ): GameAssets {
 	const textures = options.textures ?? [Texture.EMPTY];
+	const clip = () => [...textures];
 	return {
 		player: Object.fromEntries(
 			(Object.keys(PLAYER_VIEWS) as PlayerView[]).map((view) => [
 				view,
 				{
-					idle: textures,
-					walk: textures,
+					idle: clip(),
+					walk: clip(),
 					actions: Object.fromEntries(
-						PLAYER_ACTION_IDS.map((action) => [action, textures]),
+						PLAYER_ACTION_IDS.map((action) => [action, clip()]),
 					) as Record<PlayerAction, Texture[]>,
 				},
 			]),
