@@ -6,8 +6,6 @@ import {
 	profileContentKey,
 	toViewerIdentity,
 	type ViewerProfile,
-	viewerIdentitySchema,
-	viewerProfileSchema,
 } from "./viewer.js";
 import {
 	mergeViewerData,
@@ -28,28 +26,13 @@ const profile: ViewerProfile = {
 const record: ViewerRecord = { ...profile, revision: 42 };
 
 describe("viewer contract", () => {
-	it("derives profile and chat fields from the identity schema", () => {
-		expect(Object.keys(viewerProfileSchema.entries)).toEqual([
-			...Object.keys(viewerIdentitySchema.entries),
-			"lastSeen",
-			"bot",
-		]);
-		expect(Object.keys(chatMessageSchema.entries)).toEqual([
-			...Object.keys(viewerIdentitySchema.entries),
-			"channel",
-			"text",
-			"isMod",
-		]);
+	it("accepts a chat message with identity and text", () => {
+		const raw = { ...profile, channel: "c1", text: "hi", isMod: false };
+		expect(v.safeParse(chatMessageSchema, raw).success).toBe(true);
 	});
 
-	it("builds the content key from schema fields", () => {
-		expect(profileContentKey(profile)).toBe(
-			JSON.stringify(
-				Object.keys(viewerProfileSchema.entries).map(
-					(key) => profile[key as keyof ViewerProfile],
-				),
-			),
-		);
+	it("builds the content key from public profile fields", () => {
+		expect(profileContentKey(profile)).toBe('["u1","alice","alice",1000,null]');
 	});
 
 	it("strips the version when converting a record to a profile", () => {

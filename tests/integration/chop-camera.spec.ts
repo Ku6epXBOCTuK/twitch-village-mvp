@@ -32,7 +32,7 @@ describe("chop camera follow", () => {
 		core.assignJob("u1", "chop");
 
 		const cameraState = findCamera(game.world)?.camera;
-		if (!cameraState) throw new Error("camera is missing");
+		if (!cameraState) throw new Error("camera is missing; add a camera entity");
 		const initialCenter = { ...cameraState.center };
 
 		for (let i = 0; i < 300; i++) core.step(1 / 30);

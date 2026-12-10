@@ -39,7 +39,7 @@ describe("command documentation", () => {
 		const start = readme.indexOf(START);
 		const end = readme.indexOf(END);
 		if (start === -1 || end === -1) {
-			throw new Error("README command markers are missing");
+			throw new Error("README command markers are missing; add them");
 		}
 		expect(readme.slice(start, end + END.length)).toBe(expectedTable());
 	});

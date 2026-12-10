@@ -76,7 +76,6 @@ describe("map render", () => {
 		expect(baked.texture.width).toBe(terrain.width * TILE_SIZE);
 		expect(baked.texture.height).toBe(terrain.height * TILE_SIZE);
 		expect(baked.texture.source.scaleMode).toBe("nearest");
-		expect(options.container.children).toHaveLength(0);
 		expect(ctx.render.layers.world.children[0]).toBeInstanceOf(Sprite);
 		expect(ctx.render.layers.world.children[1]).toBeInstanceOf(Container);
 

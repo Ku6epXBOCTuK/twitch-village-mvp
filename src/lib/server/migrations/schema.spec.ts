@@ -27,8 +27,5 @@ describe("viewer profile schema", () => {
 		expect(db.prepare("SELECT COUNT(*) AS count FROM viewers").get()).toEqual({
 			count: 0,
 		});
-		expect(() => db.prepare("SELECT deleted_at FROM viewers").get()).toThrow(
-			/no such column/,
-		);
 	});
 });

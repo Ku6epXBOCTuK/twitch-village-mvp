@@ -86,7 +86,7 @@ describe("autotile", () => {
 
 	it("puts the four external inner corners on the diagonal joints of the sand blob", () => {
 		const preset = PRESETS.find((item) => item.id === "gs-blob");
-		if (!preset) throw new Error("missing preset");
+		if (!preset) throw new Error("preset not found; add a tile preset");
 		const result = autotile(preset.grid);
 		const at = (cell: number) => result[cell - 1].tile;
 
@@ -109,7 +109,7 @@ describe("autotile", () => {
 
 	it("builds a 2x2 grass island and keeps its sand neighbours plain", () => {
 		const preset = PRESETS.find((item) => item.id === "gs-island");
-		if (!preset) throw new Error("missing preset");
+		if (!preset) throw new Error("preset not found; add a tile preset");
 		const result = autotile(preset.grid);
 		const at = (x: number, y: number) => result[y * preset.grid.width + x];
 
@@ -127,7 +127,7 @@ describe("autotile", () => {
 
 	it("puts island corners on a larger grass hole in a sand field", () => {
 		const preset = PRESETS.find((item) => item.id === "gs-hole");
-		if (!preset) throw new Error("missing preset");
+		if (!preset) throw new Error("preset not found; add a tile preset");
 		const result = autotile(preset.grid);
 		const at = (x: number, y: number) => result[y * preset.grid.width + x];
 
@@ -146,7 +146,7 @@ describe("autotile", () => {
 
 	it("flags shapes the atlas cannot represent", () => {
 		const preset = PRESETS.find((item) => item.id === "gs-corridor");
-		if (!preset) throw new Error("missing preset");
+		if (!preset) throw new Error("preset not found; add a tile preset");
 		const result = autotile(preset.grid);
 		const sandCells = result.filter(
 			(_, index) => preset.grid.cells[index] === "sand",
@@ -205,7 +205,7 @@ describe("autotile", () => {
 
 	it("maps tiles from a single terrain analysis", () => {
 		const preset = PRESETS.find((item) => item.id === "gs-island");
-		if (!preset) throw new Error("missing preset");
+		if (!preset) throw new Error("preset not found; add a tile preset");
 		const analysis = analyzeTerrain(preset.grid);
 
 		expect(mapTerrain(preset.grid, analysis)).toEqual(autotile(preset.grid));

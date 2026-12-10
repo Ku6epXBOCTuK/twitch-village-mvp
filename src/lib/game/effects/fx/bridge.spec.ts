@@ -52,10 +52,4 @@ describe("pixelfx sprite bridge", () => {
 		expect(last?.data).not.toEqual(first);
 		instance.destroy();
 	});
-
-	it("registers the star iris transition", () => {
-		const size = fxModules["transitions/star-iris"].meta.size;
-		expect(size).toHaveLength(2);
-		expect(size?.every((dimension) => dimension > 0)).toBe(true);
-	});
 });

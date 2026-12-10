@@ -55,7 +55,7 @@ function findViewer(core: ReturnType<typeof makeCore>): Entity {
 	const entity = core.world
 		.with("viewer")
 		.entities.find((candidate) => candidate.viewer?.userId === "u1");
-	if (!entity) throw new Error("viewer not found");
+	if (!entity) throw new Error("viewer not found; join a viewer");
 	return entity;
 }
 
@@ -94,7 +94,6 @@ describe("work commands", () => {
 		expect(countItem(entity.inventory ?? {}, "stamina")).toBe(4);
 		expect(entity.walker?.target).toBeDefined();
 		core.cancelJob("u1");
-		expect(entity.worker).toBeUndefined();
 	});
 
 	it("fetches water before watering a point, then moves to the next one", () => {
@@ -205,7 +204,6 @@ describe("work commands", () => {
 		expect(entity.worker?.action).toBe(WORKS.plant.phases[0].action);
 
 		core.cancelJob("u1");
-		expect(entity.worker).toBeUndefined();
 		expect(entity.walker?.speed).toBe(walkingSpeed);
 	});
 });

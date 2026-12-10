@@ -10,7 +10,7 @@ function cooldownPolicy(id: string): CooldownPolicy {
 		const cooldown = command.access?.cooldown;
 		if (cooldown?.id === id) return cooldown.policy;
 	}
-	throw new Error(`missing cooldown ${id}`);
+	throw new Error(`no cooldown for ${id}; configure the policy`);
 }
 
 const POLICY = cooldownPolicy("react:user");

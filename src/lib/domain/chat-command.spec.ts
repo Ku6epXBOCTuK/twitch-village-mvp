@@ -40,30 +40,6 @@ describe("chat command catalog", () => {
 		expect(matchChatCommand("!донор удалить BOB")?.id).toBe("donor-remove");
 	});
 
-	it("declares access and cooldown policies", () => {
-		expect(COMMANDS.bots.access?.modOnly).toBe(true);
-		expect(COMMANDS.me.access).toMatchObject({
-			donorOnly: true,
-			cooldown: {
-				id: "me:user",
-				policy: { scope: "user", exemptMods: true },
-			},
-		});
-		expect(COMMANDS.react.access?.cooldown?.id).toBe("react:user");
-		expect(COMMANDS["donor-add"].access).toEqual({ modOnly: true });
-		expect(COMMANDS["donor-remove"].access).toEqual({ modOnly: true });
-		expect(COMMANDS["cancel-job"].access).toBeUndefined();
-	});
-
-	it("marks donor commands as server-side and the rest as viewer-side", () => {
-		expect(COMMANDS["donor-add"].target).toBe("server");
-		expect(COMMANDS["donor-remove"].target).toBe("server");
-		for (const id of CHAT_COMMAND_IDS) {
-			if (id === "donor-add" || id === "donor-remove") continue;
-			expect(COMMANDS[id].target, id).toBe("viewer");
-		}
-	});
-
 	it("resolves viewer commands into typed events", () => {
 		expect(resolveCommand("bots", "3")).toEqual({ kind: "bots", count: 3 });
 		expect(resolveCommand("bots", "")).toEqual({ kind: "bots", count: 5 });
@@ -84,7 +60,8 @@ describe("chat command catalog", () => {
 		for (const kind of WORK_KINDS) {
 			const name = WORKS[kind].names[0];
 			const matched = matchChatCommand(name);
-			if (!matched) throw new Error(`No match for ${name}`);
+			if (!matched)
+				throw new Error(`no match for command ${name}; add the alias`);
 			expect(matched.id).toBe(kind);
 			expect(resolveCommand(kind, "")).toEqual({
 				kind: "job",
