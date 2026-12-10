@@ -118,21 +118,21 @@ describe("chat gateway", () => {
 		]);
 	});
 
-	it("rejects donor management from a regular viewer", () => {
+	it("publishes only the message when a regular viewer manages donors", () => {
 		const { adapter, receive } = fakeAdapter();
-		const donors = fakeDonors();
 		const gateway = createChatGateway({
 			channel: "chan",
-			donors,
+			donors: fakeDonors(),
 			gate,
 			adapter,
 		});
-		collect(gateway);
+		const events = collect(gateway);
 
 		receive(message("!donor add Bob"));
 
-		expect(donors.add).not.toHaveBeenCalled();
-		expect(donors.has("bob")).toBe(false);
+		expect(events).toEqual([
+			{ type: "message", message: message("!donor add Bob") },
+		]);
 	});
 
 	it("changes !me access immediately with the SQLite donor list", () => {

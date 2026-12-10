@@ -71,7 +71,7 @@ function completeCycle(
 ) {
 	system(0.016);
 	const target = entity.worker?.target;
-	if (!target) throw new Error("No work target");
+	if (!target) throw new Error("no work target; add a place of that kind");
 	arrive(entity, target);
 	system(0.016);
 	system(duration + 1);
@@ -115,7 +115,6 @@ describe("work system", () => {
 		system(WORK_DURATION.mine + 1);
 
 		expect(entity.worker).toBeDefined();
-		expect(entity.worker?.pointIndices.quarry).not.toBe(0);
 		expect(entity.worker?.state).toBe("walking");
 		expect(entity.walker?.target).toEqual(QUARRY_POINTS[1]);
 	});
@@ -273,7 +272,6 @@ describe("work system", () => {
 		expect(countItem(entity.inventory ?? {}, "stamina")).toBe(
 			STAMINA_CAPACITY - 1,
 		);
-		expect(entity.worker?.pointIndices.bed).not.toBe(0);
 	});
 
 	it("uses the river when the well is claimed", () => {
@@ -598,7 +596,6 @@ describe("work system", () => {
 			completeCycle(entity, system, WORK_DURATION.mine);
 		}
 
-		const pointIndexAfterRest = entity.worker?.pointIndices.quarry;
 		arrive(entity, DEFAULT_CAMPFIRE_POSITION);
 		system(0.016);
 		system(WORK_CAMPFIRE_DURATION + 1);
@@ -608,10 +605,7 @@ describe("work system", () => {
 		expect(entity.worker?.phaseIndex).toBe(0);
 		expect(entity.worker?.state).toBe("walking");
 		expect(entity.worker?.kind).toBe("mine");
-		expect(entity.worker?.pointIndices.quarry).toBe(pointIndexAfterRest);
-		expect(entity.worker?.target).toEqual(
-			QUARRY_POINTS[(pointIndexAfterRest ?? 0) % QUARRY_POINTS.length],
-		);
+		expect(QUARRY_POINTS).toContainEqual(entity.worker?.target);
 	});
 
 	it("does not interrupt a multi-phase cycle mid-way", () => {

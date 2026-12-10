@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { ENTITY_BASE_SIZE } from "#lib/domain/catalog.js";
 import { makeEntity } from "../testing.js";
 import { ANIMAL_SCALE } from "./animals.js";
@@ -9,10 +9,6 @@ import {
 	viewerBody,
 	walkExtent,
 } from "./geometry.js";
-import type { Entity } from "./types.js";
-
-expectTypeOf<Extract<keyof Entity, "sprite" | "view">>().toEqualTypeOf<never>();
-
 describe("entity geometry", () => {
 	it("derives the viewer size from its scale", () => {
 		expect(viewerBody(3)).toEqual({

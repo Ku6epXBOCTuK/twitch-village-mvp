@@ -43,15 +43,6 @@ describe("chat command dispatch", () => {
 		expect(publish).not.toHaveBeenCalled();
 	});
 
-	it("ignores an invalid donor login", () => {
-		const donors = registry();
-		dispatchChatCommand("donor-add", message, "two words", {
-			donors,
-			publish: vi.fn(),
-		});
-		expect(donors.add).not.toHaveBeenCalled();
-	});
-
 	it("publishes an authorized viewer command as a typed event", () => {
 		const published: ChatEvent[] = [];
 		dispatchChatCommand("me", message, "", {

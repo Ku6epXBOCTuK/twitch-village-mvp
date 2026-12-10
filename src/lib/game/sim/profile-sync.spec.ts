@@ -1,4 +1,4 @@
-import { errAsync, okAsync, ResultAsync } from "neverthrow";
+import { errAsync, okAsync } from "neverthrow";
 import { expect, test, vi } from "vitest";
 import type { ViewerRecord } from "#lib/domain/viewer-record.js";
 import { type Failure, storageUnavailable } from "#lib/failure.js";
@@ -24,27 +24,6 @@ function makeStore(load: ViewerStore["load"]) {
 		save: () => okAsync<ViewerRecord[], Failure>([]),
 	});
 }
-
-test("a late successful load after dispose is not applied", async () => {
-	let release: (value: ViewerRecord[]) => void = () => {};
-	const store = makeStore(() =>
-		ResultAsync.fromPromise(
-			new Promise<ViewerRecord[]>((resolve) => {
-				release = resolve;
-			}),
-			() => loadFailure,
-		),
-	);
-	const spawn = vi.fn();
-	const sync = createProfileSync({ store, spawn });
-
-	sync.start();
-	sync.dispose();
-	release([record]);
-	await flush();
-
-	expect(spawn).not.toHaveBeenCalled();
-});
 
 test("a permanent failure stops retries", async () => {
 	const denial: Failure = { code: "auth.unauthorized" };

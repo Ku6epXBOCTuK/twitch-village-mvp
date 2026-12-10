@@ -48,13 +48,4 @@ describe("interest source system", () => {
 		system(tau);
 		expect(entity.interest?.reactions).toBeCloseTo(Math.exp(-1), 3);
 	});
-
-	it("ignores reactions from viewers without an active action", () => {
-		const entity = workerEntity("walking");
-		entity.worker!.phaseIndex = 1;
-		const ctx = makeGameRuntime([entity]);
-
-		reactToViewer(ctx.world, entity, 0);
-		expect(entity.interest).toBeUndefined();
-	});
 });

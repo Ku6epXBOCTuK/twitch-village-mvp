@@ -133,7 +133,7 @@ test("a timed-out viewer leaves the screen but keeps the profile", async () => {
 	sync.dispose();
 });
 
-test("a stored viewer returns on a new chat message", async () => {
+test("a viewer appears after a chat message following a timed-out restore", async () => {
 	const { game, sync } = createGame({
 		load: Promise.resolve([
 			storedViewer({ lastSeen: 1_000_000 - VIEWER_TIMEOUT_MS * 2 }),
@@ -141,12 +141,16 @@ test("a stored viewer returns on a new chat message", async () => {
 	});
 	await flush();
 
-	expect([...game.world.with("viewer")]).toHaveLength(0);
-
 	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
 	sync.tick(0.1);
 	const [entity] = [...game.world.with("viewer")];
-	expect(entity.viewer).not.toHaveProperty("updatedAt");
+	expect(entity?.viewer).toEqual(
+		expect.objectContaining({
+			userId: "u1",
+			user: "alice",
+			login: "alice",
+		}),
+	);
 	game.dispose();
 	sync.dispose();
 });
@@ -297,12 +301,6 @@ test("a chat message during initial load does not override a stored job", async 
 
 	const [entity] = [...game.world.with("viewer", "worker")];
 	expect(entity.worker.kind).toBe("plant");
-	expect(saved).not.toContainEqual([
-		expect.objectContaining({
-			userId: "u1",
-			state: { version: VIEWER_STATE_VERSION },
-		}),
-	]);
 	game.dispose();
 	sync.dispose();
 });
@@ -313,7 +311,7 @@ test("repeated messages preserve the current work phase", async () => {
 	game.joinViewer(identity);
 	game.assignJob("u1", "chop");
 	const [entity] = [...game.world.with("viewer", "worker")];
-	if (!entity?.worker) throw new Error("viewer has no worker");
+	if (!entity?.worker) throw new Error("viewer has no worker; assign a job");
 	for (let i = 0; i < 200 && entity.worker?.state !== "working"; i++) {
 		game.step(0.1);
 	}

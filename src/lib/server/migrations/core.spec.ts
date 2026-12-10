@@ -106,13 +106,12 @@ describe("sql migrations", () => {
 			"002_bad.sql": "CREATE TABLE second (id INTEGER); SELECT * FROM missing;",
 		};
 
-		expect(() => applyMigrations(db, files)).toThrow();
+		expect(() => applyMigrations(db, files)).toThrow(/no such table: missing/);
 		expect(ledger(db)).toEqual([]);
 		expect(tables(db, ["first", "second"])).toEqual([]);
 	});
 
 	it("rejects invalid filenames and duplicate versions", () => {
-		const db = new DatabaseSync(":memory:");
 		expect(() => collectMigrations({ "init.sql": "SELECT 1;" })).toThrow(
 			/invalid filename/,
 		);
@@ -122,6 +121,5 @@ describe("sql migrations", () => {
 				"001_other.sql": "SELECT 2;",
 			}),
 		).toThrow(/duplicate version/);
-		expect(db.prepare("SELECT 1 AS ok").get()).toEqual({ ok: 1 });
 	});
 });

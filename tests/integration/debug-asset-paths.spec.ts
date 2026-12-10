@@ -15,7 +15,7 @@ beforeAll(async () => {
 	await server.listen();
 	const address = server.httpServer?.address();
 	if (!address || typeof address === "string") {
-		throw new Error("Vite did not bind to a TCP port");
+		throw new Error("Vite did not bind to a TCP port; check the server log");
 	}
 	origin = `http://127.0.0.1:${address.port}`;
 }, 30000);

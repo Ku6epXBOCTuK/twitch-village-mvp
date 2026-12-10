@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ensureCamera, findCamera } from "../camera.js";
+import { cameraStep, ensureCamera, findCamera } from "../camera.js";
 import {
 	EFFECT_PAN_DURATION,
 	EFFECT_ZOOM_DURATION,
@@ -11,6 +11,7 @@ import {
 } from "../config.js";
 import { makeEntity, makeGameRuntime } from "../testing.js";
 import { segmentAt, shadeAt, TIMELINES, totalDuration } from "../timelines.js";
+import { mapScale } from "../viewport.js";
 import { createViewerCommandService } from "../viewer-commands.js";
 import { createViewerStateController } from "../viewer-state.js";
 import { createTimelineSystem } from "./timeline.js";
@@ -25,6 +26,7 @@ function viewer(userId: string, x: number) {
 describe("timeline system", () => {
 	it("drives camera phases from one segment list", () => {
 		const target = viewer("1", 500);
+		target.position = { x: 500, y: MAP_HEIGHT_PX / 2 };
 		const game = makeGameRuntime([target]);
 		ensureCamera(game);
 		const system = createTimelineSystem(game);
@@ -41,21 +43,27 @@ describe("timeline system", () => {
 			},
 		});
 		system(0);
-		expect(camera.pan?.target).toBe(target);
-		expect(camera.pan?.duration).toBe(EFFECT_PAN_DURATION);
+		cameraStep(camera, EFFECT_PAN_DURATION, game.viewport.screen);
+		expect(camera.center).toEqual(target.position);
 
 		system(EFFECT_PAN_DURATION + 0.01);
-		expect(camera.zoomTween?.to).toBe(FOCUS_ZOOM);
-		expect(camera.zoomTween?.duration).toBe(EFFECT_ZOOM_DURATION);
+		cameraStep(camera, EFFECT_ZOOM_DURATION, game.viewport.screen);
+		expect(camera.zoom).toBe(FOCUS_ZOOM);
 
 		system(EFFECT_ZOOM_DURATION);
-		expect(camera.zoomTween?.to).toBe(FOCUS_ZOOM);
+		cameraStep(camera, EFFECT_ZOOM_DURATION, game.viewport.screen);
+		expect(camera.zoom).toBe(FOCUS_ZOOM);
 
 		system(STAR_IRIS_DURATION);
-		expect(camera.zoomTween?.to).toBe(1);
+		cameraStep(camera, EFFECT_ZOOM_DURATION, game.viewport.screen);
+		expect(camera.zoom).toBe(mapScale(game.viewport.screen));
 
 		system(EFFECT_ZOOM_DURATION);
-		expect(camera.pan?.target).toBe("home");
+		cameraStep(camera, EFFECT_PAN_DURATION, game.viewport.screen);
+		expect(camera.center).toEqual({
+			x: MAP_WIDTH_PX / 2,
+			y: MAP_HEIGHT_PX / 2,
+		});
 
 		system(EFFECT_PAN_DURATION);
 		expect([...game.world.with("timeline")]).toHaveLength(0);
@@ -66,7 +74,7 @@ describe("timeline system", () => {
 		const game = makeGameRuntime([target]);
 		ensureCamera(game);
 		const camera = findCamera(game.world)?.camera;
-		if (!camera) throw new Error("camera is missing");
+		if (!camera) throw new Error("camera is missing; add a camera entity");
 		const system = createTimelineSystem(game);
 
 		game.world.add({

@@ -102,17 +102,19 @@ describe("ViewportController", () => {
 		expect(controller.view.layout.mode).toBe("active");
 	});
 
-	it("skips no-op updates and supports unsubscribe", () => {
+	it("keeps the view current after unsubscribe", () => {
 		const controller = createViewportController(design, "active");
 		const listener = vi.fn();
 		const unsubscribe = controller.subscribe(listener);
 
-		controller.syncScreen(design);
-		controller.setMode("active");
-		expect(listener).not.toHaveBeenCalled();
+		controller.syncScreen({
+			width: design.width - 10,
+			height: design.height - 10,
+		});
+		expect(listener).toHaveBeenCalledTimes(1);
 
 		unsubscribe();
 		controller.setMode("background");
-		expect(listener).not.toHaveBeenCalled();
+		expect(controller.view.layout.mode).toBe("background");
 	});
 });

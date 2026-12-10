@@ -35,7 +35,6 @@ describe("camera", () => {
 		cameraPanTo(state, target, 0.5);
 		cameraStep(state, 0.5, screen);
 
-		expect(state.pan).toBeUndefined();
 		expect(cameraToScreen(state, screen, target.position)).toEqual(
 			screenCenter,
 		);
@@ -58,7 +57,6 @@ describe("camera", () => {
 		cameraPanHome(state, 0.5);
 		cameraStep(state, 0.5, screen);
 
-		expect(state.follow).toBeUndefined();
 		expect(state.center).toEqual({
 			x: MAP_WIDTH_PX / 2,
 			y: MAP_HEIGHT_PX / 2,
@@ -72,9 +70,6 @@ describe("camera", () => {
 
 		cameraReset(state, screen);
 
-		expect(state.pan).toBeUndefined();
-		expect(state.zoomTween).toBeUndefined();
-		expect(state.follow).toBeUndefined();
 		expect(state.center).toEqual({
 			x: MAP_WIDTH_PX / 2,
 			y: MAP_HEIGHT_PX / 2,
@@ -93,8 +88,8 @@ describe("camera", () => {
 			0.5,
 			screen,
 		);
-		expect(state.pan?.target).toBe(target);
-		expect(state.pan?.duration).toBe(0.5);
+		cameraStep(state, 0.5, screen);
+		expect(state.center).toEqual(target.position);
 
 		applyCameraCommands(
 			state,
@@ -103,7 +98,8 @@ describe("camera", () => {
 			0.5,
 			screen,
 		);
-		expect(state.zoomTween?.to).toBe(FOCUS_ZOOM);
+		cameraStep(state, 0.5, screen);
+		expect(state.zoom).toBe(FOCUS_ZOOM);
 
 		applyCameraCommands(
 			state,
@@ -112,7 +108,8 @@ describe("camera", () => {
 			0.5,
 			screen,
 		);
-		expect(state.zoomTween?.to).toBe(mapScale(screen));
+		cameraStep(state, 0.5, screen);
+		expect(state.zoom).toBe(mapScale(screen));
 
 		applyCameraCommands(
 			state,
@@ -121,7 +118,11 @@ describe("camera", () => {
 			0.5,
 			screen,
 		);
-		expect(state.pan?.target).toBe("home");
+		cameraStep(state, 0.5, screen);
+		expect(state.center).toEqual({
+			x: MAP_WIDTH_PX / 2,
+			y: MAP_HEIGHT_PX / 2,
+		});
 	});
 
 	it("clamps the center to keep the viewport inside the map", () => {

@@ -49,7 +49,8 @@ function clusterOf(
 	group: string,
 ): ClusterView {
 	const found = clusters.find((cluster) => cluster.group === group);
-	if (!found) throw new Error(`missing cluster ${group}`);
+	if (!found)
+		throw new Error(`no cluster for ${group}; add an interest sample`);
 	return found;
 }
 

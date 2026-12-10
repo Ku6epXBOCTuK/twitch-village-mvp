@@ -53,17 +53,16 @@ describe("animation state", () => {
 		expect(fast.speedScale).toBeCloseTo(1 + ANIMATION_SPEED_VARIATION);
 	});
 
-	it("advances and wraps the displayed frame", () => {
+	it("advances the displayed frame within the texture range", () => {
 		const textures = makeTextures(4);
 		const sprite = new AnimatedSprite(textures, false);
 		const state = createAnimationState(sequence(0.25, 0), 4);
+		const initialFrame = sprite.currentFrame;
 
-		const initialPhase = state.phase;
-		advanceAnimation(sprite, state, textures, 0.1, 1);
+		advanceAnimation(sprite, state, textures, 0.1, 2);
 
-		expect(state.phase).not.toBe(initialPhase);
-		expect(state.phase).toBeLessThan(textures.length);
-		expect(sprite.currentFrame).toBe(Math.floor(state.phase));
+		expect(sprite.currentFrame).not.toBe(initialFrame);
+		expect(sprite.currentFrame).toBeLessThan(textures.length);
 	});
 });
 
