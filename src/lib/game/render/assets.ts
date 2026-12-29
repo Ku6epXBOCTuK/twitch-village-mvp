@@ -9,7 +9,16 @@ import {
 	type PlayerView,
 	playerClips,
 } from "#lib/assets/sheets.js";
-import { getPlaceVisualSpec, VISUAL_IDS } from "#lib/assets/visuals.js";
+import {
+	getPlaceVisualSpec,
+	type VisualCrop,
+	VISUAL_IDS,
+} from "#lib/assets/visuals.js";
+import {
+	WINTER_DECOR_LANDMARKS,
+	WINTER_FIELD_DECOR_FRAMES,
+	WINTER_TREE_DECOR_FRAMES,
+} from "#lib/assets/winter-decor.js";
 import type { PlaceKind } from "#lib/domain/catalog.js";
 import { type Season, SEASONS } from "#lib/domain/season.js";
 import { PLAYER_ACTION_IDS, type PlayerAction } from "#lib/domain/work.js";
@@ -30,11 +39,18 @@ export interface GameVisual {
 	readonly scale: number;
 }
 
+export interface WinterDecorAssets {
+	readonly tree: readonly GameVisual[];
+	readonly scatter: readonly GameVisual[];
+	readonly landmarks: readonly GameVisual[];
+}
+
 export interface GameAssets {
 	player: Record<PlayerView, PlayerTextures>;
 	animals: Record<AnimalKind, Texture[]>;
 	tiles: Record<Season, Record<TileId, Texture>>;
 	visuals: Record<Season, Record<PlaceKind, readonly GameVisual[]>>;
+	winterDecor: WinterDecorAssets;
 }
 
 async function loadTexture(path: AssetPath): Promise<Texture> {
@@ -276,12 +292,45 @@ export async function loadVisuals(): Promise<GameAssets["visuals"]> {
 	return result;
 }
 
+async function loadWinterDecor(): Promise<WinterDecorAssets> {
+	const frames = [...WINTER_FIELD_DECOR_FRAMES, ...WINTER_DECOR_LANDMARKS];
+	const paths = new Set(frames.map((frame) => frame.path));
+	const sources = new Map(
+		await Promise.all(
+			[...paths].map(
+				async (path): Promise<[AssetPath, Texture]> => [
+					path,
+					await loadTexture(path),
+				],
+			),
+		),
+	);
+	const load = (list: readonly VisualCrop[]): readonly GameVisual[] =>
+		list.map((frame) => {
+			const base = sources.get(frame.path);
+			invariant(base, `Failed to load asset: ${frame.path}`);
+			return {
+				texture: new Texture({
+					source: base.source,
+					frame: new Rectangle(frame.x, frame.y, frame.width, frame.height),
+				}),
+				scale: frame.scale,
+			};
+		});
+	return {
+		tree: load(WINTER_TREE_DECOR_FRAMES),
+		scatter: load(WINTER_FIELD_DECOR_FRAMES),
+		landmarks: load(WINTER_DECOR_LANDMARKS),
+	};
+}
+
 export async function loadAssets(): Promise<GameAssets> {
-	const [player, animals, tiles, visuals] = await Promise.all([
+	const [player, animals, tiles, visuals, winterDecor] = await Promise.all([
 		loadPlayerTextures(),
 		loadAnimals(),
 		loadTiles(),
 		loadVisuals(),
+		loadWinterDecor(),
 	]);
-	return { player, animals, tiles, visuals };
+	return { player, animals, tiles, visuals, winterDecor };
 }

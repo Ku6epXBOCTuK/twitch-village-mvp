@@ -1,5 +1,6 @@
 import type { Ticker } from "pixi.js";
 import type { ChatPort } from "#lib/domain/chat-command.js";
+import type { Season } from "#lib/domain/season.js";
 import type { ViewerTransport } from "#lib/features/persistence/index.js";
 import type { GameAssets } from "../../render/assets.js";
 import type { RenderApp } from "../../render/render-context.js";
@@ -36,6 +37,7 @@ export interface GameSessionDeps {
 	now?: () => number;
 	rng?: () => number;
 	platform?: Partial<SessionPlatform>;
+	onSeason?: (season: Season) => void;
 }
 
 export interface GameSession extends Disposable {

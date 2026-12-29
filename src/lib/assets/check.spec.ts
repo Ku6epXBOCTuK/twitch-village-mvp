@@ -26,6 +26,7 @@ function makeRoot(): string {
 		[ASSETS.tiles.waterMiddle, [16, 16]],
 		[ASSETS.tiles.winterGrass, [128, 80]],
 		[SEASON_PLACE_VISUAL_OVERRIDES.winter.campfire.frames[0].path, [192, 144]],
+		[ASSETS.winterDecor.gingerbreadHouse, [80, 112]],
 	]);
 	for (const path of REQUIRED_ASSET_PATHS) {
 		const target = join(root, path);

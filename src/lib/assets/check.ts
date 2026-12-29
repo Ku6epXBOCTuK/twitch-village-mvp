@@ -14,6 +14,7 @@ import {
 } from "./sheets.ts";
 import { allTileVisuals } from "./tile-visuals.ts";
 import { PLACE_VISUALS } from "./visuals.ts";
+import { WINTER_DECOR_ALL_FRAMES } from "./winter-decor.ts";
 
 interface PngSize {
 	readonly width: number;
@@ -128,21 +129,24 @@ function visualRects(): AssetRect[] {
 			Object.values(overrides),
 		),
 	];
-	return specs.flatMap((spec) =>
-		spec.frames.flatMap((frame) =>
-			"width" in frame
-				? [
-						{
-							path: frame.path,
-							x: frame.x,
-							y: frame.y,
-							width: frame.width,
-							height: frame.height,
-						},
-					]
-				: [],
+	return [
+		...specs.flatMap((spec) =>
+			spec.frames.flatMap((frame) =>
+				"width" in frame
+					? [
+							{
+								path: frame.path,
+								x: frame.x,
+								y: frame.y,
+								width: frame.width,
+								height: frame.height,
+							},
+						]
+					: [],
+			),
 		),
-	);
+		...WINTER_DECOR_ALL_FRAMES,
+	];
 }
 
 function describe(issue: AssetIssue): string {

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { startChatFlow } from "#lib/chat/flow.js";
+	import type { Season } from "#lib/domain/season.js";
 	import { RemoteStorageAdapter } from "#lib/features/persistence/remote-adapter.js";
 	import {
 		createGameSession,
@@ -12,12 +13,14 @@
 	import { describeError, logger } from "#lib/logger.js";
 	import { page } from "$app/state";
 	import PixiOverlay from "./PixiOverlay.svelte";
+	import WinterGarland from "./WinterGarland.svelte";
 
 	const settings = parseSettings(page.url.searchParams);
 	const mode =
 		page.url.searchParams.get("mode") === "active" ? "active" : "background";
 	const startupAbort = new AbortController();
 	let session: GameSession | undefined;
+	let season = $state<Season>("summer");
 
 	onMount(() => {
 		document.documentElement.classList.add("game-page");
@@ -52,6 +55,9 @@
 						const stop = startChatFlow(() => commands);
 						return { [Symbol.dispose]: stop };
 					},
+					onSeason: (next) => {
+						season = next;
+					},
 				},
 				startupAbort.signal,
 			);
@@ -72,3 +78,6 @@
 </script>
 
 <PixiOverlay onReady={pixiOverlayReady} />
+{#if season === "winter"}
+	<WinterGarland />
+{/if}

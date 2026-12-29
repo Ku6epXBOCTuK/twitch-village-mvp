@@ -4,6 +4,7 @@ import { createCameraSystem } from "./camera.js";
 import { createEffectRunnerSystem } from "./effect-runner.js";
 import { createMapRenderSystem } from "./map-render.js";
 import { createSpotlightSystem } from "./spotlight.js";
+import { createWinterDecorRenderSystem } from "./winter-decor-render.js";
 import { createTimelineVisualSystem } from "./timeline-visual.js";
 import type { RenderSystemGroup, System } from "./types.js";
 import { createViewerRenderSystem } from "./viewer-render.js";
@@ -17,6 +18,7 @@ export function renderGroups(): RenderSystemGroup[] {
 				createTimelineVisualSystem,
 				createCameraSystem,
 				createMapRenderSystem,
+				createWinterDecorRenderSystem,
 				createAnimalRenderSystem,
 				createViewerRenderSystem,
 				createSpotlightSystem,

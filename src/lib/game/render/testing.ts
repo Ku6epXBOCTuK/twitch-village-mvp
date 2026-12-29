@@ -12,7 +12,7 @@ import type { GameSettingsOverrides } from "../sim/settings.js";
 import { makeGameRuntime } from "../sim/testing.js";
 import { ALL_TILES } from "../sim/tiles/index.js";
 import type { Entity, Size } from "../sim/types.js";
-import type { GameAssets, GameVisual } from "./assets.js";
+import type { GameAssets, GameVisual, WinterDecorAssets } from "./assets.js";
 import { createRenderRegistry, type RenderContext } from "./render-context.js";
 
 type RenderContextOverrides = Partial<
@@ -77,10 +77,13 @@ export function makeGameAssets(
 		visuals?: Partial<
 			Record<Season, Partial<Record<PlaceKind, readonly GameVisual[]>>>
 		>;
+		winterDecor?: Partial<WinterDecorAssets>;
 	} = {},
 ): GameAssets {
 	const textures = options.textures ?? [Texture.EMPTY];
 	const clip = () => [...textures];
+	const visualClip = (): readonly GameVisual[] =>
+		textures.map((texture): GameVisual => ({ texture, scale: 1 }));
 	const baseVisuals = (): GameAssets["visuals"]["summer"] =>
 		Object.fromEntries(
 			VISUAL_IDS.map((id) => [
@@ -121,6 +124,11 @@ export function makeGameAssets(
 		visuals: {
 			summer: { ...baseVisuals(), ...options.visuals?.summer },
 			winter: { ...baseVisuals(), ...options.visuals?.winter },
+		},
+		winterDecor: {
+			tree: options.winterDecor?.tree ?? visualClip(),
+			scatter: options.winterDecor?.scatter ?? visualClip(),
+			landmarks: options.winterDecor?.landmarks ?? visualClip(),
 		},
 	};
 }

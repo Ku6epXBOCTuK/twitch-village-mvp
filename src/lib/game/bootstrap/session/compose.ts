@@ -1,5 +1,6 @@
 import type { Ticker } from "pixi.js";
 import type { ChatPort } from "#lib/domain/chat-command.js";
+import type { Season } from "#lib/domain/season.js";
 import { toViewerIdentity } from "#lib/domain/viewer.js";
 import { createViewerStore } from "#lib/features/persistence/index.js";
 import { createRenderContext } from "../../render/render-context.js";
@@ -29,7 +30,10 @@ import type { SessionScope } from "./scope.js";
 
 const MAX_FRAME_MS = 50;
 
-function createChatPort(core: GameCore): ChatPort {
+function createChatPort(
+	core: GameCore,
+	onSeason?: (season: Season) => void,
+): ChatPort {
 	return {
 		observe(message) {
 			core.joinViewer(toViewerIdentity(message));
@@ -67,6 +71,7 @@ function createChatPort(core: GameCore): ChatPort {
 					return;
 				case "season":
 					core.setSeason(effect.season);
+					onSeason?.(effect.season);
 					return;
 				default: {
 					const unhandled: never = effect;
@@ -154,7 +159,7 @@ export function composeSession(
 
 	seedInitialWorld(core);
 
-	const chat = deps.connectChat(createChatPort(core));
+	const chat = deps.connectChat(createChatPort(core, deps.onSeason));
 	scope.defer(() => chat[Symbol.dispose]());
 
 	attachSessionLoop(boot.app, core, renderer, sync, scope);

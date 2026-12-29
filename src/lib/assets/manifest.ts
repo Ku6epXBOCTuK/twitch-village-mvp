@@ -31,6 +31,11 @@ export const ASSETS = {
 		waterDecor: "local-assets/Cute_Fantasy/Tiles/Water/Water_Decoration.png",
 		beachAtlas: "local-assets/Cute_Fantasy/Tiles/Beach/Beach_Tiles.png",
 	},
+	winterDecor: {
+		decor: "local-assets/Cute_Fantasy_Christmass/Decorations/Decor.png",
+		gingerbreadHouse:
+			"local-assets/Cute_Fantasy_Christmass/Decorations/Gingerbread_House.png",
+	},
 } as const;
 
 export const PLACE_VISUALS = {
