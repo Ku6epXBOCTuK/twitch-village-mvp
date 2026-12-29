@@ -9,11 +9,11 @@ import {
 } from "./viewer.js";
 import {
 	mergeViewerData,
-	parseViewerRecords,
+	parseViewerData,
 	toViewerProfile,
-	type ViewerRecord,
+	type ViewerData,
+	viewerDataContentKey,
 	viewerDataInputSchema,
-	viewerRecordContentKey,
 } from "./viewer-record.js";
 
 const profile: ViewerProfile = {
@@ -23,7 +23,7 @@ const profile: ViewerProfile = {
 	lastSeen: 1_000,
 };
 
-const record: ViewerRecord = { ...profile, revision: 42 };
+const data: ViewerData = { ...profile };
 
 describe("viewer contract", () => {
 	it("accepts a chat message with identity and text", () => {
@@ -35,18 +35,18 @@ describe("viewer contract", () => {
 		expect(profileContentKey(profile)).toBe('["u1","alice","alice",1000,null]');
 	});
 
-	it("strips the version when converting a record to a profile", () => {
-		expect(toViewerProfile(record)).toEqual(profile);
+	it("strips the version when converting data to a profile", () => {
+		expect(
+			toViewerProfile({ ...data, state: { version: 1, job: "mine" } }),
+		).toEqual(profile);
 	});
 
-	it("keeps viewer state in the record content key", () => {
-		const withJob: ViewerRecord = {
-			...record,
+	it("keeps viewer state in the content key", () => {
+		const withJob: ViewerData = {
+			...data,
 			state: { version: 1, job: "chop" },
 		};
-		expect(viewerRecordContentKey(record)).not.toBe(
-			viewerRecordContentKey(withJob),
-		);
+		expect(viewerDataContentKey(data)).not.toBe(viewerDataContentKey(withJob));
 	});
 
 	it("projects a chat message onto the identity", () => {
@@ -60,8 +60,8 @@ describe("viewer contract", () => {
 	});
 
 	it("mergeViewerData preserves stored state for a profile-only update", () => {
-		const stored: ViewerRecord = {
-			...record,
+		const stored: ViewerData = {
+			...data,
 			state: { version: 1, job: "mine" },
 		};
 		const incoming = { ...profile, user: "alice2" };
@@ -73,8 +73,8 @@ describe("viewer contract", () => {
 	});
 
 	it("mergeViewerData takes explicit incoming state", () => {
-		const stored: ViewerRecord = {
-			...record,
+		const stored: ViewerData = {
+			...data,
 			state: { version: 1, job: "mine" },
 		};
 		const incoming = { ...profile, state: { version: 1 } as const };
@@ -107,29 +107,29 @@ describe("viewer contract", () => {
 	});
 
 	it("drops invalid records when decoding storage", () => {
-		expect(parseViewerRecords([record, { userId: "bad" }])).toEqual([record]);
+		expect(parseViewerData({ userId: "bad" })).toBeNull();
 	});
 
 	it("accepts a record with viewer state", () => {
-		const withState: ViewerRecord = {
-			...record,
+		const withState: ViewerData = {
+			...data,
 			state: { version: 1, job: "mine" },
 		};
-		expect(parseViewerRecords([withState])).toEqual([withState]);
+		expect(parseViewerData(withState)).toEqual(withState);
 	});
 
 	it("accepts a record with fish job state", () => {
-		const withState: ViewerRecord = {
-			...record,
+		const withState: ViewerData = {
+			...data,
 			state: { version: 1, job: "fish" },
 		};
-		expect(parseViewerRecords([withState])).toEqual([withState]);
+		expect(parseViewerData(withState)).toEqual(withState);
 	});
 
 	it("drops a record with invalid viewer state", () => {
 		expect(
-			parseViewerRecords([{ ...record, state: { version: 1, job: "fly" } }]),
-		).toEqual([]);
+			parseViewerData({ ...data, state: { version: 1, job: "fly" } }),
+		).toBeNull();
 	});
 
 	it("rejects a malformed profile from storage", () => {

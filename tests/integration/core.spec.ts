@@ -37,7 +37,7 @@ function makeCore() {
 	const ctx = createGameRuntime({
 		viewport: createViewportController({ width: 800, height: 600 }).view,
 		settings: defaultSettings(),
-		profiles: { upsert: () => {}, get: () => undefined },
+		profiles: { upsert: () => {}, get: () => undefined, prune: () => {} },
 		level: makeLevel(),
 		rng: () => 0.5,
 		measureText: () => ({ width: 0, height: 0 }),
@@ -220,7 +220,7 @@ describe("ambient effects", () => {
 		const ctx = createGameRuntime({
 			viewport: viewport.view,
 			settings: defaultSettings(),
-			profiles: { upsert: () => {}, get: () => undefined },
+			profiles: { upsert: () => {}, get: () => undefined, prune: () => {} },
 			level: makeLevel(),
 			measureText: () => ({ width: 0, height: 0 }),
 		});

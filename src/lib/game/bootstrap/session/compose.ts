@@ -1,8 +1,9 @@
 import type { Ticker } from "pixi.js";
 import type { ChatPort } from "#lib/domain/chat-command.js";
+import type { SeasonState } from "#lib/domain/persisted-state.js";
 import type { Season } from "#lib/domain/season.js";
 import { toViewerIdentity } from "#lib/domain/viewer.js";
-import { createViewerStore } from "#lib/features/persistence/index.js";
+import { createGameStateStore } from "#lib/features/persistence/index.js";
 import { createRenderContext } from "../../render/render-context.js";
 import {
 	createGameRenderer,
@@ -14,6 +15,7 @@ import { createGameRuntime } from "../../sim/context.js";
 import { createGameCore, type GameCore } from "../../sim/core.js";
 import { createLevel } from "../../sim/level.js";
 import { createProfileSync, type ProfileSync } from "../../sim/profile-sync.js";
+import { setSeason } from "../../sim/season.js";
 import { createLogicSystems } from "../../sim/systems/index.js";
 import { createViewerTimeoutSystem } from "../../sim/systems/viewer-timeout.js";
 import { createDefaultTerrain } from "../../sim/tiles/index.js";
@@ -32,6 +34,7 @@ const MAX_FRAME_MS = 50;
 
 function createChatPort(
 	core: GameCore,
+	stateStore: Pick<ReturnType<typeof createGameStateStore>, "setSeason">,
 	onSeason?: (season: Season) => void,
 ): ChatPort {
 	return {
@@ -69,10 +72,13 @@ function createChatPort(
 				case "react":
 					core.react(message.userId);
 					return;
-				case "season":
+				case "season": {
+					const season: SeasonState = { current: effect.season };
 					core.setSeason(effect.season);
+					stateStore.setSeason(season);
 					onSeason?.(effect.season);
 					return;
+				}
 				default: {
 					const unhandled: never = effect;
 					return unhandled;
@@ -117,7 +123,7 @@ export function composeSession(
 		platform.onResize(() => viewport.syncScreen(platform.readScreen())),
 	);
 
-	const viewerStore = createViewerStore(deps.profileStorage);
+	const stateStore = createGameStateStore(deps.stateStorage);
 	const level = createLevel(createDefaultTerrain(), {
 		x: MAP_BORDER_PX,
 		y: MAP_BORDER_PX,
@@ -125,7 +131,7 @@ export function composeSession(
 	const ctx = createGameRuntime({
 		viewport: viewport.view,
 		settings: deps.settings,
-		profiles: viewerStore,
+		profiles: stateStore,
 		level,
 		measureText: createMeasureText(),
 		nowMs: deps.now,
@@ -149,9 +155,13 @@ export function composeSession(
 	scope.defer(() => core.dispose());
 
 	const sync: ProfileSync = createProfileSync({
-		store: viewerStore,
-		spawn: (records) => roster.restoreStored(records),
-		onLoaded: (records) => viewerState.restore(ctx, records),
+		store: stateStore,
+		spawn: (viewers) => roster.restoreStored(viewers),
+		onLoaded: (state) => {
+			setSeason(ctx.world, state.season.current);
+			deps.onSeason?.(state.season.current);
+			viewerState.restore(ctx, state.viewers);
+		},
 		snapshot: () => viewerState.snapshot(ctx),
 	});
 	scope.defer(() => sync.dispose());
@@ -159,7 +169,9 @@ export function composeSession(
 
 	seedInitialWorld(core);
 
-	const chat = deps.connectChat(createChatPort(core, deps.onSeason));
+	const chat = deps.connectChat(
+		createChatPort(core, stateStore, deps.onSeason),
+	);
 	scope.defer(() => chat[Symbol.dispose]());
 
 	attachSessionLoop(boot.app, core, renderer, sync, scope);

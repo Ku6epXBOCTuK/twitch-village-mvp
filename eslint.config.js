@@ -77,7 +77,7 @@ export default defineConfig(
 		files: ["src/lib/domain/**/*.ts", "src/lib/features/persistence/**/*.ts"],
 		ignores: [
 			"**/*.spec.ts",
-			"src/lib/features/persistence/remote-adapter.ts",
+			"src/lib/features/persistence/remote-game-state-adapter.ts",
 			"src/lib/features/persistence/remote-failure.ts",
 		],
 		rules: {

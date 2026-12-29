@@ -2,7 +2,10 @@ import { okAsync } from "neverthrow";
 import { Container } from "pixi.js";
 import { describe, expect, test, vi } from "vitest";
 import type { ChatPort } from "#lib/domain/chat-command.js";
-import type { ViewerRecord } from "#lib/domain/viewer-record.js";
+import {
+	defaultPersistedState,
+	type PersistedState,
+} from "#lib/domain/persisted-state.js";
 import type { Failure } from "#lib/failure.js";
 import {
 	createGameSession,
@@ -14,6 +17,11 @@ import { defaultSettings } from "#lib/game/sim/settings.js";
 import { makeGameAssets } from "#lib/game/testing.js";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const state = (overrides: Partial<PersistedState> = {}): PersistedState => ({
+	...defaultPersistedState(),
+	...overrides,
+});
 
 function fakeApp() {
 	const destroy = vi.fn();
@@ -31,9 +39,9 @@ function makeDeps(overrides: Partial<GameSessionDeps> = {}): GameSessionDeps {
 	return {
 		canvas: {} as HTMLCanvasElement,
 		settings: defaultSettings(),
-		profileStorage: {
-			load: () => okAsync<ViewerRecord[], Failure>([]),
-			save: () => okAsync<ViewerRecord[], Failure>([]),
+		stateStorage: {
+			load: () => okAsync<PersistedState, Failure>(state()),
+			save: () => okAsync<PersistedState, Failure>(state()),
 		},
 		createApp: async () => fakeApp().app,
 		loadAssets: async () => makeGameAssets(),
@@ -105,16 +113,16 @@ describe("game session", () => {
 		expect(destroy).toHaveBeenCalledTimes(1);
 	});
 
-	test("a disposed session saves pending profiles after bootstrap abort", async () => {
+	test("a disposed session saves pending state after bootstrap abort", async () => {
 		const { app } = fakeApp();
-		const save = vi.fn(() => okAsync<ViewerRecord[], Failure>([]));
+		const save = vi.fn(() => okAsync<PersistedState, Failure>(state()));
 		const controller = new AbortController();
 		let chat: ChatPort | undefined;
 		const session = await createGameSession(
 			makeDeps({
 				createApp: async () => app,
-				profileStorage: {
-					load: () => okAsync<ViewerRecord[], Failure>([]),
+				stateStorage: {
+					load: () => okAsync<PersistedState, Failure>(state()),
 					save,
 				},
 				connectChat: (connected) => {
@@ -139,11 +147,90 @@ describe("game session", () => {
 
 		expect(save).toHaveBeenCalledTimes(1);
 		expect(save).toHaveBeenCalledWith(
-			expect.arrayContaining([
-				expect.objectContaining({ userId: "u1", user: "alice" }),
-			]),
+			expect.objectContaining({
+				season: { current: "summer" },
+				viewers: [expect.objectContaining({ userId: "u1", user: "alice" })],
+			}),
 			expect.any(String),
 		);
+	});
+
+	test("restores the season and notifies the widget on startup", async () => {
+		const { app } = fakeApp();
+		const onSeason = vi.fn();
+		const session = await createGameSession(
+			makeDeps({
+				createApp: async () => app,
+				stateStorage: {
+					load: () =>
+						okAsync<PersistedState, Failure>(
+							state({ season: { current: "winter" } }),
+						),
+					save: () => okAsync<PersistedState, Failure>(state()),
+				},
+				onSeason,
+			}),
+		);
+		await flush();
+
+		expect(onSeason).toHaveBeenCalledWith("winter");
+		session[Symbol.dispose]();
+	});
+
+	test("persists a season change from chat and restores it after restart", async () => {
+		const { app } = fakeApp();
+		const saved: PersistedState[] = [];
+		let chat: ChatPort | undefined;
+		const first = await createGameSession(
+			makeDeps({
+				createApp: async () => app,
+				stateStorage: {
+					load: () => okAsync<PersistedState, Failure>(state()),
+					save: (incoming) => {
+						saved.push(incoming);
+						return okAsync<PersistedState, Failure>(incoming);
+					},
+				},
+				connectChat: (connected) => {
+					chat = connected;
+					return { [Symbol.dispose]() {} };
+				},
+			}),
+		);
+		await flush();
+		saved.length = 0;
+
+		chat?.execute(
+			{ kind: "season", season: "winter" },
+			{
+				userId: "u1",
+				user: "alice",
+				login: "alice",
+				channel: "chan",
+				text: "!зима",
+				isMod: false,
+			},
+		);
+		first[Symbol.dispose]();
+		await flush();
+
+		expect(saved.at(-1)?.season).toEqual({ current: "winter" });
+
+		const onSeason = vi.fn();
+		const second = await createGameSession(
+			makeDeps({
+				createApp: async () => app,
+				stateStorage: {
+					load: () => okAsync<PersistedState, Failure>(saved.at(-1) ?? state()),
+					save: () => okAsync<PersistedState, Failure>(state()),
+				},
+				onSeason,
+			}),
+		);
+		await flush();
+
+		expect(onSeason).toHaveBeenCalledWith("winter");
+		second[Symbol.dispose]();
 	});
 
 	test("disposes chat, renderer and app exactly once", async () => {

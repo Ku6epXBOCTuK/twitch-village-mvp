@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
 	locals: {
 		canWriteViewers: false,
-		viewersRepo: {
+		gameStateRepo: {
 			load: vi.fn(),
-			upsert: vi.fn(),
+			save: vi.fn(),
 		},
 	},
 }));
@@ -23,34 +23,44 @@ vi.mock("$app/server", () => ({
 	getRequestEvent: () => ({ locals: state.locals }),
 }));
 
-import { viewersSave } from "./widget.remote.js";
+import { gameStateSave } from "./widget.remote.js";
 
-const save = viewersSave as unknown as (input: {
+const save = gameStateSave as unknown as (input: {
+	version: number;
+	season: { current: "summer" | "winter" };
 	viewers: unknown[];
 	writeId: string;
 }) => Promise<void>;
 
-describe("viewersSave writer guard", () => {
+const input = {
+	version: 1,
+	season: { current: "winter" as const },
+	viewers: [],
+	writeId: "write-1",
+};
+
+describe("gameStateSave writer guard", () => {
 	beforeEach(() => {
 		state.locals.canWriteViewers = false;
-		state.locals.viewersRepo.upsert.mockClear();
-		state.locals.viewersRepo.upsert.mockReturnValue(ok([]));
+		state.locals.gameStateRepo.save.mockClear();
+		state.locals.gameStateRepo.save.mockReturnValue(ok(input));
 	});
 
-	it("does not change profiles without permission", async () => {
-		await expect(
-			save({ viewers: [], writeId: "write-1" }),
-		).rejects.toMatchObject({
+	it("does not change game state without permission", async () => {
+		await expect(save(input)).rejects.toMatchObject({
 			status: 401,
 		});
-		expect(state.locals.viewersRepo.upsert).not.toHaveBeenCalled();
+		expect(state.locals.gameStateRepo.save).not.toHaveBeenCalled();
 	});
 
-	it("saves profiles with permission", async () => {
+	it("saves game state with permission", async () => {
 		state.locals.canWriteViewers = true;
 
-		await save({ viewers: [], writeId: "write-1" });
+		await save(input);
 
-		expect(state.locals.viewersRepo.upsert).toHaveBeenCalledWith([], "write-1");
+		expect(state.locals.gameStateRepo.save).toHaveBeenCalledWith(
+			{ version: 1, season: { current: "winter" }, viewers: [] },
+			"write-1",
+		);
 	});
 });

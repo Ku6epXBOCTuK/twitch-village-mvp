@@ -1,5 +1,7 @@
 import * as v from "valibot";
 
+export const VIEWER_TIMEOUT_MS = 12 * 60 * 60 * 1000;
+
 export const viewerIdentitySchema = v.object({
 	userId: v.pipe(v.string(), v.minLength(1)),
 	user: v.string(),

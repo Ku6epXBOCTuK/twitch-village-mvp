@@ -1,5 +1,6 @@
+import type { PersistedState } from "#lib/domain/persisted-state.js";
 import type { ProfileSyncStore } from "#lib/domain/profile-sync-store.js";
-import type { ViewerRecord } from "#lib/domain/viewer-record.js";
+import type { ViewerData } from "#lib/domain/viewer-record.js";
 import type { Failure } from "#lib/failure.js";
 import { isRetryable } from "#lib/failure.js";
 import { logger } from "#lib/logger.js";
@@ -9,8 +10,8 @@ export const DEFAULT_PROFILE_FLUSH_INTERVAL_MS = 5 * 60 * 1000;
 
 export interface ProfileSyncDeps {
 	store: ProfileSyncStore;
-	spawn: (records: readonly ViewerRecord[]) => void;
-	onLoaded?: (records: readonly ViewerRecord[]) => void;
+	spawn: (viewers: readonly ViewerData[]) => void;
+	onLoaded?: (state: PersistedState) => void;
 	onFailure?: (failure: Failure) => void;
 	snapshot?: () => void;
 	flushIntervalMs?: number;
@@ -75,7 +76,7 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 			}
 			retryIndex = 0;
 			retryIn = 0;
-			deps.spawn(result.value);
+			deps.spawn(result.value.viewers);
 			loaded = true;
 			deps.onLoaded?.(result.value);
 

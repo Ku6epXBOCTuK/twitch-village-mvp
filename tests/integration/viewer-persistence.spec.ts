@@ -2,12 +2,16 @@ import { errAsync, okAsync, ResultAsync } from "neverthrow";
 import * as v from "valibot";
 import { expect, test, vi } from "vitest";
 import {
-	type ViewerRecord,
-	viewerRecordSchema,
+	defaultPersistedState,
+	type PersistedState,
+} from "#lib/domain/persisted-state.js";
+import {
+	type ViewerData,
+	viewerDataSchema,
 } from "#lib/domain/viewer-record.js";
 import { VIEWER_STATE_VERSION } from "#lib/domain/viewer-state.js";
 import { type Failure, storageUnavailable } from "#lib/failure.js";
-import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
+import { GameStateStore } from "#lib/features/persistence/game-state-store.js";
 import { createViewportController } from "#lib/game/runtime/context.js";
 import { VIEWER_TIMEOUT_MS } from "#lib/game/sim/config.js";
 import { createGameRuntime } from "#lib/game/sim/context.js";
@@ -23,50 +27,55 @@ import { makeGameLevel } from "#lib/game/testing.js";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-const storedViewer = (overrides: Partial<ViewerRecord> = {}): ViewerRecord =>
-	v.parse(viewerRecordSchema, {
+const storedViewer = (overrides: Partial<ViewerData> = {}): ViewerData =>
+	v.parse(viewerDataSchema, {
 		userId: "u1",
 		user: "alice",
 		login: "alice",
 		lastSeen: 1_000_000,
-		revision: 1,
 		...overrides,
 	});
+
+const state = (viewers: ViewerData[] = []): PersistedState => ({
+	...defaultPersistedState(),
+	viewers,
+});
 
 const loadFailure: Failure = storageUnavailable("load");
 const saveFailure: Failure = storageUnavailable("save");
 
 function createGame(
 	options: {
-		load?: Promise<ViewerRecord[]>;
-		loadFn?: () => ResultAsync<ViewerRecord[], Failure>;
-		saveFn?: () => ResultAsync<ViewerRecord[], Failure>;
+		load?: Promise<PersistedState>;
+		loadFn?: () => ResultAsync<PersistedState, Failure>;
+		saveFn?: () => ResultAsync<PersistedState, Failure>;
 	} = {},
 ) {
-	const saved: ViewerRecord[][] = [];
-	let revision = 0;
-	const viewerStore = new ViewerStore({
+	const saved: PersistedState[] = [];
+	let now = 1_000_000;
+	const stateStore = new GameStateStore({
 		load:
 			options.loadFn ??
 			(() =>
 				ResultAsync.fromPromise(
-					options.load ?? Promise.resolve([]),
+					options.load ?? Promise.resolve(state()),
 					() => loadFailure,
 				)),
-		save: (viewers) => {
-			const records = viewers.map((viewer) => {
-				revision += 1;
-				return { ...viewer, revision };
-			});
-			saved.push(records);
-			return options.saveFn?.() ?? okAsync<ViewerRecord[], Failure>(records);
+		save: (incoming) => {
+			const active = state(
+				incoming.viewers.filter(
+					(viewer) => !viewer.bot && viewer.lastSeen >= now - VIEWER_TIMEOUT_MS,
+				),
+			);
+			active.season = incoming.season;
+			saved.push(active);
+			return options.saveFn?.() ?? okAsync<PersistedState, Failure>(active);
 		},
 	});
-	let now = 1_000_000;
 	const ctx = createGameRuntime({
 		viewport: createViewportController({ width: 800, height: 600 }).view,
 		settings: defaultSettings(),
-		profiles: viewerStore,
+		profiles: stateStore,
 		level: makeGameLevel(),
 		nowMs: () => now,
 		rng: () => 0.5,
@@ -82,9 +91,9 @@ function createGame(
 		commands,
 	);
 	const sync = createProfileSync({
-		store: viewerStore,
-		spawn: (records) => roster.restoreStored(records),
-		onLoaded: (records) => viewerState.restore(ctx, records),
+		store: stateStore,
+		spawn: (viewers) => roster.restoreStored(viewers),
+		onLoaded: (loaded) => viewerState.restore(ctx, loaded.viewers),
 		snapshot: () => viewerState.snapshot(ctx),
 		flushIntervalMs: 0,
 	});
@@ -98,22 +107,29 @@ function createGame(
 	};
 }
 
+async function readyGame(options: Parameters<typeof createGame>[0] = {}) {
+	const result = createGame(options);
+	await flush();
+	result.saved.length = 0;
+	return result;
+}
+
 test("a chat message persists the viewer", async () => {
-	const { game, sync, saved } = createGame();
+	const { game, sync, saved } = await readyGame();
 
 	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
 	sync.tick(0.1);
 	await flush();
 
-	expect(saved).toEqual([
-		[expect.objectContaining({ userId: "u1", user: "alice" })],
+	expect(saved.at(-1)?.viewers).toEqual([
+		expect.objectContaining({ userId: "u1", user: "alice" }),
 	]);
 	game.dispose();
 	sync.dispose();
 });
 
-test("a timed-out viewer leaves the screen but keeps the profile", async () => {
-	const { game, sync, saved, setNow } = createGame();
+test("a timed-out viewer leaves the screen and is removed from storage", async () => {
+	const { game, sync, saved, setNow } = await readyGame();
 
 	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
 	sync.tick(0.1);
@@ -126,20 +142,31 @@ test("a timed-out viewer leaves the screen but keeps the profile", async () => {
 	await flush();
 
 	expect([...game.world.with("viewer")]).toHaveLength(0);
-	expect(saved.at(-1)).toEqual([
-		expect.objectContaining({ userId: "u1", user: "alice" }),
-	]);
+	expect(saved.at(-1)?.viewers).toEqual([]);
+	game.dispose();
+	sync.dispose();
+});
+
+test("expired profiles are pruned on startup", async () => {
+	const { game, sync, saved } = await createGame({
+		load: Promise.resolve(
+			state([storedViewer({ lastSeen: 1_000_000 - VIEWER_TIMEOUT_MS * 2 })]),
+		),
+	});
+	await flush();
+
+	expect([...game.world.with("viewer")]).toHaveLength(0);
+	expect(saved.at(-1)?.viewers).toEqual([]);
 	game.dispose();
 	sync.dispose();
 });
 
 test("a viewer appears after a chat message following a timed-out restore", async () => {
-	const { game, sync } = createGame({
-		load: Promise.resolve([
-			storedViewer({ lastSeen: 1_000_000 - VIEWER_TIMEOUT_MS * 2 }),
-		]),
+	const { game, sync } = await readyGame({
+		load: Promise.resolve(
+			state([storedViewer({ lastSeen: 1_000_000 - VIEWER_TIMEOUT_MS * 2 })]),
+		),
 	});
-	await flush();
 
 	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
 	sync.tick(0.1);
@@ -156,8 +183,8 @@ test("a viewer appears after a chat message following a timed-out restore", asyn
 });
 
 test("a chat message during the initial load neither duplicates nor wipes viewers", async () => {
-	let release: (value: ViewerRecord[]) => void = () => {};
-	const load = new Promise<ViewerRecord[]>((resolve) => {
+	let release: (value: PersistedState) => void = () => {};
+	const load = new Promise<PersistedState>((resolve) => {
 		release = resolve;
 	});
 	const { game, sync, saved } = createGame({ load });
@@ -167,13 +194,13 @@ test("a chat message during the initial load neither duplicates nor wipes viewer
 	await flush();
 	expect(saved).toHaveLength(0);
 
-	release([storedViewer()]);
+	release(state([storedViewer()]));
 	await flush();
 	sync.tick(0.1);
 	await flush();
 
 	expect([...game.world.with("viewer")]).toHaveLength(1);
-	expect(saved.at(-1)).toEqual([
+	expect(saved.at(-1)?.viewers).toEqual([
 		expect.objectContaining({ userId: "u1", user: "alice" }),
 	]);
 	game.dispose();
@@ -184,10 +211,10 @@ test("a failed first load is retried and restores stored viewers", async () => {
 	const load = vi
 		.fn()
 		.mockImplementationOnce(() =>
-			errAsync<ViewerRecord[], Failure>(loadFailure),
+			errAsync<PersistedState, Failure>(loadFailure),
 		)
 		.mockImplementationOnce(() =>
-			okAsync<ViewerRecord[], Failure>([storedViewer()]),
+			okAsync<PersistedState, Failure>(state([storedViewer()])),
 		);
 	const { game, sync } = createGame({ loadFn: load });
 	await flush();
@@ -206,10 +233,12 @@ test("a failed save keeps the pending change and writes it after recovery", asyn
 	const save = vi
 		.fn()
 		.mockImplementationOnce(() =>
-			errAsync<ViewerRecord[], Failure>(saveFailure),
+			errAsync<PersistedState, Failure>(saveFailure),
 		)
-		.mockImplementation(() => okAsync<ViewerRecord[], Failure>([]));
-	const { game, sync, saved } = createGame({ saveFn: () => save() });
+		.mockImplementation(() => okAsync<PersistedState, Failure>(state()));
+	const options: Parameters<typeof createGame>[0] = {};
+	const { game, sync, saved } = await readyGame(options);
+	options.saveFn = () => save();
 
 	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
 	sync.tick(0.1);
@@ -220,7 +249,7 @@ test("a failed save keeps the pending change and writes it after recovery", asyn
 	await flush();
 
 	expect(saved).toHaveLength(2);
-	expect(saved.at(-1)).toEqual([
+	expect(saved.at(-1)?.viewers).toEqual([
 		expect.objectContaining({ userId: "u1", user: "alice" }),
 	]);
 	game.dispose();
@@ -228,14 +257,14 @@ test("a failed save keeps the pending change and writes it after recovery", asyn
 });
 
 test("an assigned job is persisted and restored after restart", async () => {
-	const { game, sync, saved } = createGame();
+	const { game, sync, saved } = await readyGame();
 
 	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
 	game.assignJob("u1", "chop");
 	sync.tick(0.1);
 	await flush();
 
-	expect(saved.at(-1)).toEqual([
+	expect(saved.at(-1)?.viewers).toEqual([
 		expect.objectContaining({
 			userId: "u1",
 			state: { version: VIEWER_STATE_VERSION, job: "chop" },
@@ -245,9 +274,8 @@ test("an assigned job is persisted and restored after restart", async () => {
 	game.dispose();
 	sync.dispose();
 
-	const loaded = saved.at(-1) ?? [];
-	const restarted = createGame({ load: Promise.resolve(loaded) });
-	await flush();
+	const loaded = saved.at(-1) ?? state();
+	const restarted = await readyGame({ load: Promise.resolve(loaded) });
 
 	const [entity] = [...restarted.game.world.with("viewer", "worker")];
 	expect(entity.viewer.userId).toBe("u1");
@@ -257,7 +285,7 @@ test("an assigned job is persisted and restored after restart", async () => {
 });
 
 test("cancelling a job removes it from persisted state", async () => {
-	const { game, sync, saved } = createGame();
+	const { game, sync, saved } = await readyGame();
 
 	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
 	game.assignJob("u1", "mine");
@@ -268,7 +296,7 @@ test("cancelling a job removes it from persisted state", async () => {
 	sync.tick(0.1);
 	await flush();
 
-	expect(saved.at(-1)).toEqual([
+	expect(saved.at(-1)?.viewers).toEqual([
 		expect.objectContaining({
 			userId: "u1",
 			state: { version: VIEWER_STATE_VERSION },
@@ -279,14 +307,16 @@ test("cancelling a job removes it from persisted state", async () => {
 });
 
 test("a chat message during initial load does not override a stored job", async () => {
-	let release: (value: ViewerRecord[]) => void = () => {};
-	const load = new Promise<ViewerRecord[]>((resolve) => {
+	let release: (value: PersistedState) => void = () => {};
+	const load = new Promise<PersistedState>((resolve) => {
 		release = resolve;
 	});
-	const stored = storedViewer({
-		lastSeen: 1_000_000 - VIEWER_TIMEOUT_MS * 2,
-		state: { version: VIEWER_STATE_VERSION, job: "plant" },
-	});
+	const stored = state([
+		storedViewer({
+			lastSeen: 1_000_000 - VIEWER_TIMEOUT_MS * 2,
+			state: { version: VIEWER_STATE_VERSION, job: "plant" },
+		}),
+	]);
 	const { game, sync, saved } = createGame({ load });
 
 	game.joinViewer({ userId: "u1", user: "alice", login: "alice" });
@@ -294,7 +324,7 @@ test("a chat message during initial load does not override a stored job", async 
 	await flush();
 	expect(saved).toHaveLength(0);
 
-	release([stored]);
+	release(stored);
 	await flush();
 	sync.tick(0.1);
 	await flush();
@@ -306,7 +336,7 @@ test("a chat message during initial load does not override a stored job", async 
 });
 
 test("repeated messages preserve the current work phase", async () => {
-	const { game, sync } = createGame();
+	const { game, sync } = await readyGame();
 	const identity = { userId: "u1", user: "alice", login: "alice" };
 	game.joinViewer(identity);
 	game.assignJob("u1", "chop");
@@ -335,7 +365,7 @@ test("repeated messages preserve the current work phase", async () => {
 });
 
 test("repeated messages do not restore a cancelled job", async () => {
-	const { game, sync, saved } = createGame();
+	const { game, sync, saved } = await readyGame();
 	const identity = { userId: "u1", user: "alice", login: "alice" };
 	game.joinViewer(identity);
 	game.assignJob("u1", "chop");
@@ -353,7 +383,7 @@ test("repeated messages do not restore a cancelled job", async () => {
 	}
 
 	expect([...game.world.with("viewer", "worker")]).toHaveLength(0);
-	expect(saved.at(-1)).toEqual([
+	expect(saved.at(-1)?.viewers).toEqual([
 		expect.objectContaining({ userId: "u1", user: "alice-2" }),
 	]);
 	game.dispose();

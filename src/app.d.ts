@@ -1,6 +1,6 @@
 import "unplugin-icons/types/svelte";
 import type { ChatEventSource } from "#lib/domain/chat-command.js";
-import type { ViewersRepo } from "#lib/domain/viewers-repo.js";
+import type { GameStateRepo } from "#lib/domain/game-state-repo.js";
 import type { FailureCode } from "#lib/failure.js";
 
 declare global {
@@ -13,7 +13,7 @@ declare global {
 		}
 
 		interface Locals {
-			viewersRepo: ViewersRepo;
+			gameStateRepo: GameStateRepo;
 			chatEvents: ChatEventSource;
 			channel: string;
 			canWriteViewers: boolean;

@@ -1,4 +1,4 @@
-import type { ViewerRecord } from "#lib/domain/viewer-record.js";
+import type { ViewerData } from "#lib/domain/viewer-record.js";
 import {
 	VIEWER_STATE_VERSION,
 	type ViewerState,
@@ -16,14 +16,14 @@ function stateOf(entity: ViewerEntity): ViewerState {
 
 export interface ViewerStateController {
 	capture(ctx: ProfilePort, entity: ViewerEntity): void;
-	apply(ctx: WorldPort, entity: ViewerEntity, record: ViewerRecord): void;
+	apply(ctx: WorldPort, entity: ViewerEntity, record: ViewerData): void;
 	applyStored(
 		ctx: WorldPort & ProfilePort,
 		entity: ViewerEntity,
 		userId: string,
 	): void;
 	snapshot(ctx: WorldPort & ProfilePort): void;
-	restore(ctx: WorldPort, records: readonly ViewerRecord[]): void;
+	restore(ctx: WorldPort, records: readonly ViewerData[]): void;
 }
 
 export function createViewerStateController(): ViewerStateController {
@@ -32,11 +32,7 @@ export function createViewerStateController(): ViewerStateController {
 		ctx.profiles.upsert([{ ...entity.viewer, state: stateOf(entity) }]);
 	};
 
-	const apply = (
-		ctx: WorldPort,
-		entity: ViewerEntity,
-		record: ViewerRecord,
-	) => {
+	const apply = (ctx: WorldPort, entity: ViewerEntity, record: ViewerData) => {
 		const state = record.state;
 		if (!state || state.version !== VIEWER_STATE_VERSION) return;
 		if (state.job === entity.worker?.kind) return;

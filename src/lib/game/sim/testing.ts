@@ -73,7 +73,7 @@ export function makeGameRuntime(
 		createViewportController(screen ?? { width: 800, height: 600 }, mode).view;
 	const game = createGameRuntime({
 		viewport: resolvedViewport,
-		profiles: { upsert: () => {}, get: () => undefined },
+		profiles: { upsert: () => {}, get: () => undefined, prune: () => {} },
 		level: makeGameLevel(),
 		nowMs: () => 0,
 		rng: () => 0.5,

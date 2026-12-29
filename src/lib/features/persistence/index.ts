@@ -1,13 +1,15 @@
-import type { ViewerTransport } from "./port.js";
-import { ViewerStore } from "./viewer-store.js";
+import type { GameStateTransport } from "./port.js";
+import { GameStateStore } from "./game-state-store.js";
 
 export type {
 	Failure,
 	ProfileSyncStore,
-	ViewerTransport,
+	GameStateTransport,
 } from "./port.js";
-export { ViewerStore } from "./viewer-store.js";
+export { GameStateStore } from "./game-state-store.js";
 
-export function createViewerStore(storage: ViewerTransport): ViewerStore {
-	return new ViewerStore(storage);
+export function createGameStateStore(
+	storage: GameStateTransport,
+): GameStateStore {
+	return new GameStateStore(storage);
 }

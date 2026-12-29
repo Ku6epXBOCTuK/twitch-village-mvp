@@ -1,5 +1,5 @@
 import type { With } from "miniplex";
-import type { ViewerRecord } from "#lib/domain/viewer-record.js";
+import type { ViewerData } from "#lib/domain/viewer-record.js";
 import { toViewerProfile } from "#lib/domain/viewer-record.js";
 import { logger } from "#lib/logger.js";
 import { VIEWER_LIMIT, VIEWER_TIMEOUT_MS } from "./config.js";
@@ -14,7 +14,7 @@ export interface ViewerRoster {
 	join(identity: ViewerIdentity, options?: { bot?: boolean }): void;
 	removeBots(): void;
 	reapExpired(): void;
-	restoreStored(records: readonly ViewerRecord[]): void;
+	restoreStored(records: readonly ViewerData[]): void;
 }
 
 export function createViewerRoster(
@@ -84,9 +84,9 @@ export function createViewerRoster(
 					userId: entity.viewer.userId,
 					idleHours: Math.round((now - entity.viewer.lastSeen) / 3_600_000),
 				});
-				captureProfile(ctx, entity.viewer);
 				ctx.world.remove(entity);
 			}
+			ctx.profiles.prune();
 		},
 
 		restoreStored(records) {

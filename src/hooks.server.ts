@@ -25,7 +25,7 @@ export const init: ServerInit = () => {
 export const handle: Handle = async ({ event, resolve }) => {
 	const config = loadServerConfig();
 	const ctx = initServerContext(config);
-	event.locals.viewersRepo = ctx.viewers();
+	event.locals.gameStateRepo = ctx.gameState();
 	event.locals.channel = config.channel;
 	event.locals.chatEvents = ctx.chat;
 

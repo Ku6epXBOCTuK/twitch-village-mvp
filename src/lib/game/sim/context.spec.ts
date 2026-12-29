@@ -10,7 +10,7 @@ describe("createGameRuntime", () => {
 		const ctx = createGameRuntime({
 			viewport: createViewportController({ width: 800, height: 600 }).view,
 			settings: defaultSettings(),
-			profiles: { upsert: () => {}, get: () => undefined },
+			profiles: { upsert: () => {}, get: () => undefined, prune: () => {} },
 			level,
 			measureText: () => ({ width: 0, height: 0 }),
 		});
@@ -24,7 +24,7 @@ describe("createGameRuntime", () => {
 		const ctx = createGameRuntime({
 			viewport: createViewportController({ width: 800, height: 600 }).view,
 			settings: resolveSettings(overrides),
-			profiles: { upsert: () => {}, get: () => undefined },
+			profiles: { upsert: () => {}, get: () => undefined, prune: () => {} },
 			level: makeGameLevel(),
 			measureText: () => ({ width: 0, height: 0 }),
 		});

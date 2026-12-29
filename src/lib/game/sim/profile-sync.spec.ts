@@ -1,8 +1,11 @@
 import { errAsync, okAsync } from "neverthrow";
 import { expect, test, vi } from "vitest";
-import type { ViewerRecord } from "#lib/domain/viewer-record.js";
+import {
+	defaultPersistedState,
+	type PersistedState,
+} from "#lib/domain/persisted-state.js";
 import { type Failure, storageUnavailable } from "#lib/failure.js";
-import { ViewerStore } from "#lib/features/persistence/viewer-store.js";
+import { GameStateStore } from "#lib/features/persistence/game-state-store.js";
 import { createProfileSync } from "./profile-sync.js";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -16,18 +19,21 @@ const data = {
 	lastSeen: 1_000_000,
 };
 
-const record: ViewerRecord = { ...data, revision: 1 };
+const state = (viewers = [data]): PersistedState => ({
+	...defaultPersistedState(),
+	viewers,
+});
 
-function makeStore(load: ViewerStore["load"]) {
-	return new ViewerStore({
+function makeStore(load: GameStateStore["load"]) {
+	return new GameStateStore({
 		load,
-		save: () => okAsync<ViewerRecord[], Failure>([]),
+		save: () => okAsync<PersistedState, Failure>(state()),
 	});
 }
 
 test("a permanent failure stops retries", async () => {
 	const denial: Failure = { code: "auth.unauthorized" };
-	const load = vi.fn(() => errAsync<ViewerRecord[], Failure>(denial));
+	const load = vi.fn(() => errAsync<PersistedState, Failure>(denial));
 	const onFailure = vi.fn();
 	const sync = createProfileSync({
 		store: makeStore(load),
@@ -46,7 +52,7 @@ test("a permanent failure stops retries", async () => {
 });
 
 test("dispose stops retries", async () => {
-	const load = vi.fn(() => errAsync<ViewerRecord[], Failure>(loadFailure));
+	const load = vi.fn(() => errAsync<PersistedState, Failure>(loadFailure));
 	const sync = createProfileSync({
 		store: makeStore(load),
 		spawn: () => {},
@@ -62,8 +68,8 @@ test("dispose stops retries", async () => {
 });
 
 test("dispose flushes pending changes before the initial load", async () => {
-	const save = vi.fn(() => okAsync<ViewerRecord[], Failure>([]));
-	const store = new ViewerStore({ load: () => okAsync([record]), save });
+	const save = vi.fn(() => okAsync<PersistedState, Failure>(state()));
+	const store = new GameStateStore({ load: () => okAsync(state()), save });
 	store.upsert([data]);
 	const sync = createProfileSync({ store, spawn: () => {} });
 
@@ -74,8 +80,8 @@ test("dispose flushes pending changes before the initial load", async () => {
 });
 
 test("throttles pending flushes to the configured interval", async () => {
-	const save = vi.fn(() => okAsync<ViewerRecord[], Failure>([]));
-	const store = new ViewerStore({ load: () => okAsync([record]), save });
+	const save = vi.fn(() => okAsync<PersistedState, Failure>(state()));
+	const store = new GameStateStore({ load: () => okAsync(state()), save });
 	const sync = createProfileSync({
 		store,
 		spawn: () => {},
@@ -84,7 +90,10 @@ test("throttles pending flushes to the configured interval", async () => {
 
 	sync.start();
 	await flush();
-	expect(save).not.toHaveBeenCalled();
+	expect(save).toHaveBeenCalledTimes(1);
+	sync.tick(5);
+	await flush();
+	save.mockClear();
 
 	store.upsert([{ ...data, user: "alice2" }]);
 	sync.tick(0.1);
@@ -103,8 +112,8 @@ test("throttles pending flushes to the configured interval", async () => {
 });
 
 test("flushes pending changes on dispose", async () => {
-	const save = vi.fn(() => okAsync<ViewerRecord[], Failure>([]));
-	const store = new ViewerStore({ load: () => okAsync([record]), save });
+	const save = vi.fn(() => okAsync<PersistedState, Failure>(state()));
+	const store = new GameStateStore({ load: () => okAsync(state()), save });
 	const sync = createProfileSync({
 		store,
 		spawn: () => {},
@@ -113,6 +122,11 @@ test("flushes pending changes on dispose", async () => {
 
 	sync.start();
 	await flush();
+	expect(save).toHaveBeenCalledTimes(1);
+	sync.tick(60);
+	await flush();
+	save.mockClear();
+
 	store.upsert([{ ...data, user: "alice2" }]);
 	sync.tick(0.1);
 	await flush();

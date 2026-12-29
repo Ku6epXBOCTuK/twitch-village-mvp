@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ViewersRepo } from "#lib/domain/viewers-repo.js";
+import { defaultPersistedState } from "#lib/domain/persisted-state.js";
 import type { ServerConfig } from "./config.js";
 import { createServerContext } from "./context.js";
 
@@ -17,12 +17,6 @@ const config = (name: string, channel = "c1"): ServerConfig => ({
 	writerAccess: local,
 });
 
-const read = (repo: ViewersRepo, userId: string) => {
-	const result = repo.get(userId);
-	if (result.isErr()) throw result.error;
-	return result.value;
-};
-
 describe("createServerContext", () => {
 	afterEach(() => {
 		vi.restoreAllMocks();
@@ -30,25 +24,32 @@ describe("createServerContext", () => {
 
 	it("gives request repositories one shared connection", () => {
 		using context = createServerContext(config("context.db"));
-		const first = context.viewers();
-		const second = context.viewers();
+		const first = context.gameState();
+		const second = context.gameState();
 		const now = Date.now();
 
-		first.upsert(
-			[
-				{
-					userId: "u1",
-					user: "alice",
-					login: "alice",
-					lastSeen: now,
-				},
-			],
+		first.save(
+			{
+				...defaultPersistedState(),
+				season: { current: "winter" },
+				viewers: [
+					{
+						userId: "u1",
+						user: "alice",
+						login: "alice",
+						lastSeen: now,
+					},
+				],
+			},
 			WRITE,
 		);
 
-		expect(read(second, "u1")).toEqual(
+		const loaded = second.load();
+		if (loaded.isErr()) throw loaded.error;
+		expect(loaded.value.season).toEqual({ current: "winter" });
+		expect(loaded.value.viewers).toEqual([
 			expect.objectContaining({ user: "alice" }),
-		);
+		]);
 	});
 
 	it("closes the connection once on disposal", () => {

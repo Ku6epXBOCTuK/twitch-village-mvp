@@ -1,5 +1,5 @@
 import type { Size } from "#lib/domain/geometry.js";
-import type { ViewerData, ViewerRecord } from "#lib/domain/viewer-record.js";
+import type { ViewerData } from "#lib/domain/viewer-record.js";
 import type { LayoutView } from "./layout.js";
 
 export interface Clock {
@@ -18,7 +18,8 @@ export interface Viewport {
 
 export interface ViewerProfileStore {
 	upsert(records: readonly ViewerData[]): void;
-	get(userId: string): ViewerRecord | undefined;
+	get(userId: string): ViewerData | undefined;
+	prune(): void;
 }
 
 export interface TextMeasure {

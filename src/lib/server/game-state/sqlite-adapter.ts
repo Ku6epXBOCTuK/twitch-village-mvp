@@ -1,14 +1,22 @@
 import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
 import { err, ok, type Result } from "neverthrow";
 import * as v from "valibot";
+import type { GameStateRepo } from "#lib/domain/game-state-repo.js";
+import {
+	defaultPersistedState,
+	type PersistedState,
+	PERSISTED_STATE_VERSION,
+	persistedStateInputSchema,
+	seasonStateSchema,
+	type SeasonState,
+} from "#lib/domain/persisted-state.js";
 import {
 	mergeViewerData,
 	type ViewerData,
-	type ViewerRecord,
 	viewerDataSchema,
 } from "#lib/domain/viewer-record.js";
+import { VIEWER_TIMEOUT_MS } from "#lib/domain/viewer.js";
 import { viewerStateSchema } from "#lib/domain/viewer-state.js";
-import type { ViewersRepo } from "#lib/domain/viewers-repo.js";
 import {
 	type Failure,
 	type StorageOperation,
@@ -17,16 +25,15 @@ import {
 } from "#lib/failure.js";
 import { describeError, logger } from "#lib/logger.js";
 
-export const PROFILE_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 export const WRITE_ID_RETENTION_MS = 24 * 60 * 60 * 1000;
 
 type Row = Record<string, SQLOutputValue>;
 
-const SELECT_COLUMNS =
+const VIEWER_COLUMNS =
 	"user_id, user, login, last_seen, bot, state, updated_at";
 const ACTIVE = "last_seen >= ? AND bot = 0";
 
-function decodeState(raw: string) {
+function decodeViewerState(raw: string) {
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(raw);
@@ -50,54 +57,54 @@ function decodeState(raw: string) {
 	return result.output;
 }
 
-function decode(row: Row): ViewerRecord {
-	return {
+function decodeViewer(row: Row): ViewerData | null {
+	const result = v.safeParse(viewerDataSchema, {
 		userId: String(row.user_id),
 		user: String(row.user),
 		login: String(row.login),
 		lastSeen: Number(row.last_seen),
 		bot: row.bot === 1 ? true : undefined,
-		state: row.state === null ? undefined : decodeState(String(row.state)),
-		revision: Number(row.updated_at),
-	};
+		state:
+			row.state === null ? undefined : decodeViewerState(String(row.state)),
+	});
+	if (!result.success) {
+		logger.warn("[viewers] invalid stored profile, skipping", {
+			userId: String(row.user_id),
+		});
+		return null;
+	}
+	return result.output;
 }
 
-export class SqliteViewersRepo implements ViewersRepo {
+function decodeSeason(raw: string): SeasonState {
+	try {
+		const result = v.safeParse(seasonStateSchema, JSON.parse(raw));
+		if (result.success) return result.output;
+	} catch {
+		logger.warn("[game-state] invalid season JSON, using default");
+		return defaultPersistedState().season;
+	}
+	logger.warn("[game-state] invalid season state, using default");
+	return defaultPersistedState().season;
+}
+
+export class SqliteGameStateRepo implements GameStateRepo {
 	constructor(
 		private readonly db: DatabaseSync,
 		private readonly channel: string,
 		private readonly now: () => number = Date.now,
 	) {}
 
-	load(): Result<ViewerRecord[], Failure> {
-		return this.attempt("load", () => this.loadRecords());
+	load(): Result<PersistedState, Failure> {
+		return this.attempt("load", () => this.loadState());
 	}
 
-	get(userId: string): Result<ViewerRecord | null, Failure> {
-		return this.attempt("load", () => {
-			const row = this.db
-				.prepare(
-					`SELECT ${SELECT_COLUMNS} FROM viewers
-					WHERE channel = ? AND user_id = ? AND ${ACTIVE}`,
-				)
-				.get(this.channel, userId, this.now() - PROFILE_RETENTION_MS) as
-				| Row
-				| undefined;
-			return row ? decode(row) : null;
-		});
-	}
-
-	upsert(
-		records: ViewerData[],
+	save(
+		state: PersistedState,
 		writeId: string = crypto.randomUUID(),
-	): Result<ViewerRecord[], Failure> {
-		const data: ViewerData[] = [];
-		for (const record of records) {
-			const parsed = v.safeParse(viewerDataSchema, record);
-			if (!parsed.success) return err(storageInvalid("save"));
-			data.push(parsed.output);
-		}
-		if (data.length === 0) return this.load();
+	): Result<PersistedState, Failure> {
+		const parsed = v.safeParse(persistedStateInputSchema, state);
+		if (!parsed.success) return err(storageInvalid("save"));
 
 		const seen = this.attempt("load", () =>
 			this.db
@@ -110,11 +117,10 @@ export class SqliteViewersRepo implements ViewersRepo {
 		if (seen.value) return this.load();
 
 		const now = this.now();
-		const cutoff = now - PROFILE_RETENTION_MS;
-		const active = data.filter(
-			(record) => !record.bot && record.lastSeen >= cutoff,
+		const cutoff = now - VIEWER_TIMEOUT_MS;
+		const active = parsed.output.viewers.filter(
+			(viewer) => !viewer.bot && viewer.lastSeen >= cutoff,
 		);
-		if (active.length === 0) return this.load();
 
 		const seed = this.db.prepare(`
 			INSERT INTO viewer_revisions (channel, revision)
@@ -125,7 +131,7 @@ export class SqliteViewersRepo implements ViewersRepo {
 			"UPDATE viewer_revisions SET revision = revision + ? WHERE channel = ? RETURNING revision",
 		);
 		const current = this.db.prepare(
-			`SELECT ${SELECT_COLUMNS} FROM viewers WHERE channel = ? AND user_id = ? AND ${ACTIVE}`,
+			`SELECT ${VIEWER_COLUMNS} FROM viewers WHERE channel = ? AND user_id = ? AND ${ACTIVE}`,
 		);
 		const insert = this.db.prepare(`
 			INSERT INTO viewers (channel, user_id, user, login, last_seen, bot, state, updated_at)
@@ -141,6 +147,13 @@ export class SqliteViewersRepo implements ViewersRepo {
 		const remove = this.db.prepare(
 			`DELETE FROM viewers WHERE channel = ? AND NOT (${ACTIVE})`,
 		);
+		const saveSeason = this.db.prepare(`
+			INSERT INTO game_state (channel, state, updated_at)
+			VALUES (?, ?, ?)
+			ON CONFLICT (channel) DO UPDATE SET
+				state = excluded.state,
+				updated_at = excluded.updated_at
+		`);
 		const forget = this.db.prepare(
 			"DELETE FROM viewer_writes WHERE expires_at < ?",
 		);
@@ -169,7 +182,7 @@ export class SqliteViewersRepo implements ViewersRepo {
 						cutoff,
 					) as Row | undefined;
 					const merged = mergeViewerData(
-						storedRow ? decode(storedRow) : undefined,
+						storedRow ? (decodeViewer(storedRow) ?? undefined) : undefined,
 						incoming,
 					);
 					insert.run(
@@ -183,6 +196,7 @@ export class SqliteViewersRepo implements ViewersRepo {
 						base + index + 1,
 					);
 				});
+				saveSeason.run(this.channel, JSON.stringify(parsed.output.season), now);
 				forget.run(now);
 				remember.run(this.channel, writeId, now + WRITE_ID_RETENTION_MS);
 				this.db.exec("COMMIT");
@@ -190,7 +204,7 @@ export class SqliteViewersRepo implements ViewersRepo {
 				this.db.exec("ROLLBACK");
 				throw error;
 			}
-			return this.loadRecords(cutoff);
+			return this.loadState(cutoff);
 		});
 	}
 
@@ -201,7 +215,7 @@ export class SqliteViewersRepo implements ViewersRepo {
 		try {
 			return ok(run());
 		} catch (cause) {
-			logger.error("[viewers] storage operation failed", {
+			logger.error("[game-state] storage operation failed", {
 				operation,
 				...describeError(cause),
 			});
@@ -209,14 +223,27 @@ export class SqliteViewersRepo implements ViewersRepo {
 		}
 	}
 
-	private loadRecords(
-		cutoff: number = this.now() - PROFILE_RETENTION_MS,
-	): ViewerRecord[] {
+	private loadState(
+		cutoff: number = this.now() - VIEWER_TIMEOUT_MS,
+	): PersistedState {
+		const seasonRow = this.db
+			.prepare("SELECT state FROM game_state WHERE channel = ?")
+			.get(this.channel) as { state: SQLOutputValue } | undefined;
+		const season = seasonRow
+			? decodeSeason(String(seasonRow.state))
+			: defaultPersistedState().season;
 		const rows = this.db
 			.prepare(
-				`SELECT ${SELECT_COLUMNS} FROM viewers WHERE channel = ? AND ${ACTIVE}`,
+				`SELECT ${VIEWER_COLUMNS} FROM viewers WHERE channel = ? AND ${ACTIVE}`,
 			)
 			.all(this.channel, cutoff) as Row[];
-		return rows.map(decode);
+		return {
+			version: PERSISTED_STATE_VERSION,
+			season,
+			viewers: rows.flatMap((row) => {
+				const viewer = decodeViewer(row);
+				return viewer ? [viewer] : [];
+			}),
+		};
 	}
 }

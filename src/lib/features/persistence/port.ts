@@ -1,14 +1,14 @@
 import type { ResultAsync } from "neverthrow";
-import type { ViewerData, ViewerRecord } from "#lib/domain/viewer-record.js";
+import type { PersistedState } from "#lib/domain/persisted-state.js";
 import type { Failure } from "#lib/failure.js";
 
 export type { ProfileSyncStore } from "#lib/domain/profile-sync-store.js";
 export type { Failure } from "#lib/failure.js";
 
-export interface ViewerTransport {
-	load(): ResultAsync<ViewerRecord[], Failure>;
+export interface GameStateTransport {
+	load(): ResultAsync<PersistedState, Failure>;
 	save(
-		viewers: readonly ViewerData[],
+		state: PersistedState,
 		writeId: string,
-	): ResultAsync<ViewerRecord[], Failure>;
+	): ResultAsync<PersistedState, Failure>;
 }

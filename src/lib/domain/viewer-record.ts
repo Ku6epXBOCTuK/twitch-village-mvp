@@ -15,25 +15,17 @@ export const viewerDataSchema = v.object({
 	state: v.optional(viewerStateSchema),
 });
 
-export const viewerRecordSchema = v.object({
-	...viewerDataSchema.entries,
-	revision: v.number(),
-});
-
 export const viewerDataInputSchema = v.strictObject(viewerDataSchema.entries);
 
 export type ViewerData = v.InferOutput<typeof viewerDataSchema>;
-export type ViewerRecord = v.InferOutput<typeof viewerRecordSchema>;
 
 export type { ViewerState };
 
-export function toViewerProfile(
-	value: ViewerProfile | ViewerRecord,
-): ViewerProfile {
+export function toViewerProfile(value: ViewerData): ViewerProfile {
 	return v.parse(viewerProfileSchema, value);
 }
 
-export function viewerRecordContentKey(record: ViewerData): string {
+export function viewerDataContentKey(record: ViewerData): string {
 	return JSON.stringify([
 		profileContentKey(record),
 		record.state ? viewerStateContentKey(record.state) : null,
@@ -53,17 +45,4 @@ export function mergeViewerData(
 export function parseViewerData(raw: unknown): ViewerData | null {
 	const result = v.safeParse(viewerDataSchema, raw);
 	return result.success ? result.output : null;
-}
-
-export function parseViewerRecord(raw: unknown): ViewerRecord | null {
-	const result = v.safeParse(viewerRecordSchema, raw);
-	return result.success ? result.output : null;
-}
-
-export function parseViewerRecords(raw: unknown): ViewerRecord[] {
-	if (!Array.isArray(raw)) return [];
-	return raw.flatMap((entry) => {
-		const record = parseViewerRecord(entry);
-		return record ? [record] : [];
-	});
 }
