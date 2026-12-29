@@ -1,6 +1,8 @@
+import type { Season } from "#lib/domain/season.js";
 import type { World } from "miniplex";
 import { randomAnimalKind } from "./animals.js";
 import type { CorePort } from "./context.js";
+import { setSeason as writeSeason } from "./season.js";
 import { spawnAnimal as createAnimal } from "./spawn.js";
 import type { System } from "./systems/types.js";
 import type { TimelineId } from "./timeline-ids.js";
@@ -17,6 +19,7 @@ export interface GameCore {
 	cancelJob(userId: string): void;
 	react(userId: string): void;
 	playTimeline(definitionId: TimelineId, userId: string): void;
+	setSeason(season: Season): void;
 	removeBots(): void;
 	dispose(): void;
 }
@@ -44,6 +47,7 @@ export function createGameCore(
 		cancelJob: commands.cancelJob,
 		react: commands.react,
 		playTimeline: commands.playTimeline,
+		setSeason: (season) => writeSeason(ctx.world, season),
 
 		dispose() {
 			for (const system of logicSystems) system.dispose?.();

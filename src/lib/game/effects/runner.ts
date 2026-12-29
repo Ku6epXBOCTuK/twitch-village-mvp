@@ -30,6 +30,16 @@ export function createEffectRunner(deps: EffectRunnerDeps): EffectRunner {
 			updateVisualFx(sprite, command, 0, fx.position);
 		},
 
+		stop(fxId) {
+			for (const fx of active) {
+				if (fx.command.id !== fxId) continue;
+				active.delete(fx);
+				fx.layer.removeFromParent();
+				fx.sprite.destroy();
+				fx.layer.destroy();
+			}
+		},
+
 		update(dt) {
 			for (const fx of active) {
 				updateVisualFx(fx.sprite, fx.command, dt, fx.position);

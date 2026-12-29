@@ -6,7 +6,7 @@ import {
 	COMMANDS,
 	matchChatCommand,
 	resolveCommand,
-	viewerCommandSchema,
+	clientCommandSchema,
 } from "./chat-command.js";
 import { WORK_KINDS, WORKS } from "./work.js";
 
@@ -71,9 +71,11 @@ describe("chat command catalog", () => {
 	});
 
 	it("validates viewer effects from the registry and rejects server effects", () => {
-		const parse = (value: unknown) => v.safeParse(viewerCommandSchema, value);
+		const parse = (value: unknown) => v.safeParse(clientCommandSchema, value);
 		expect(parse({ kind: "cancel-job" }).success).toBe(true);
 		expect(parse({ kind: "job", work: "chop" }).success).toBe(true);
+		expect(parse({ kind: "season", season: "winter" }).success).toBe(true);
+		expect(parse({ kind: "season", season: "autumn" }).success).toBe(false);
 		expect(parse({ kind: "donor-add", login: "alice" }).success).toBe(false);
 	});
 
@@ -83,5 +85,20 @@ describe("chat command catalog", () => {
 			argument: "",
 		});
 		expect(resolveCommand("cancel-job", "")).toEqual({ kind: "cancel-job" });
+	});
+
+	it("matches and resolves season commands", () => {
+		expect(matchChatCommand("!зима")).toEqual({ id: "winter", argument: "" });
+		expect(matchChatCommand("!WINTER")).toEqual({ id: "winter", argument: "" });
+		expect(matchChatCommand("!лето")).toEqual({ id: "summer", argument: "" });
+		expect(matchChatCommand("!summer")).toEqual({ id: "summer", argument: "" });
+		expect(resolveCommand("winter", "")).toEqual({
+			kind: "season",
+			season: "winter",
+		});
+		expect(resolveCommand("summer", "")).toEqual({
+			kind: "season",
+			season: "summer",
+		});
 	});
 });

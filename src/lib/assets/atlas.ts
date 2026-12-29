@@ -1,3 +1,4 @@
+import { DEFAULT_SEASON, type Season } from "#lib/domain/season.ts";
 import type { BoundaryId, TileRole } from "#lib/domain/tiles.ts";
 import { ASSETS, type AssetPath } from "./manifest.ts";
 
@@ -95,3 +96,25 @@ export const BOUNDARY_VISUALS = {
 		roles: BEACH_ROLES,
 	},
 } as const satisfies Record<BoundaryId, BoundaryVisual>;
+
+export const SEASON_BOUNDARY_OVERRIDES: Record<
+	Season,
+	Partial<Record<BoundaryId, BoundaryVisual>>
+> = {
+	summer: {},
+	winter: {
+		"water-grass": {
+			image: ASSETS.tiles.winterGrass,
+			width: 128,
+			height: 80,
+			roles: WATER_ROLES,
+		},
+	},
+};
+
+export function getBoundaryVisual(
+	id: BoundaryId,
+	season: Season = DEFAULT_SEASON,
+): BoundaryVisual {
+	return SEASON_BOUNDARY_OVERRIDES[season]?.[id] ?? BOUNDARY_VISUALS[id];
+}

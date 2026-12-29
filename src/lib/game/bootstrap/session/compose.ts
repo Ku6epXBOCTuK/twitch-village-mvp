@@ -2,7 +2,6 @@ import type { Ticker } from "pixi.js";
 import type { ChatPort } from "#lib/domain/chat-command.js";
 import { toViewerIdentity } from "#lib/domain/viewer.js";
 import { createViewerStore } from "#lib/features/persistence/index.js";
-import { PLACE_FX } from "../../effects/catalog.js";
 import { createRenderContext } from "../../render/render-context.js";
 import {
 	createGameRenderer,
@@ -12,7 +11,7 @@ import { createViewportController } from "../../runtime/context.js";
 import { ANIMAL_COUNT, MAP_BORDER_PX } from "../../sim/config.js";
 import { createGameRuntime } from "../../sim/context.js";
 import { createGameCore, type GameCore } from "../../sim/core.js";
-import { createLevel, type GameLevel } from "../../sim/level.js";
+import { createLevel } from "../../sim/level.js";
 import { createProfileSync, type ProfileSync } from "../../sim/profile-sync.js";
 import { createLogicSystems } from "../../sim/systems/index.js";
 import { createViewerTimeoutSystem } from "../../sim/systems/viewer-timeout.js";
@@ -66,6 +65,9 @@ function createChatPort(core: GameCore): ChatPort {
 				case "react":
 					core.react(message.userId);
 					return;
+				case "season":
+					core.setSeason(effect.season);
+					return;
 				default: {
 					const unhandled: never = effect;
 					return unhandled;
@@ -75,15 +77,7 @@ function createChatPort(core: GameCore): ChatPort {
 	};
 }
 
-function seedInitialWorld(
-	core: GameCore,
-	renderer: GameRenderer,
-	level: GameLevel,
-): void {
-	for (const place of level.places) {
-		const fx = PLACE_FX[place.kind];
-		if (fx) renderer.spawnEffect(fx, place.position);
-	}
+function seedInitialWorld(core: GameCore): void {
 	for (let i = 0; i < ANIMAL_COUNT; i++) core.spawnAnimal();
 }
 
@@ -158,7 +152,7 @@ export function composeSession(
 	scope.defer(() => sync.dispose());
 	sync.start();
 
-	seedInitialWorld(core, renderer, level);
+	seedInitialWorld(core);
 
 	const chat = deps.connectChat(createChatPort(core));
 	scope.defer(() => chat[Symbol.dispose]());

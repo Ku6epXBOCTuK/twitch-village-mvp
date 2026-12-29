@@ -13,6 +13,7 @@ import type {
 	ViewportPort,
 } from "../runtime/ports.js";
 import type { GameLevel } from "./level.js";
+import { ensureSeason } from "./season.js";
 import type { GameSettings } from "./settings.js";
 import type { Entity } from "./types.js";
 
@@ -68,8 +69,11 @@ export function createGameRuntime(options: GameRuntimeOptions): GameRuntime {
 	const nowMs = options.nowMs ?? Date.now;
 	const nowSec = options.nowSec ?? (() => nowMs() / 1000);
 
+	const world = new World<Entity>();
+	ensureSeason(world);
+
 	return {
-		world: new World<Entity>(),
+		world,
 		clock: createClock(nowMs, nowSec),
 		rng: createRng(options.rng ?? Math.random),
 		viewport: options.viewport,

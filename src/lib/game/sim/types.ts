@@ -6,6 +6,7 @@ import type {
 	WorkSpec,
 } from "#lib/domain/catalog.js";
 import type { Position, Size } from "#lib/domain/geometry.js";
+import type { Season } from "#lib/domain/season.js";
 import type { ViewerProfile as Viewer } from "#lib/domain/viewer.js";
 import type { PlayerAction, WorkKind } from "#lib/domain/work.js";
 import type { AnimalKind } from "./animals.js";
@@ -109,6 +110,10 @@ export interface TimelineState {
 	segment: number;
 }
 
+export interface SeasonState {
+	current: Season;
+}
+
 interface InnerEntity {
 	position: Position;
 	size: Size;
@@ -122,6 +127,7 @@ interface InnerEntity {
 	director: Director;
 	camera: CameraState;
 	timeline: TimelineState;
+	season: SeasonState;
 }
 
 export type Entity = Partial<InnerEntity>;
@@ -133,4 +139,5 @@ export type ViewerEntity = With<
 >;
 export type DirectorEntity = With<Entity, "director">;
 export type CameraEntity = With<Entity, "camera">;
+export type SeasonEntity = With<Entity, "season">;
 export type EffectTarget = With<Entity, "position" | "scale">;

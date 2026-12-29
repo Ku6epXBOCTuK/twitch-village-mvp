@@ -1,14 +1,18 @@
 import { Container, Graphics, Texture } from "pixi.js";
 import { PLAYER_VIEWS, type PlayerView } from "#lib/assets/sheets.js";
 import { VISUAL_IDS } from "#lib/assets/visuals.js";
+import type { PlaceKind } from "#lib/domain/catalog.js";
+import type { Season } from "#lib/domain/season.js";
+import type { TileId } from "#lib/domain/tiles.js";
 import { PLAYER_ACTION_IDS, type PlayerAction } from "#lib/domain/work.js";
 import { ensureCamera } from "../sim/camera.js";
 import type { GameRuntime, GameRuntimeOptions } from "../sim/context.js";
 import type { WidgetMode } from "../sim/layout.js";
 import type { GameSettingsOverrides } from "../sim/settings.js";
 import { makeGameRuntime } from "../sim/testing.js";
+import { ALL_TILES } from "../sim/tiles/index.js";
 import type { Entity, Size } from "../sim/types.js";
-import type { GameAssets } from "./assets.js";
+import type { GameAssets, GameVisual } from "./assets.js";
 import { createRenderRegistry, type RenderContext } from "./render-context.js";
 
 type RenderContextOverrides = Partial<
@@ -57,6 +61,7 @@ export function makeRenderContext(
 			camera,
 			effects: {
 				playAt: () => {},
+				stop: () => {},
 				update: () => {},
 				dispose: () => {},
 			},
@@ -68,12 +73,28 @@ export function makeRenderContext(
 export function makeGameAssets(
 	options: {
 		textures?: Texture[];
-		tiles?: GameAssets["tiles"];
-		visuals?: Partial<GameAssets["visuals"]>;
+		tiles?: Partial<Record<Season, Partial<Record<TileId, Texture>>>>;
+		visuals?: Partial<
+			Record<Season, Partial<Record<PlaceKind, readonly GameVisual[]>>>
+		>;
 	} = {},
 ): GameAssets {
 	const textures = options.textures ?? [Texture.EMPTY];
 	const clip = () => [...textures];
+	const baseVisuals = (): GameAssets["visuals"]["summer"] =>
+		Object.fromEntries(
+			VISUAL_IDS.map((id) => [
+				id,
+				textures.map((texture): GameVisual => ({ texture, scale: 1 })),
+			]),
+		) as unknown as GameAssets["visuals"]["summer"];
+	const makeTiles = (season: Season): GameAssets["tiles"][Season] =>
+		Object.fromEntries(
+			ALL_TILES.map((def) => [
+				def.id,
+				options.tiles?.[season]?.[def.id] ?? Texture.EMPTY,
+			]),
+		) as GameAssets["tiles"][Season];
 	return {
 		player: Object.fromEntries(
 			(Object.keys(PLAYER_VIEWS) as PlayerView[]).map((view) => [
@@ -93,10 +114,13 @@ export function makeGameAssets(
 			pig: textures,
 			sheep: textures,
 		},
-		tiles: options.tiles ?? ({} as GameAssets["tiles"]),
+		tiles: {
+			summer: makeTiles("summer"),
+			winter: makeTiles("winter"),
+		},
 		visuals: {
-			...Object.fromEntries(VISUAL_IDS.map((id) => [id, textures])),
-			...options.visuals,
-		} as GameAssets["visuals"],
+			summer: { ...baseVisuals(), ...options.visuals?.summer },
+			winter: { ...baseVisuals(), ...options.visuals?.winter },
+		},
 	};
 }

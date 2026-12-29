@@ -1,6 +1,7 @@
 import * as v from "valibot";
 import type { CooldownId, CooldownPolicy } from "./chat-policy.js";
 import { parseDonorLogin } from "./donors.js";
+import { SEASONS } from "./season.js";
 import type { ChatMessage } from "./viewer.js";
 import { chatMessageSchema } from "./viewer.js";
 import { WORKS } from "./work.js";
@@ -10,7 +11,7 @@ export interface ViewerPresencePort {
 }
 
 export interface ViewerCommandExecutor {
-	execute(effect: ViewerEffect, message: ChatMessage): void;
+	execute(effect: ClientEffect, message: ChatMessage): void;
 }
 
 export type ChatPort = ViewerPresencePort & ViewerCommandExecutor;
@@ -28,7 +29,7 @@ export interface ChatCommandAccess {
 	readonly cooldown?: ChatCommandCooldown;
 }
 
-export type CommandTarget = "viewer" | "server";
+export type CommandTarget = "viewer" | "world" | "server";
 
 export interface ChatCommandSpec<
 	E extends { readonly kind: string },
@@ -91,7 +92,12 @@ const donorRemoveEffectSchema = v.object({
 	kind: v.literal("donor-remove"),
 	login: v.pipe(v.string(), v.minLength(1), v.toLowerCase()),
 });
+const seasonEffectSchema = v.object({
+	kind: v.literal("season"),
+	season: v.picklist(SEASONS),
+});
 
+type SeasonEffect = v.InferOutput<typeof seasonEffectSchema>;
 type BotsEffect = v.InferOutput<typeof botsEffectSchema>;
 type UnbotsEffect = v.InferOutput<typeof unbotsEffectSchema>;
 type MeEffect = v.InferOutput<typeof meEffectSchema>;
@@ -202,6 +208,26 @@ export const COMMANDS = defineCommands({
 		DonorRemoveEffect,
 		typeof donorRemoveEffectSchema
 	>,
+	winter: {
+		names: ["!зима", "!winter"],
+		usage: "!зима",
+		aliasUsage: "!winter",
+		description: "включить зиму",
+		target: "world",
+		effectKind: "season",
+		effectSchema: seasonEffectSchema,
+		resolve: (): SeasonEffect => ({ kind: "season", season: "winter" }),
+	} satisfies ChatCommandSpec<SeasonEffect, typeof seasonEffectSchema>,
+	summer: {
+		names: ["!лето", "!summer"],
+		usage: "!лето",
+		aliasUsage: "!summer",
+		description: "включить лето",
+		target: "world",
+		effectKind: "season",
+		effectSchema: seasonEffectSchema,
+		resolve: (): SeasonEffect => ({ kind: "season", season: "summer" }),
+	} satisfies ChatCommandSpec<SeasonEffect, typeof seasonEffectSchema>,
 });
 
 export type ChatCommandId = keyof typeof COMMANDS;
@@ -216,17 +242,17 @@ export type ChatCommandEffect = {
 
 type KindOf<K extends ChatCommandId> = (typeof COMMANDS)[K]["effectKind"];
 
-export type ViewerCommandId = {
-	[K in ChatCommandId]: (typeof COMMANDS)[K]["target"] extends "viewer"
-		? K
-		: never;
+export type ClientCommandId = {
+	[K in ChatCommandId]: (typeof COMMANDS)[K]["target"] extends "server"
+		? never
+		: K;
 }[ChatCommandId];
 
-export type ServerCommandId = Exclude<ChatCommandId, ViewerCommandId>;
+export type ServerCommandId = Exclude<ChatCommandId, ClientCommandId>;
 
-export type ViewerEffect = Extract<
+export type ClientEffect = Extract<
 	ChatCommandEffect,
-	{ readonly kind: KindOf<ViewerCommandId> }
+	{ readonly kind: KindOf<ClientCommandId> }
 >;
 
 export type ServerEffect = Extract<
@@ -262,17 +288,21 @@ export function resolveCommand(
 	return COMMANDS[id].resolve(argument);
 }
 
-function isViewerCommandId(id: ChatCommandId): id is ViewerCommandId {
-	return COMMANDS[id].target === "viewer";
+function isClientCommandId(id: ChatCommandId): id is ClientCommandId {
+	return COMMANDS[id].target !== "server";
 }
 
-const viewerEffectSchemas = CHAT_COMMAND_IDS.filter(isViewerCommandId).map(
-	(id) => COMMANDS[id].effectSchema,
-);
+const clientEffectSchemas = [
+	...new Set(
+		CHAT_COMMAND_IDS.filter(isClientCommandId).map(
+			(id) => COMMANDS[id].effectSchema,
+		),
+	),
+];
 
-export const viewerCommandSchema = v.variant("kind", viewerEffectSchemas);
+export const clientCommandSchema = v.variant("kind", clientEffectSchemas);
 
-export type ViewerCommandSchema = typeof viewerCommandSchema;
+export type ClientCommandSchema = typeof clientCommandSchema;
 
 const chatMessageEventSchema = v.object({
 	type: v.literal("message"),
@@ -281,7 +311,7 @@ const chatMessageEventSchema = v.object({
 
 const viewerCommandEventSchema = v.object({
 	type: v.literal("viewer-command"),
-	command: viewerCommandSchema,
+	command: clientCommandSchema,
 	message: chatMessageSchema,
 });
 

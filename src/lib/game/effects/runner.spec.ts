@@ -48,4 +48,18 @@ describe("ambient effect runner", () => {
 		expect(spriteOf(second).destroyed).toBe(false);
 		secondRunner.dispose();
 	});
+
+	it("stops active campfire fx", () => {
+		const ctx = makeRenderContext();
+		const runner = createEffectRunner(deps(ctx));
+
+		runner.playAt(CAMPFIRE_FX, { x: 0, y: 0 });
+		runner.playAt(CAMPFIRE_FX, { x: 10, y: 10 });
+		const firstSprite = spriteOf(ctx);
+		runner.stop(CAMPFIRE_FX);
+
+		expect(firstSprite.destroyed).toBe(true);
+		expect(ctx.render.layers.world.children).toHaveLength(0);
+		runner.dispose();
+	});
 });

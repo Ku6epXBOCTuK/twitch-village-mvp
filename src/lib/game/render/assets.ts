@@ -1,5 +1,5 @@
 import { Assets, Rectangle, Texture } from "pixi.js";
-import type { AssetPath } from "#lib/assets/manifest.js";
+import { type AssetPath, PLACE_FRAME_PATHS } from "#lib/assets/manifest.js";
 import {
 	ANIMAL_FRAMES,
 	ANIMAL_SHEETS,
@@ -9,18 +9,15 @@ import {
 	type PlayerView,
 	playerClips,
 } from "#lib/assets/sheets.js";
-import {
-	PLACE_VISUALS,
-	VISUAL_IDS,
-	VISUAL_PATHS,
-} from "#lib/assets/visuals.js";
+import { getPlaceVisualSpec, VISUAL_IDS } from "#lib/assets/visuals.js";
 import type { PlaceKind } from "#lib/domain/catalog.js";
+import { type Season, SEASONS } from "#lib/domain/season.js";
 import { PLAYER_ACTION_IDS, type PlayerAction } from "#lib/domain/work.js";
 import { invariant } from "#lib/invariant.js";
 import { asset } from "$app/paths";
 import { ANIMAL_KINDS, type AnimalKind } from "../sim/animals.js";
 import { ALL_TILES, TILE_SIZE, type TileId } from "../sim/tiles/index.js";
-import { getTileVisual } from "./tile-visuals.js";
+import { getTileVisual } from "#lib/assets/tile-visuals.js";
 
 export interface PlayerTextures {
 	idle: Texture[];
@@ -28,11 +25,16 @@ export interface PlayerTextures {
 	actions: Record<PlayerAction, Texture[]>;
 }
 
+export interface GameVisual {
+	readonly texture: Texture;
+	readonly scale: number;
+}
+
 export interface GameAssets {
 	player: Record<PlayerView, PlayerTextures>;
 	animals: Record<AnimalKind, Texture[]>;
-	tiles: Record<TileId, Texture>;
-	visuals: Record<PlaceKind, readonly Texture[]>;
+	tiles: Record<Season, Record<TileId, Texture>>;
+	visuals: Record<Season, Record<PlaceKind, readonly GameVisual[]>>;
 }
 
 async function loadTexture(path: AssetPath): Promise<Texture> {
@@ -196,35 +198,13 @@ export async function loadAnimals(): Promise<GameAssets["animals"]> {
 }
 
 export async function loadTiles(): Promise<GameAssets["tiles"]> {
-	const sources = new Map<AssetPath, Texture>();
-	for (const def of ALL_TILES) {
-		const visual = getTileVisual(def.id);
-		if (sources.has(visual.image)) continue;
-		sources.set(visual.image, await loadTexture(visual.image));
+	const paths = new Set<AssetPath>();
+	for (const season of SEASONS) {
+		for (const def of ALL_TILES) paths.add(getTileVisual(def.id, season).image);
 	}
-
-	const tiles: Record<string, Texture> = {};
-	for (const def of ALL_TILES) {
-		const visual = getTileVisual(def.id);
-		const base = sources.get(visual.image);
-		if (!base) continue;
-		tiles[def.id] = new Texture({
-			source: base.source,
-			frame: new Rectangle(
-				visual.col * TILE_SIZE,
-				visual.row * TILE_SIZE,
-				TILE_SIZE,
-				TILE_SIZE,
-			),
-		});
-	}
-	return tiles as GameAssets["tiles"];
-}
-
-export async function loadVisuals(): Promise<GameAssets["visuals"]> {
 	const sources = new Map(
 		await Promise.all(
-			VISUAL_PATHS.map(
+			[...paths].map(
 				async (path): Promise<[AssetPath, Texture]> => [
 					path,
 					await loadTexture(path),
@@ -232,19 +212,68 @@ export async function loadVisuals(): Promise<GameAssets["visuals"]> {
 			),
 		),
 	);
-	const visuals = {} as GameAssets["visuals"];
-	for (const id of VISUAL_IDS) {
-		visuals[id] = PLACE_VISUALS[id].frames.map((frame) => {
-			const base = sources.get(frame.path);
-			invariant(base, `Failed to load asset: ${frame.path}`);
-			if (!("width" in frame)) return base;
-			return new Texture({
+
+	const result = {} as GameAssets["tiles"];
+	for (const season of SEASONS) {
+		const tiles: Record<string, Texture> = {};
+		for (const def of ALL_TILES) {
+			const visual = getTileVisual(def.id, season);
+			const base = sources.get(visual.image);
+			invariant(base, `Failed to load asset: ${visual.image}`);
+			tiles[def.id] = new Texture({
 				source: base.source,
-				frame: new Rectangle(frame.x, frame.y, frame.width, frame.height),
+				frame: new Rectangle(
+					visual.col * TILE_SIZE,
+					visual.row * TILE_SIZE,
+					TILE_SIZE,
+					TILE_SIZE,
+				),
 			});
-		});
+		}
+		result[season] = tiles as Record<TileId, Texture>;
 	}
-	return visuals;
+	return result;
+}
+
+export async function loadVisuals(): Promise<GameAssets["visuals"]> {
+	const sources = new Map(
+		await Promise.all(
+			PLACE_FRAME_PATHS.map(
+				async (path): Promise<[AssetPath, Texture]> => [
+					path,
+					await loadTexture(path),
+				],
+			),
+		),
+	);
+	const result = {} as GameAssets["visuals"];
+	for (const season of SEASONS) {
+		const visuals = {} as Record<PlaceKind, readonly GameVisual[]>;
+		for (const id of VISUAL_IDS) {
+			visuals[id] = getPlaceVisualSpec(season, id).frames.map((frame) => {
+				const base = sources.get(frame.path);
+				invariant(base, `Failed to load asset: ${frame.path}`);
+				const texture =
+					"width" in frame
+						? new Texture({
+								source: base.source,
+								frame: new Rectangle(
+									frame.x,
+									frame.y,
+									frame.width,
+									frame.height,
+								),
+							})
+						: base;
+				return {
+					texture,
+					scale: "width" in frame ? frame.scale : 1,
+				};
+			});
+		}
+		result[season] = visuals;
+	}
+	return result;
 }
 
 export async function loadAssets(): Promise<GameAssets> {

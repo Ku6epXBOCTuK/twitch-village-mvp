@@ -29,7 +29,7 @@ export {
 	getBoundaryVisual,
 	getTileVisual,
 	type TileVisual,
-} from "./render/tile-visuals.js";
+} from "#lib/assets/tile-visuals.js";
 export type {
 	ClockPort,
 	ProfilePort,

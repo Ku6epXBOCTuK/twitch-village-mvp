@@ -13,6 +13,7 @@ export interface EffectRunnerDeps {
 
 export interface EffectRunner {
 	playAt(fxId: FxId, position: Position, params?: FxParams): void;
+	stop(fxId: FxId): void;
 	update(dt: number): void;
 	dispose(): void;
 }

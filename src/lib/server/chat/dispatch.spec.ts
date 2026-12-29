@@ -53,4 +53,18 @@ describe("chat command dispatch", () => {
 			{ type: "viewer-command", command: { kind: "me" }, message },
 		]);
 	});
+
+	it("publishes a world command without applying server effects", () => {
+		const donors = registry();
+		const publish = vi.fn();
+
+		dispatchChatCommand("winter", message, "", { donors, publish });
+
+		expect(donors.add).not.toHaveBeenCalled();
+		expect(publish).toHaveBeenCalledWith({
+			type: "viewer-command",
+			command: { kind: "season", season: "winter" },
+			message,
+		});
+	});
 });

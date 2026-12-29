@@ -21,6 +21,8 @@ export const ASSETS = {
 	},
 	tiles: {
 		grassMiddle: "local-assets/Cute_Fantasy/Tiles/Grass/Grass_1_Middle.png",
+		winterGrass:
+			"local-assets/Cute_Fantasy_Christmass/Decorations/Christmass_Grass.png",
 		sandAtlas: "local-assets/Cute_Fantasy/Tiles/Grass/Grass_Tiles_1.png",
 		sandMiddle: "local-assets/Cute_Fantasy/Tiles/Grass/Path_Middle.png",
 		sandDecor: "local-assets/Cute_Fantasy/Tiles/Grass/Path_Decoration.png",
@@ -40,6 +42,7 @@ export const PLACE_VISUALS = {
 				y: 0,
 				width: 64,
 				height: 80,
+				scale: 1,
 			},
 			{
 				path: "local-assets/Cute_Fantasy/Trees/Medium_Oak_Tree.png",
@@ -47,6 +50,7 @@ export const PLACE_VISUALS = {
 				y: 0,
 				width: 32,
 				height: 48,
+				scale: 1,
 			},
 			{
 				path: "local-assets/Cute_Fantasy/Trees/Medium_Oak_Tree.png",
@@ -54,6 +58,7 @@ export const PLACE_VISUALS = {
 				y: 0,
 				width: 32,
 				height: 48,
+				scale: 1,
 			},
 		],
 	},
@@ -65,6 +70,7 @@ export const PLACE_VISUALS = {
 				y: 0,
 				width: 16,
 				height: 16,
+				scale: 1,
 			},
 			{
 				path: "local-assets/Cute_Fantasy/Outdoor decoration/Ores.png",
@@ -72,6 +78,7 @@ export const PLACE_VISUALS = {
 				y: 16,
 				width: 16,
 				height: 16,
+				scale: 1,
 			},
 			{
 				path: "local-assets/Cute_Fantasy/Outdoor decoration/Ores.png",
@@ -79,6 +86,7 @@ export const PLACE_VISUALS = {
 				y: 32,
 				width: 16,
 				height: 16,
+				scale: 1,
 			},
 		],
 	},
@@ -90,6 +98,7 @@ export const PLACE_VISUALS = {
 				y: 0,
 				width: 16,
 				height: 16,
+				scale: 1,
 			},
 		],
 	},
@@ -111,25 +120,58 @@ export const PLACE_VISUALS = {
 				y: 0,
 				width: 32,
 				height: 48,
+				scale: 1,
 			},
 		],
+	},
+} as const;
+
+export const SEASON_PLACE_VISUAL_OVERRIDES = {
+	summer: {},
+	winter: {
+		campfire: {
+			frames: [
+				{
+					path: "local-assets/Cute_Fantasy_Christmass/Decorations/Decor.png",
+					x: 68,
+					y: 4,
+					width: 24,
+					height: 40,
+					scale: 2,
+				},
+			],
+		},
 	},
 } as const;
 
 type Values<T> = T extends unknown ? T[keyof T] : never;
 
 type VisualFrames =
-	(typeof PLACE_VISUALS)[keyof typeof PLACE_VISUALS]["frames"];
+	| (typeof PLACE_VISUALS)[keyof typeof PLACE_VISUALS]["frames"]
+	| Values<
+			(typeof SEASON_PLACE_VISUAL_OVERRIDES)[keyof typeof SEASON_PLACE_VISUAL_OVERRIDES]
+	  >["frames"];
 
 export type AssetPath =
 	| Values<(typeof ASSETS)[keyof typeof ASSETS]>
 	| VisualFrames[number]["path"];
 
-export const REQUIRED_ASSET_PATHS: readonly AssetPath[] = [
+export const PLACE_FRAME_PATHS: readonly AssetPath[] = [
 	...new Set([
-		...Object.values(ASSETS).flatMap((group) => Object.values(group)),
 		...Object.values(PLACE_VISUALS).flatMap((visual) =>
 			visual.frames.map((frame) => frame.path),
 		),
+		...Object.values(SEASON_PLACE_VISUAL_OVERRIDES).flatMap((overrides) =>
+			Object.values(overrides).flatMap((visual) =>
+				visual.frames.map((frame) => frame.path),
+			),
+		),
+	]),
+];
+
+export const REQUIRED_ASSET_PATHS: readonly AssetPath[] = [
+	...new Set([
+		...Object.values(ASSETS).flatMap((group) => Object.values(group)),
+		...PLACE_FRAME_PATHS,
 	]),
 ];

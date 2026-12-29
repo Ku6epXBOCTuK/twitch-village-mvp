@@ -1,14 +1,18 @@
 import { closeSync, openSync, readSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { TILE_SIZE } from "#lib/domain/tiles.ts";
-import { BOUNDARY_VISUALS } from "./atlas.ts";
-import { ASSETS, type AssetPath, REQUIRED_ASSET_PATHS } from "./manifest.ts";
+import {
+	type AssetPath,
+	REQUIRED_ASSET_PATHS,
+	SEASON_PLACE_VISUAL_OVERRIDES,
+} from "./manifest.ts";
 import {
 	ANIMAL_FRAMES,
 	ANIMAL_SHEETS,
 	PLAYER_LAYER_PATHS,
 	PLAYER_SHEET,
 } from "./sheets.ts";
+import { allTileVisuals } from "./tile-visuals.ts";
 import { PLACE_VISUALS } from "./visuals.ts";
 
 interface PngSize {
@@ -98,38 +102,34 @@ function atlasGeometry(): {
 	readonly rects: AssetRect[];
 	readonly sizes: ExactSize[];
 } {
+	const sizes = new Map<AssetPath, ExactSize>();
 	const rects: AssetRect[] = [];
-	const sizes: ExactSize[] = [];
-	for (const boundary of Object.values(BOUNDARY_VISUALS)) {
-		sizes.push({
-			path: boundary.image,
-			width: boundary.width,
-			height: boundary.height,
+	for (const visual of allTileVisuals()) {
+		rects.push({
+			path: visual.image,
+			x: visual.col * TILE_SIZE,
+			y: visual.row * TILE_SIZE,
+			width: TILE_SIZE,
+			height: TILE_SIZE,
 		});
-		for (const role of Object.values(boundary.roles)) {
-			if (!role) continue;
-			rects.push({
-				path: role.image ?? boundary.image,
-				x: role.col * TILE_SIZE,
-				y: role.row * TILE_SIZE,
-				width: TILE_SIZE,
-				height: TILE_SIZE,
-			});
-			if (role.image && role.width && role.height) {
-				sizes.push({
-					path: role.image,
-					width: role.width,
-					height: role.height,
-				});
-			}
-		}
+		sizes.set(visual.image, {
+			path: visual.image,
+			width: visual.sheetWidth,
+			height: visual.sheetHeight,
+		});
 	}
-	return { rects, sizes };
+	return { rects, sizes: [...sizes.values()] };
 }
 
 function visualRects(): AssetRect[] {
-	return Object.values(PLACE_VISUALS).flatMap((visual) =>
-		visual.frames.flatMap((frame) =>
+	const specs = [
+		...Object.values(PLACE_VISUALS),
+		...Object.values(SEASON_PLACE_VISUAL_OVERRIDES).flatMap((overrides) =>
+			Object.values(overrides),
+		),
+	];
+	return specs.flatMap((spec) =>
+		spec.frames.flatMap((frame) =>
 			"width" in frame
 				? [
 						{
@@ -177,25 +177,7 @@ export function findAssetIssues(staticRoot: string): AssetIssue[] {
 	}
 
 	const atlas = atlasGeometry();
-	const exactSizes: ExactSize[] = [
-		...atlas.sizes,
-		{
-			path: ASSETS.tiles.grassMiddle,
-			width: TILE_SIZE,
-			height: TILE_SIZE,
-		},
-		{
-			path: ASSETS.tiles.sandMiddle,
-			width: TILE_SIZE,
-			height: TILE_SIZE,
-		},
-		{
-			path: ASSETS.tiles.waterMiddle,
-			width: TILE_SIZE,
-			height: TILE_SIZE,
-		},
-	];
-	for (const expected of exactSizes) {
+	for (const expected of atlas.sizes) {
 		const actual = sizes.get(expected.path);
 		if (
 			actual &&

@@ -1,17 +1,23 @@
 import { Container, Sprite, Texture } from "pixi.js";
 import { describe, expect, it, vi } from "vitest";
 import type { PlaceKind } from "#lib/domain/catalog.js";
+import type { Season } from "#lib/domain/season.js";
+import type { TileId } from "#lib/domain/tiles.js";
+import { CAMPFIRE_FX } from "../../effects/catalog.js";
+import type { EffectRunner } from "../../effects/types.js";
 import { buildLevel } from "../../sim/level.js";
 import { generatePlaces } from "../../sim/places.js";
+import { setSeason } from "../../sim/season.js";
 import {
+	ALL_TILES,
 	createDefaultTerrain,
 	type TerrainGrid,
 	TILE_SIZE,
 } from "../../sim/tiles/index.js";
 import type { Position } from "../../sim/types.js";
 import { makeGameAssets, makeGameRuntime } from "../../testing.js";
-import type { GameAssets } from "../assets.js";
-import { createRenderContext } from "../render-context.js";
+import { makeRenderContext } from "../testing.js";
+import type { GameVisual } from "../assets.js";
 import { createMapRenderSystem } from "./map-render.js";
 
 interface RenderCall {
@@ -22,32 +28,50 @@ interface RenderCall {
 
 interface ContextOptions {
 	positions?: Partial<Record<PlaceKind, readonly Position[]>>;
-	visuals?: Partial<GameAssets["visuals"]>;
+	visuals?: Partial<Record<PlaceKind, readonly GameVisual[]>>;
+	winterVisuals?: Partial<Record<PlaceKind, readonly GameVisual[]>>;
+	tiles?: Partial<Record<Season, Texture>>;
+	effects?: EffectRunner;
 }
 
 function context(terrain: TerrainGrid, options: ContextOptions = {}) {
 	const tileCounts: number[] = [];
+	const tileTextures: Texture[] = [];
 	const render = vi.fn((...args: unknown[]) => {
 		const call = args[0] as { container: Container };
 		tileCounts.push(call.container.children.length);
+		const first = call.container.children[0] as Sprite | undefined;
+		if (first) tileTextures.push(first.texture);
 	});
 	const places = generatePlaces(terrain, { x: 0, y: 0 }, options.positions);
-	const ctx = createRenderContext(
-		makeGameRuntime([], {
+	const tileOverrides = (
+		season: Season,
+	): Partial<Record<TileId, Texture>> | undefined => {
+		const texture = options.tiles?.[season];
+		return texture
+			? (Object.fromEntries(
+					ALL_TILES.map((def) => [def.id, texture]),
+				) as Record<TileId, Texture>)
+			: undefined;
+	};
+	const ctx = makeRenderContext([], {
+		game: makeGameRuntime([], {
 			level: buildLevel({ terrain, places }),
 		}),
-		{
-			app: { stage: new Container(), renderer: { render } },
-			assets: makeGameAssets({
-				tiles: new Proxy(
-					{},
-					{ get: () => Texture.EMPTY },
-				) as GameAssets["tiles"],
-				visuals: options.visuals,
-			}),
-		},
-	);
-	return { ctx, render, tileCounts };
+		app: { stage: new Container(), renderer: { render } },
+		assets: makeGameAssets({
+			tiles: {
+				summer: tileOverrides("summer"),
+				winter: tileOverrides("winter"),
+			},
+			visuals: {
+				summer: options.visuals,
+				winter: options.winterVisuals,
+			},
+		}),
+		...(options.effects ? { effects: options.effects } : {}),
+	});
+	return { ctx, render, tileCounts, tileTextures };
 }
 
 function spritesIn(container: Container): Sprite[] {
@@ -57,6 +81,10 @@ function spritesIn(container: Container): Sprite[] {
 		else sprites.push(...spritesIn(child));
 	}
 	return sprites;
+}
+
+function visual(texture: Texture, scale = 1): GameVisual {
+	return { texture, scale };
 }
 
 describe("map render", () => {
@@ -104,7 +132,7 @@ describe("map render", () => {
 		const position = { x: 123, y: 456 };
 		const { ctx } = context(createDefaultTerrain(), {
 			positions: { well: [position] },
-			visuals: { well: [Texture.WHITE] },
+			visuals: { well: [visual(Texture.WHITE)] },
 		});
 
 		const system = createMapRenderSystem(ctx);
@@ -124,7 +152,7 @@ describe("map render", () => {
 		const position = { x: 123, y: 456 };
 		const { ctx } = context(createDefaultTerrain(), {
 			positions: { kitchen: [position] },
-			visuals: { kitchen: [Texture.WHITE] },
+			visuals: { kitchen: [visual(Texture.WHITE)] },
 		});
 
 		const system = createMapRenderSystem(ctx);
@@ -145,7 +173,7 @@ describe("map render", () => {
 		const second = { x: 789, y: 12 };
 		const { ctx } = context(createDefaultTerrain(), {
 			positions: { kitchen: [first, second] },
-			visuals: { kitchen: [Texture.WHITE] },
+			visuals: { kitchen: [visual(Texture.WHITE)] },
 		});
 
 		const system = createMapRenderSystem(ctx);
@@ -171,9 +199,9 @@ describe("map render", () => {
 		const { ctx } = context(createDefaultTerrain(), {
 			positions: { tree: [tree], quarry: [ore], bed: [bed] },
 			visuals: {
-				tree: [treeTexture],
-				quarry: [oreTexture],
-				bed: [soilTexture],
+				tree: [visual(treeTexture)],
+				quarry: [visual(oreTexture)],
+				bed: [visual(soilTexture)],
 			},
 		});
 
@@ -195,6 +223,71 @@ describe("map render", () => {
 		expect(treeSprite?.destroyed).toBe(true);
 		expect(oreSprite?.destroyed).toBe(true);
 		expect(bedSprite?.destroyed).toBe(true);
+	});
+
+	it("replaces terrain and campfire visuals on a season switch", () => {
+		const summerTile = new Texture({ source: Texture.WHITE.source });
+		const winterTile = new Texture({ source: Texture.WHITE.source });
+		const treeTexture = new Texture({ source: Texture.WHITE.source });
+		const position = { x: 123, y: 456 };
+		const { ctx, tileTextures } = context(createDefaultTerrain(), {
+			positions: { campfire: [position] },
+			tiles: { summer: summerTile, winter: winterTile },
+			visuals: { campfire: [] },
+			winterVisuals: { campfire: [visual(treeTexture, 2)] },
+		});
+
+		const system = createMapRenderSystem(ctx);
+		const at = () =>
+			spritesIn(ctx.render.layers.world).find(
+				(child) => child.x === position.x && child.y === position.y,
+			);
+		expect(at()).toBeUndefined();
+		expect(tileTextures).toEqual([summerTile]);
+
+		setSeason(ctx.game.world, "winter");
+		system(0);
+		const tree = at();
+		expect(tree?.texture).toBe(treeTexture);
+		expect(tree?.scale.x).toBe(2);
+		expect(tileTextures).toEqual([summerTile, winterTile]);
+
+		setSeason(ctx.game.world, "summer");
+		system(0);
+		expect(at()).toBeUndefined();
+		expect(tileTextures).toEqual([summerTile, winterTile, summerTile]);
+
+		system.dispose?.();
+	});
+
+	it("stops the campfire fx in winter and restores it in summer", () => {
+		const position = { x: 123, y: 456 };
+		const playAt = vi.fn();
+		const stop = vi.fn();
+		const { ctx } = context(createDefaultTerrain(), {
+			positions: { campfire: [position] },
+			effects: {
+				playAt,
+				stop,
+				update: () => {},
+				dispose: () => {},
+			},
+		});
+
+		const system = createMapRenderSystem(ctx);
+		expect(playAt).toHaveBeenCalledWith(CAMPFIRE_FX, position);
+		playAt.mockClear();
+
+		setSeason(ctx.game.world, "winter");
+		system(0);
+		expect(stop).toHaveBeenCalledWith(CAMPFIRE_FX);
+		expect(playAt).not.toHaveBeenCalled();
+
+		setSeason(ctx.game.world, "summer");
+		system(0);
+		expect(playAt).toHaveBeenCalledWith(CAMPFIRE_FX, position);
+
+		system.dispose?.();
 	});
 
 	it("releases the baked texture on dispose", () => {

@@ -3,7 +3,11 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { type AssetIssue, assertAssets, findAssetIssues } from "./check.ts";
-import { ASSETS, REQUIRED_ASSET_PATHS } from "./manifest.ts";
+import {
+	ASSETS,
+	REQUIRED_ASSET_PATHS,
+	SEASON_PLACE_VISUAL_OVERRIDES,
+} from "./manifest.ts";
 import { PLACE_VISUALS } from "./visuals.ts";
 
 const roots: string[] = [];
@@ -20,6 +24,8 @@ function makeRoot(): string {
 		[ASSETS.tiles.grassMiddle, [16, 16]],
 		[ASSETS.tiles.sandMiddle, [16, 16]],
 		[ASSETS.tiles.waterMiddle, [16, 16]],
+		[ASSETS.tiles.winterGrass, [128, 80]],
+		[SEASON_PLACE_VISUAL_OVERRIDES.winter.campfire.frames[0].path, [192, 144]],
 	]);
 	for (const path of REQUIRED_ASSET_PATHS) {
 		const target = join(root, path);

@@ -39,7 +39,7 @@
 			label: LABELS[id],
 			frames: PLACE_VISUALS[id].frames.map((frame, index) => ({
 				spec: frame,
-				texture: loaded[id][index],
+				texture: loaded.summer[id][index].texture,
 			})),
 		}));
 	});
