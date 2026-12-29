@@ -24,7 +24,6 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes("node_modules") ? undefined : true,
 				experimental: { async: true },
 			},
-			experimental: { remoteFunctions: true },
 		}),
 		Icons({ compiler: "svelte" }),
 	],

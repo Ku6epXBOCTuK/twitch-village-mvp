@@ -31,6 +31,7 @@ import { createMeasureText, resolvePlatform } from "./platform.js";
 import type { SessionScope } from "./scope.js";
 
 const MAX_FRAME_MS = 50;
+const FLUSH_INTERVAL_MS = 1_000;
 
 function createChatPort(
 	core: GameCore,
@@ -163,6 +164,7 @@ export function composeSession(
 			viewerState.restore(ctx, state.viewers);
 		},
 		snapshot: () => viewerState.snapshot(ctx),
+		flushIntervalMs: FLUSH_INTERVAL_MS,
 	});
 	scope.defer(() => sync.dispose());
 	sync.start();

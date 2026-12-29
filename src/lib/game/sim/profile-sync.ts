@@ -28,6 +28,7 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 	let rerun = false;
 	let pending = false;
 	let loaded = false;
+	let applied = false;
 	let disposed = false;
 	let stopped = false;
 	let retryIndex = 0;
@@ -44,6 +45,7 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 		pending = false;
 		rerun = false;
 		loaded = false;
+		applied = false;
 	};
 
 	const fail = (failure: Failure, message: string) => {
@@ -76,9 +78,12 @@ export function createProfileSync(deps: ProfileSyncDeps): ProfileSync {
 			}
 			retryIndex = 0;
 			retryIn = 0;
-			deps.spawn(result.value.viewers);
-			loaded = true;
-			deps.onLoaded?.(result.value);
+			if (!applied) {
+				deps.spawn(result.value.viewers);
+				applied = true;
+				loaded = true;
+				deps.onLoaded?.(result.value);
+			}
 
 			if (deps.store.hasPending()) {
 				const saved = await deps.store.flush();

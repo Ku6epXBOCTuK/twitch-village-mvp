@@ -2,7 +2,7 @@
 	import { onMount } from "svelte";
 	import { startChatFlow } from "#lib/chat/flow.js";
 	import type { Season } from "#lib/domain/season.js";
-	import { RemoteGameStateAdapter } from "#lib/features/persistence/remote-game-state-adapter.js";
+	import { HttpGameStateAdapter } from "#lib/features/persistence/http-game-state-adapter.js";
 	import {
 		createGameSession,
 		createPixiApp,
@@ -48,7 +48,7 @@
 					canvas,
 					settings,
 					mode,
-					stateStorage: new RemoteGameStateAdapter(),
+					stateStorage: new HttpGameStateAdapter(),
 					createApp: createPixiApp,
 					loadAssets,
 					connectChat: (commands) => {

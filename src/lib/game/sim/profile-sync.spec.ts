@@ -111,6 +111,34 @@ test("throttles pending flushes to the configured interval", async () => {
 	sync.dispose();
 });
 
+test("applies a loaded state once and does not reapply it on later flushes", async () => {
+	const load = vi.fn(() => okAsync<PersistedState, Failure>(state()));
+	const save = vi.fn(() => okAsync<PersistedState, Failure>(state()));
+	const spawn = vi.fn();
+	const onLoaded = vi.fn();
+	const store = new GameStateStore({ load, save });
+	const sync = createProfileSync({
+		store,
+		spawn,
+		onLoaded,
+		flushIntervalMs: 0,
+	});
+
+	sync.start();
+	await flush();
+	expect(spawn).toHaveBeenCalledTimes(1);
+	expect(onLoaded).toHaveBeenCalledTimes(1);
+
+	store.setSeason({ current: "winter" });
+	sync.tick(0.1);
+	await flush();
+
+	expect(save).toHaveBeenCalledTimes(2);
+	expect(spawn).toHaveBeenCalledTimes(1);
+	expect(onLoaded).toHaveBeenCalledTimes(1);
+	sync.dispose();
+});
+
 test("flushes pending changes on dispose", async () => {
 	const save = vi.fn(() => okAsync<PersistedState, Failure>(state()));
 	const store = new GameStateStore({ load: () => okAsync(state()), save });

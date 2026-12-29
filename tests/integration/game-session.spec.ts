@@ -25,14 +25,31 @@ const state = (overrides: Partial<PersistedState> = {}): PersistedState => ({
 
 function fakeApp() {
 	const destroy = vi.fn();
+	const listeners: ((ticker: { deltaMS: number }) => void)[] = [];
 	const app: SessionApp = {
 		stage: new Container(),
 		renderer: { render() {} },
 		screen: { width: 800, height: 600 },
-		ticker: { add() {}, remove() {} },
+		ticker: {
+			add(listener) {
+				listeners.push(listener as (ticker: { deltaMS: number }) => void);
+			},
+			remove(listener) {
+				const index = listeners.indexOf(
+					listener as (ticker: { deltaMS: number }) => void,
+				);
+				if (index >= 0) listeners.splice(index, 1);
+			},
+		},
 		destroy,
 	};
-	return { app, destroy };
+	return {
+		app,
+		destroy,
+		tick: (dt = 0.1) => {
+			for (const listener of [...listeners]) listener({ deltaMS: dt * 1_000 });
+		},
+	};
 }
 
 function makeDeps(overrides: Partial<GameSessionDeps> = {}): GameSessionDeps {
@@ -46,6 +63,7 @@ function makeDeps(overrides: Partial<GameSessionDeps> = {}): GameSessionDeps {
 		createApp: async () => fakeApp().app,
 		loadAssets: async () => makeGameAssets(),
 		connectChat: () => ({ [Symbol.dispose]() {} }),
+		platform: { startPerfProbe: () => () => {} },
 		...overrides,
 	};
 }
@@ -230,6 +248,68 @@ describe("game session", () => {
 		await flush();
 
 		expect(onSeason).toHaveBeenCalledWith("winter");
+		second[Symbol.dispose]();
+	});
+
+	test("saves a season change through the ticker without disposal and keeps it applied", async () => {
+		const { app, tick } = fakeApp();
+		const saved: PersistedState[] = [];
+		const onSeason = vi.fn();
+		let chat: ChatPort | undefined;
+		const first = await createGameSession(
+			makeDeps({
+				createApp: async () => app,
+				stateStorage: {
+					load: () => okAsync<PersistedState, Failure>(state()),
+					save: (incoming) => {
+						saved.push(incoming);
+						return okAsync<PersistedState, Failure>(incoming);
+					},
+				},
+				connectChat: (connected) => {
+					chat = connected;
+					return { [Symbol.dispose]() {} };
+				},
+				onSeason,
+			}),
+		);
+		await flush();
+		saved.length = 0;
+
+		chat?.execute(
+			{ kind: "season", season: "winter" },
+			{
+				userId: "u1",
+				user: "alice",
+				login: "alice",
+				channel: "chan",
+				text: "!зима",
+				isMod: false,
+			},
+		);
+		for (let i = 0; i < 20 && saved.at(-1)?.season.current !== "winter"; i++) {
+			tick();
+			await flush();
+		}
+
+		expect(saved.at(-1)?.season).toEqual({ current: "winter" });
+		expect(onSeason).toHaveBeenLastCalledWith("winter");
+
+		const restored = vi.fn();
+		const second = await createGameSession(
+			makeDeps({
+				createApp: async () => app,
+				stateStorage: {
+					load: () => okAsync<PersistedState, Failure>(saved.at(-1) ?? state()),
+					save: () => okAsync<PersistedState, Failure>(state()),
+				},
+				onSeason: restored,
+			}),
+		);
+		await flush();
+
+		expect(restored).toHaveBeenCalledWith("winter");
+		first[Symbol.dispose]();
 		second[Symbol.dispose]();
 	});
 
